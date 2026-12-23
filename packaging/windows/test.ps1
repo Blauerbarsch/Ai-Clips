@@ -99,6 +99,15 @@ try {
   Assert ($mp4.Count -ge 1 -and $mp4[0].Length -gt 100KB) "Video liegt in $Videos"
   Copy-Item $mp4[0].FullName "$Shots\video.mp4"
 
+  Step "Ollama laden, entpacken, starten (ohne Modell)"
+  $env:PYTHONUTF8 = "1"
+  Push-Location $Dir
+  & "$Dir\python\python.exe" "$Root\packaging\windows\test_ollama.py"
+  $ok = $LASTEXITCODE -eq 0
+  Pop-Location
+  $env:PYTHONUTF8 = $null
+  Assert $ok "Ollama antwortet und lässt sich wieder beenden"
+
   Step "Aktualisieren über einen nachgestellten Release"
   Set-Content "$Dir\config.local.yaml" "# eigene Einstellung" -Encoding utf8
   $rel = Get-Content "$Dir\release.json" -Raw | ConvertFrom-Json; $rel.version = "0.0.1-beta.1"
