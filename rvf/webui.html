@@ -104,6 +104,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
@@ -116,6 +117,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <button data-p="reddit"><svg class="i"><use href="#i-search"/></svg>Reddit</button>
  <button data-p="text"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button>
  <button data-p="jobs"><svg class="i"><use href="#i-list"/></svg>Aufträge<span class="cnt" id="ncnt" hidden></span></button>
+ <button data-p="planer"><svg class="i"><use href="#i-cal"/></svg>Planer</button>
  <button data-p="library"><svg class="i"><use href="#i-film"/></svg>Bibliothek</button>
  <div class="grp">Werkzeuge</div>
  <button data-p="looks"><svg class="i"><use href="#i-palette"/></svg>Stile &amp; Sounds</button>
@@ -160,7 +162,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
    <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
-   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><span class="hint" id="est"></span></div>
+   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button><span class="hint" id="est"></span></div>
   </div>
  </div>
 </section>
@@ -240,6 +242,9 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <div class="list" id="jlist"><p class="hint">Noch keine Aufträge.</p></div>
 </section>
 
+<!-- PLANER (Inhalt: rvf/scheduler_ui.js) -->
+<section class="page" id="pg-planer"></section>
+
 <!-- BIBLIOTHEK -->
 <section class="page" id="pg-library">
  <div class="chips" id="vchips"></div>
@@ -303,9 +308,9 @@ const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
-const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
+const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",planer:"Planer",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="setup")window.loadSetup?.()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="setup")window.loadSetup?.()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
@@ -377,8 +382,10 @@ $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
    if(s.parts){const o=$("parts");if(![...o.options].some(x=>x.value===String(s.parts)))o.add(new Option(s.parts,s.parts));o.value=String(s.parts);$("secs").value=s.part_seconds;said=`Aus deinem Wunsch übernommen: ${s.parts} ${s.parts>1?"Parts":"Part"} zu je ${s.part_seconds} Sekunden.`}est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=said};
+/* Alle Felder eines Auftrags, für „Video rendern“ und „Einplanen“ */
+const renderParams=()=>({story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
+ try{await api("/api/render",renderParams());poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
 
 /* Story-Sammlung */
@@ -498,6 +505,7 @@ function restoreDraft(){if(!sessionStorage.draft)return;let x;try{x=JSON.parse(s
  toast("AI Clips wurde aktualisiert","Die Oberfläche hat sich neu geladen. Deine Texte sind noch da.")}
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
  if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}
+ if(ST.active&&!JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll();   // vom Planer gestartet
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
@@ -522,4 +530,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
+</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script><script src="/planer.js"></script></body></html>

@@ -33,6 +33,7 @@ jobs:
       - name: Bilder und Testvideo aufheben
         if: always()
         uses: actions/upload-artifact@v4
+        continue-on-error: true      # nur zum Ansehen: ein voller Speicher bei GitHub darf den Release nicht verhindern
         with:
           name: pruefung
           path: shots
