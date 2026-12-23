@@ -86,6 +86,7 @@
 
   function draw() {
     if (!S) return;
+    document.querySelectorAll("[data-llm]").forEach(e => window.offerLlm(e));
     $("su-list").innerHTML = items().map(row).join("");
     $("su-info").innerHTML = S.items.filter(i => INFO.includes(i.id)).map(i => `<div class="li"><span class="dot ${i.state}" style="flex:none;margin:0"></span><div class="tx"><b>${esc(i.name)}</b><span class="hint" style="display:block">${esc(i.text)}</span></div></div>`).join("");
     const q = (s, f) => page.querySelectorAll(s).forEach(f);
@@ -151,6 +152,15 @@
     catch (e) { $("su-title").textContent = "Prüfung nicht möglich"; $("su-sum").textContent = e.message; $("su-check").disabled = false; }
   }
   window.loadSetup = load;
+  /* Knopf „Sprachmodell einrichten“ für andere Seiten. Nennt vorher Größe und Lizenz, der Fortschritt steht dann hier. */
+  window.offerLlm = el => {
+    const a = S && S.items.find(i => i.id === "llm")?.actions.find(x => x.missing), r = running();
+    const html = !a ? "" : `<button class="btn pri">${r ? "Einrichtung läuft, Fortschritt ansehen" : `Sprachmodell einrichten (${size(a.download_mb)})`}</button>
+      <span class="hint" style="display:block;margin-top:6px">${esc(a.what)}, kostenlos.${a.note ? " " + esc(a.note) + "." : ""} Lizenz: <a href="${esc(a.license_url)}" target="_blank" rel="noopener">${esc(a.license)}</a>. Belegt ${size(a.disk_mb)}, frei sind ${S.free_gb.toLocaleString("de")} GB.</span>`;
+    if (el.dataset.html === html) return;          // nicht unter dem Mauszeiger neu bauen
+    el.dataset.html = html; el.innerHTML = html;
+    if (a) el.querySelector("button").onclick = () => { go("setup"); if (!running()) run([a.id]); };
+  };
   $("su-check").onclick = load;
   $("su-all").onchange = e => { pick(all().map(a => a.id), e.target.checked); note = ""; marks(); };
   $("su-go").onclick = () => run([...sel]);

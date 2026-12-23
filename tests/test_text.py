@@ -223,7 +223,7 @@ class Service(Base):
     def test_start_fails_with_help(self):
         self.systemctl = None
         with mock.patch.object(ollama_service, "_run", lambda c, timeout=0: (1, "nein")):
-            with self.assertRaisesRegex(llm.Unavailable, "in deiner Zentrale"):
+            with self.assertRaisesRegex(llm.Unavailable, "von Hand"):
                 llm.chat("s", "u")
 
 
