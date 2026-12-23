@@ -8,8 +8,9 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from rvf import cartoon_plan, llm, lowpoly_plan, scenes, storygen, textapi, textedit
+from rvf import cartoon_plan, llm, ollama_service, lowpoly_plan, scenes, storygen, textapi, textedit, textproc
 
+ollama_service_blocked = ollama_service.blocked
 LONG = "\n\n".join(f"Paragraph {i} starts here and the dog runs away. " + "He was very fast and I was not. " * 12
                    for i in range(40))
 
@@ -119,6 +120,182 @@ class Model(Base):
         self.assertTrue(done.wait(3))
 
 
+class Service(Base):
+    """Start und Stopp mit nachgebautem systemctl. „laeuft“ ist die InvocationID des laufenden Dienstes."""
+
+    def setUp(self):
+        super().setUp()
+        self.laeuft, self.befehle, self.n, self.nachbar = "", [], 0, "inactive"
+        self.spiel = os.path.join(self.tmp.name, "spielmodus")
+        for name, val in (("GAME_FILE", self.spiel), ("MARKER", os.path.join(self.tmp.name, "marker")), ("_run", self.systemctl),
+                          ("_watch", lambda: None), ("_ctl", lambda: ["systemctl"]), ("can_start", lambda url: True),
+                          ("blocked", lambda: "")):
+            p = mock.patch.object(ollama_service, name, val)
+            p.start()
+            self.patches.append(p)
+        real_probe, real_get = llm._probe, llm.get_json
+        url = llm.settings()["url"]
+        for name, fn in (("_probe", lambda s: real_probe(s) if self.laeuft else None),
+                         ("get_json", lambda u, **k: real_get(u.replace("http://127.0.0.1:11434", url), **k))):
+            p = mock.patch.object(llm, name, fn)
+            p.start()
+            self.patches.append(p)
+
+    def systemctl(self, cmd, timeout=15):
+        if "show" in cmd:
+            return 0, f"ActiveState={'active' if self.laeuft else 'inactive'}\nInvocationID={self.laeuft}\nRequiredBy=\nBoundBy="
+        if "is-active" in cmd:
+            return 0, self.nachbar
+        self.befehle.append(cmd[1])
+        if cmd[1] == "start":
+            self.n += 1
+            self.laeuft = f"lauf{self.n}"
+        if cmd[1] == "stop":
+            self.laeuft = ""
+        return 0, ""
+
+    def test_starts_when_needed_and_stops_again(self):
+        self.assertEqual(llm.status()["state"], "standby")
+        steps = []
+        llm.chat("s", "<text>\nHallo.\n</text>", on_start=lambda: steps.append("start"))
+        self.assertEqual((steps, self.befehle), (["start"], ["start"]))
+        FakeOllama.loaded.clear()
+        self.assertTrue(llm.stop_service())
+        self.assertEqual(self.befehle, ["start", "stop"])
+        self.assertFalse(llm.stop_service())
+
+    def test_never_stops_what_it_did_not_start(self):
+        self.laeuft = "vonHand"
+        llm.chat("s", "u")
+        FakeOllama.loaded.clear()
+        self.assertFalse(llm.stop_service())
+        self.laeuft = ""
+        llm.chat("s", "u")
+        FakeOllama.loaded.clear()
+        self.laeuft = "zentrale"                      # inzwischen hat die Zentrale neu gestartet
+        self.assertFalse(llm.stop_service())
+        self.assertEqual(self.befehle, ["start"])
+
+    def test_does_not_stop_while_others_use_it(self):
+        llm.chat("s", "u")
+        FakeOllama.loaded = {"head:dev"}
+        self.assertFalse(llm.stop_service())
+        with mock.patch.object(ollama_service, "_expires", lambda t: time.time() + 1800):   # fremdes keep_alive
+            FakeOllama.loaded = {"gemma4:12b"}
+            self.assertFalse(llm.stop_service())
+        with mock.patch.object(ollama_service, "_expires", lambda t: time.time() + 299):
+            self.assertTrue(llm.stop_service())
+        self.assertAlmostEqual(ollama_service._expires("2026-12-23T19:02:04.405221241Z"),
+                               ollama_service._expires("2026-12-23T20:02:04+01:00"))
+
+    def test_neighbour_services_keep_it_running(self):
+        llm.chat("s", "u")
+        FakeOllama.loaded.clear()
+        self.nachbar = "active"
+        self.assertFalse(llm.stop_service())
+        self.nachbar = "inactive"
+        self.assertTrue(llm.stop_service())
+
+    def test_game_mode(self):
+        llm.chat("s", "u")
+        FakeOllama.loaded.clear()
+        open(self.spiel, "w").close()                 # Spiel startet, Spielmodus stoppt Ollama
+        self.laeuft = ""
+        self.assertIn("Spielmodus", llm.status()["message"])
+        self.assertFalse(llm.stop_service())
+        self.assertIn("Spielmodus", ollama_service_blocked())
+        os.remove(self.spiel)                         # Spiel zu Ende, Spielmodus startet Ollama wieder
+        self.laeuft = "nachDemSpiel"
+        self.assertTrue(llm.stop_service())
+        self.assertEqual(self.befehle, ["start", "stop"])
+
+    def test_does_not_start_when_the_gpu_is_busy(self):
+        gpu = {"free_gb": 3.2, "total_gb": 16.0, "users": [{"name": "Spiel.exe", "gb": 12}]}
+        with mock.patch("rvf.comfy.gpu", lambda: gpu):
+            self.assertIn("Spiel.exe", ollama_service_blocked())
+        with mock.patch("rvf.comfy.gpu", lambda: {"free_gb": None, "users": []}):
+            self.assertEqual(ollama_service_blocked(), "")
+        with mock.patch.object(ollama_service, "blocked", lambda: "belegt"):
+            with self.assertRaisesRegex(llm.Unavailable, "belegt"):
+                llm.chat("s", "u")
+        self.assertEqual(self.befehle, [])
+
+    def test_start_fails_with_help(self):
+        self.systemctl = None
+        with mock.patch.object(ollama_service, "_run", lambda c, timeout=0: (1, "nein")):
+            with self.assertRaisesRegex(llm.Unavailable, "in deiner Zentrale"):
+                llm.chat("s", "u")
+
+
+class Wish(Base):
+    def test_length_from_wish(self):
+        for text, want in (("fiktiver r/aita beitrag. mit edit usw. genug für 3 parts, also ca 3minuten", (3, 60, True)),
+                           ("Mein Chef gab mir 5 Minuten zum Packen", (1, 60, False)),
+                           ("story über einen Hund, 2 Minuten lang", (2, 60, True)), ("drei Teile bitte", (3, 60, True)),
+                           ("Video ca. 90 Sekunden, Zugfahrt", (2, 45, True)), ("10 min", (10, 60, True)),
+                           ("8 minuten video in 2 teilen", (3, 160, True))):
+            self.assertEqual(storygen.read_wish(text), want, text)
+
+    def test_edit_and_update_are_written_and_spoken(self):
+        def reply(d):
+            u = d["messages"][1]["content"]
+            if d.get("format"):
+                return json.dumps({"title": "Bin ich das Arschloch?", "people_and_places": "Ich", "beats": ["a", "b", "c"]})
+            return "Edit - sie rief an. " + "wort " * 60 + "\n\nDanach zog sie aus." if "added to the post later" in u \
+                else "wort " * 115 + "Ende."
+        FakeOllama.reply = staticmethod(reply)
+        i = textapi.handle("/api/text/start", {"op": "write", "prompt": "aita mit edit, 3 parts", "parts": "auto",
+                                               "part_seconds": "60", "language": "de"}, {"profiles": {}})
+        for _ in range(80):
+            v = textapi.handle("/api/text/status", i, {})
+            if v["status"] != "läuft":
+                break
+            time.sleep(0.1)
+        r = v["result"]
+        self.assertEqual((r["parts"], r["part_seconds"]), (3, 60))
+        self.assertIn("\n\nEDIT: sie rief an.", r["body"])
+        self.assertIn("\n\nUPDATE: Danach zog sie aus.", r["body"])
+        spoken = textproc.clean(r["body"], lang="de")
+        self.assertIn("Edit: sie rief an.", spoken)
+        self.assertIn("Update: Danach", spoken)
+
+    def test_length_fits_the_voice(self):
+        self.assertAlmostEqual(storygen.words_per_second("de", 1.2), 3.78, 1)     # deutsche Stimmen sprechen schneller
+        self.assertEqual(storygen.words_per_second("en", 1.35), 2.7)
+
+    def test_proofreading_repairs_or_keeps(self):
+        self.assertEqual(storygen.latin("aufgelau\u0434\u0435n, Привет", "de"), "aufgelauden, Привет")
+        good = "Sie ist aus allen Wolken gefallen.\n\nEDIT: Danke euch allen."
+        for answer, want in ((good, good), ("Zu kurz.", None), (good.replace("EDIT: ", ""), None)):
+            FakeOllama.reply = staticmethod(lambda d: answer)
+            old = "Sie ist aus alle Wolken gefallt.\n\nEDIT: Danke euch allen."
+            self.assertEqual(storygen.proofread(storygen.NullJob(), old, "de"), want or old)
+
+    def test_supertonic_gets_only_known_characters(self):
+        from rvf import tts
+        import numpy as np
+        said = []
+
+        class Fake:
+            sample_rate = tts.SR
+            model = type("M", (), {"text_processor": type("P", (), {
+                "validate_text": staticmethod(lambda t: (False, [c for c in set(t) if c in "„“☃"]))})})
+            get_voice_style = staticmethod(lambda voice_name: voice_name)
+
+            def synthesize(self, text, **k):
+                said.append(text)
+                return np.zeros(10), 0
+        e = tts.SupertonicTTS.__new__(tts.SupertonicTTS)
+        e.tts, e.styles = Fake(), {}
+        e.synth("Er sagte: „Nein“ ☃", {"style": "M4"})
+        e.synth("☃", {"style": "M4"})                 # nur Unbekanntes: kurze Pause statt Absturz
+        self.assertEqual(said, ['Er sagte: "Nein"'])
+
+    def test_only_thank_you_edits_are_dropped(self):
+        t = textproc.clean("Text.\n\nEDIT: Thanks for the gold!\n\nEdit 2: She called me and cried.", lang="en")
+        self.assertEqual(t, "Text.\n\nEdit 2: She called me and cried.")
+
+
 class Edit(Base):
     SRC = {"kind": "reddit", "id": "x", "url": "https://www.reddit.com/x", "subreddit": "tifu", "author": "me"}
 
@@ -143,7 +320,7 @@ class Edit(Base):
             with self.assertRaisesRegex(llm.LLMError, part):
                 textedit.edit(*args)
         self.offline()
-        with self.assertRaisesRegex(llm.Unavailable, "Starte Ollama"):
+        with self.assertRaisesRegex(llm.Unavailable, "antwortet nicht"):
             textedit.edit("rephrase", "t", LONG)
 
     def test_split_changes_nothing(self):

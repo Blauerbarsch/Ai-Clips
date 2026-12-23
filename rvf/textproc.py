@@ -92,24 +92,28 @@ def _age_gender(m, lang="en"):
     return f", {age}, {male if g == 'M' else female},"
 
 
-EDIT = re.compile(r"\n\s*(?:\*\*)?(?:EDIT|Edit|ETA)\s*(\d*)\s*[:\-](?:\*\*)?[ \t]*")
-THANKS = re.compile(r"\b(thank|thanks|thx|gold|silver|awards?|upvotes?|blew up|front page|inbox|typos?|spelling|formatting|grammar|"
-                    r"danke|dank|auszeichnung\w*|tippfehler|rechtschreibung|formatierung|explodiert)\b", re.I)
+_EDIT = re.compile(r"\n[ \t]*(?=(?:\*\*)?(?:EDIT|Edit|ETA|UPDATE|Update)\b[^\n:]{0,20}(?::|\s-))")
+_THANKS = re.compile(r"\b(?:thanks?|thank you|thx|awards?|gold|upvotes?|blew up|inbox|typos?|spelling|grammar|formatting|on mobile|"
+                     r"danke|dankeschön|vielen dank|auszeichnung(?:en)?|tippfehler|rechtschreibung|formatierung)\b", re.I)
 
 
-def _drop_thanks(t):
-    """Kurze Edits, die nur Danksagungen oder Tippfehler sind, weglassen. Edits, die weitererzählen, bleiben."""
-    head, *rest = EDIT.split(t)
-    for num, part in zip(rest[::2], rest[1::2]):
-        if count_words(part) > 45 or not THANKS.search(part):
-            head += f"\n\nEdit{' ' + num if num else ''}: {part.strip()}"
-    return head
+def _drop_empty_edits(text):
+    """Edits und Updates gehören zur Story und werden vorgelesen. Nur kurze Danksagungen und
+    Hinweise auf Tippfehler fallen weg."""
+    first, *rest = _EDIT.split("\n" + text)
+    keep = []
+    for part in rest:
+        if len(part.split()) <= 45 and _THANKS.search(part):
+            continue
+        # „EDIT“ in Großbuchstaben würde die Stimme buchstabieren
+        keep.append(re.sub(r"^((?:\*\*)?)(EDIT|UPDATE|ETA)\b", lambda m: m[1] + {"ETA": "Edit"}.get(m[2], m[2].capitalize()), part))
+    return "\n".join([first] + keep).strip("\n")
 
 
 def clean(text, soften=True, lang=None):
     lang = langs.pick(lang, text)
     t = text.replace("\r", "")
-    t = _drop_thanks(t)
+    t = _drop_empty_edits(t)
     t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)          # Markdown-Links
     t = re.sub(r"https?://\S+", "", t)
     t = re.sub(r"[*_~#>`^]+", "", t)                         # Markdown-Formatierung

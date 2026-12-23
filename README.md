@@ -31,7 +31,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
 - **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
-- **Presets:** in „Erstellen“ anklicken, fertig: Thema, Aufbau, Länge, Parts, Stil, Stimme, Sprache und Profil sind eingestellt, das lokale Sprachmodell schreibt die Story. Zum Beispiel „AITA mit Edits“ (3 Parts, etwa 3 Minuten). Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
+- **Presets:** in „Erstellen“ anklicken, fertig: Thema, Aufbau, Länge, Parts, Stil, Stimme, Sprache und Profil sind eingestellt, das lokale Sprachmodell schreibt die Story. Zum Beispiel „AITA mit Edit und Update“ (3 Parts, etwa 3 Minuten). Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
 - **Story-Quellen:** Presets, eigener Text, die eingebaute Story-Sammlung (58 selbst geschriebene Storys, jede auf Deutsch und Englisch, 16 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
@@ -56,7 +56,7 @@ Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
   ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
   KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
-- Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
+- Das Sprachmodell (Ollama) wird hier nur angezeigt. AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
 
 Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
@@ -98,7 +98,12 @@ AI Clips spricht mit [Ollama](https://ollama.com) unter `http://127.0.0.1:11434`
 Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM Studio, llama.cpp und andere Programme
 mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
 
-- AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
+- **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
+  ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
+  wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
+- Unter Windows und ohne diesen Dienst muss Ollama laufen. AI Clips sagt dann, was zu tun ist.
+- Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
+  „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
 - Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.

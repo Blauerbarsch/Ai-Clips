@@ -6,7 +6,7 @@
 - 2D-Comic-Videos gehen, sobald die nötigen Teile da sind. Die freiwilligen laden daneben weiter.
 - Weitere Teile melden sich in einem eigenen Modul an, siehe PARTS.
 - Vorhandene Installationen (ComfyUI, Modelle, Stimmen) werden erkannt und mitbenutzt, nie überschrieben.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt, nie gestartet oder verändert.
+- Das Sprachmodell (Ollama) wird hier nur angezeigt. Gestartet wird es bei Bedarf (rvf/ollama_service.py).
 
 POST /api/setup/check   {}                 -> Zustand
 POST /api/setup/run     {"ids": [...]}     -> startet die Schritte
@@ -398,11 +398,9 @@ def check_window(base):
 def check_llm():
     try:
         s = llm.status()
-        ok, text = s["state"] == "ready", s["message"]
+        ok, text = s["state"] in ("ready", "standby"), s["message"]
     except Exception as e:
         ok, text = False, f"Zustand unbekannt ({e})."
-    if not ok:
-        text += " AI Clips ändert daran nichts, hier siehst du nur den Zustand."
     return _item("llm", "Lokales Sprachmodell", "ok" if ok else "warn", text, need=False)
 
 

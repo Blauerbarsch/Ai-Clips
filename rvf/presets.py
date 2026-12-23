@@ -18,17 +18,13 @@ from . import llm, storygen, styles
 _LOCK = threading.RLock()
 KINDS = {"reddit": "Reddit-Story (Ich-Erzähler)", "whatif": "Was wäre, wenn (du-Erzähler)"}
 
-AITA = """Erfundener Beitrag aus r/AmItheAsshole mit Edits. Ein Alltagsstreit, bei dem beide Seiten ein bisschen recht haben.
-1. Titel als Frage, beginnt mit „BIDA“ (auf Englisch „AITA“).
-2. Wer beteiligt ist, dann wächst der Streit in konkreten Szenen mit Dialog.
-3. Was die Erzählerin getan hat, und die Frage an die Leser.
-Danach eigene Absätze, die genau so anfangen:
-„EDIT: “ Antwort auf die Kommentare, dabei kommt ein Detail heraus, das alles verändert.
-„EDIT 2: “ Jemand aus der Familie hat den Beitrag gefunden, es eskaliert.
-„UPDATE: “ Ein paar Tage später: die Wendung und wie es ausging. Wer recht hatte, darf ein bisschen offen bleiben."""
+AITA = """Erfundener Beitrag aus r/AmItheAsshole mit Edit und Update. Ein Alltagsstreit in Familie, Freundeskreis oder Arbeit.
+1. Der Beitrag: wer beteiligt ist, der Streit wächst in konkreten Szenen, was die Hauptperson getan hat, die Frage an die Leser.
+2. EDIT: Antwort auf die Kommentare, dabei kommt ein Detail heraus, das alles verändert.
+3. UPDATE: Ein paar Tage später, jemand aus der Familie hat den Beitrag gefunden. Die Wendung und wie es ausging."""
 
 BUILTIN = [
-    {"id": "aita-edits", "name": "AITA mit Edits", "text": "Streit mit Edit, Edit 2 und Update am Ende.",
+    {"id": "aita-edits", "name": "AITA mit Edit und Update", "text": "Streit mit Edit und Update am Ende.",
      "profile": "drama", "subreddit": "AmItheAsshole/BIDA", "visual": "cartoon", "parts": 3, "part_seconds": 60, "shape": AITA,
      "topics": ["Die Schwester will das Hochzeitsdatum der Erzählerin übernehmen", "Der Bruder zieht ohne zu fragen wieder bei den Eltern ein und bekommt das Zimmer der Erzählerin",
                 "Die beste Freundin verlangt Geld für ein Geburtstagsgeschenk zurück", "Der Partner hat den Familienurlaub heimlich auch für seine Mutter gebucht",
@@ -209,7 +205,7 @@ def _remember(base, preset, topic):
 
 def _prompt(preset, topic, rnd=random):
     lines = [f"Topic: {topic}" if topic else "Topic: invent a fresh, surprising one that fits the structure."]
-    if preset["kind"] == "reddit":
+    if preset["kind"] == "reddit" and preset["profile"] != "hfy":
         lines.append(f"Use the names {' and '.join(rnd.sample(NAMES, 2))}, unless the topic gives other names. Work in, if it fits naturally: "
                      f"the place {rnd.choice(PLACES)} and {rnd.choice(THINGS)}.")
     return "\n".join(lines)
@@ -223,17 +219,18 @@ def job(base, cfg, preset_id, *, language=None, topic="", log=print, task=None):
     lang = language if language in langs.LANGS else p["lang"]
     topic = str(topic or "").strip() or pick_topic(base, p)
     prof = cfg["profiles"][p["profile"]]
-    llm.require()
-    log(f"    Preset „{p['name']}“, Thema: {topic or 'frei erfunden'}")
-    title, body = storygen.write_story(_prompt(p, topic), p["part_seconds"] * p["parts"], p["parts"], lang, prof.get("display_name", ""),
-                                       job=task, kind=p["kind"], shape=p["shape"])
-    _remember(base, p, topic)
     voice, speed = p["voice"], p["speed"]
     if voice not in langs.VOICES or lang not in langs.VOICES[voice]["langs"]:
         voice = speed = ""         # die gemerkte Stimme spricht diese Sprache nicht: Stimme des Profils
     if not voice:
         v = langs.profile_voice(prof, lang, cfg["global"]["models_dir"])
         voice, speed = v["voice"], speed or v.get("speed", 1.0)
+    task = task or storygen.NullJob()
+    llm.require(lambda: task.step("Sprachmodell startet"), task.cancelled)
+    log(f"    Preset „{p['name']}“, Thema: {topic or 'frei erfunden'}")
+    title, body = storygen.write_story(_prompt(p, topic), p["part_seconds"] * p["parts"], p["parts"], lang, prof.get("display_name", ""),
+                                       job=task, speed=float(speed), kind=p["kind"], shape=p["shape"])
+    _remember(base, p, topic)
     sub = (p["subreddit"].split("/") * 2)[lang == "de"] if p["subreddit"] else ""
     return {"story": title + "\n" + body, "language": lang, "source": {"kind": "preset", "subreddit": sub, "fiction": p["kind"] == "reddit"},
             "profile": p["profile"], "visual": p["visual"], "format": p["format"], "quality": p["quality"], "parts": str(p["parts"]),
