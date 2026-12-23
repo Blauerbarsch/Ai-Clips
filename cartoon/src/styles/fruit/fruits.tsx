@@ -1,18 +1,9 @@
 // Die Früchte: Umriss, Farben, Muster. Mitte der Frucht = (0,0), etwa 460 breit und 650 hoch, Boden der Frucht bei y = 325.
 import React from "react";
+import type { Shell } from "../../body";
 import { INK } from "../../kit";
 
-export type Fruit = {
-  d: string; // Umriss
-  fill: string; limb: string; lid: string; // Farbe, Arme und Beine, Augenlider
-  brow?: string; blush?: string;
-  faceY: number; // Höhe der Augen
-  top: [number, number]; topW: number; // Ansatzpunkt und Breite für Mützen und Schleifen
-  side: number; // halbe Breite an der Schulter (y = 110)
-  back?: React.ReactNode; // hinter der Frucht
-  skin?: React.ReactNode; // Muster, wird am Umriss abgeschnitten
-  front?: React.ReactNode; // Blätter und Stiel davor
-};
+export type Fruit = Shell;
 const L = { stroke: INK, strokeWidth: 10, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 const leaf = (d: string, fill = "#4caf50", key?: number) => <path key={key} d={d} fill={fill} {...L} />;
 const stem = (d: string, c = "#7a5230") => <g><path d={d} fill="none" {...L} strokeWidth={34} /><path d={d} fill="none" {...L} stroke={c} strokeWidth={16} /></g>;
@@ -112,3 +103,43 @@ export const fruitFor = (cast: Record<string, { hair: string; color: string }>, 
   const all = [...first, ...Object.keys(FRUITS).filter((k) => !first.includes(k))];
   return FRUITS[all[Math.max(0, index) % all.length]];
 };
+
+// Weltraum-Obst: Sternfrucht, Rambutan, Drachenfrucht, Hornmelone und für Roboter eine Konservendose
+const spikes = (n: number, rx: number, ry: number, out: number, w: number, c: string, cy = 0) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2, x = Math.cos(a) * rx, y = cy + Math.sin(a) * ry, nx = Math.cos(a), ny = Math.sin(a);
+  return <path key={i} d={`M${x - ny * w} ${y + nx * w} Q${x + nx * out * 0.5} ${y + ny * out * 0.5} ${x + nx * out} ${y + ny * out + 16} Q${x + nx * out * 0.6 + ny * w} ${y + ny * out * 0.6 - nx * w} ${x + ny * w} ${y - nx * w}Z`} fill={c} {...L} />;
+});
+const ALIEN: Record<string, Fruit> = {
+  alien_green: {
+    d: "M0 -335 C44 -300 74 -210 92 -156 C160 -160 250 -150 262 -112 C268 -70 200 0 168 40 C196 110 220 230 186 262 C146 290 60 250 0 236 C-60 250 -146 290 -186 262 C-220 230 -196 110 -168 40 C-200 0 -268 -70 -262 -112 C-250 -150 -160 -160 -92 -156 C-74 -210 -44 -300 0 -335Z",
+    fill: "#f6d743", limb: "#e6c02c", lid: "#dcb822", blush: "#ffa95e", faceY: -70, top: [0, -300], topW: 130, side: 164,
+    skin: <><path d="M0 -330 V-190 M255 -108 L150 -60 M-255 -108 L-150 -60 M180 255 L120 150 M-180 255 L-120 150" fill="none" stroke="#7fae2e" strokeWidth={15} strokeLinecap="round" />{shine("M-34 -240 Q-46 -200 -70 -170")}</>,
+  },
+  alien_squid: {
+    d: "M0 -265 C170 -265 226 -130 222 20 C216 190 130 325 0 325 C-130 325 -216 190 -222 20 C-226 -130 -170 -265 0 -265Z",
+    fill: "#e2364f", limb: "#e2364f", lid: "#bd2440", blush: "#ff9fb0", faceY: -60, top: [0, -262], topW: 210, side: 188,
+    back: <>{spikes(26, 206, 270, 84, 17, "#7ccf5a", 20)}</>,
+    skin: <>{dots([[-150, -120], [-60, -200], [70, -205], [150, -110], [-180, 20], [180, 30]], "#ff7f8f", 9, 9)}{shine("M-170 -110 Q-140 -190 -90 -218")}</>,
+  },
+  alien_lizard: {
+    d: "M0 -270 C160 -280 230 -150 226 10 C222 190 140 325 0 325 C-140 325 -222 190 -226 10 C-230 -150 -160 -280 0 -270Z",
+    fill: "#ff4f9a", limb: "#ff4f9a", lid: "#d92f7a", blush: "#ffc0da", faceY: -62, top: [0, -266], topW: 200, side: 190,
+    back: <>{[-1, 1].flatMap((s) => [[-190, -150, -300, -210], [-222, -10, -330, -40], [-60, -250, -120, -384]].map(([x, y, a, b], i) => <path key={`${s}${i}`} transform={`scale(${s} 1)`} d={`M${x} ${y - 40} L${a} ${b} L${x + 30} ${y + 50}Z`} fill="#7ed957" {...L} />))}<path d="M-46 -240 L0 -400 L46 -240Z" fill="#7ed957" {...L} /></>,
+    skin: <>{[[-150, -170], [150, -170], [-176, 40], [176, 40], [0, -215]].map(([x, y], i) => <path key={i} d={`M${x - 32} ${y + 14} Q${x} ${y - 44} ${x + 32} ${y + 14}`} fill="none" stroke="#7ed957" strokeWidth={14} strokeLinecap="round" />)}{shine("M-186 -90 Q-160 -170 -110 -205")}</>,
+  },
+  alien_horned: {
+    d: "M0 -262 C170 -262 232 -130 228 26 C222 196 140 325 0 325 C-140 325 -222 196 -228 26 C-232 -130 -170 -262 0 -262Z",
+    fill: "#ff9a2e", limb: "#ff9a2e", lid: "#e07c12", blush: "#ffd08a", faceY: -48, top: [0, -258], topW: 200, side: 190,
+    back: <>{spikes(13, 212, 272, 62, 26, "#ff9a2e", 20)}</>,
+    skin: <>{[[-130, -160], [130, -160], [-184, 10], [184, 10]].map(([x, y], i) => <path key={i} d={`M${x - 24} ${y + 14} L${x} ${y - 30} L${x + 24} ${y + 14}`} fill="none" stroke="#c96508" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />)}</>,
+    front: <g transform="translate(0 -204)"><circle r={36} fill="#fff" {...L} /><circle cx={4} cy={3} r={15} fill={INK} /></g>,
+  },
+  robot: {
+    d: "M-190 -262 C-190 -300 190 -300 190 -262 V276 C190 322 -190 322 -190 276Z",
+    fill: "#cbd5df", limb: "#9fb0bf", lid: "#aebccb", blush: "#ff9aa2", faceY: -62, top: [0, -280], topW: 220, side: 178,
+    back: <><path d="M0 -270 V-372" {...L} strokeWidth={22} /><circle cy={-384} r={26} fill="#ff5a5f" {...L} /></>,
+    skin: <><rect x={-200} y={-196} width={400} height={236} fill="#fff4d6" {...L} strokeWidth={8} /><path d="M-200 74 H200 M-200 98 H200" stroke="#94a5b5" strokeWidth={10} />{shade("M130 -300 H200 V330 H130Z")}</>,
+    front: <><ellipse cy={-268} rx={188} ry={34} fill="#e8eef4" {...L} /><ellipse cx={10} cy={-276} rx={46} ry={15} fill="#cbd5df" {...L} strokeWidth={8} /></>,
+  },
+};
+export const alienFruit = (species?: string): Fruit | undefined => (species ? ALIEN[species] : undefined);
