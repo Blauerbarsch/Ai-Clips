@@ -54,6 +54,10 @@ Source: "app\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignore
 Name: "{autoprograms}\{#App}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launch.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"; AppUserModelID: "Blauerbarsch.AIClips"
 Name: "{autodesktop}\{#App}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launch.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"; AppUserModelID: "Blauerbarsch.AIClips"
 
+[Registry]
+; Legt nichts an, entfernt nur beim Deinstallieren den Autostart, den der Planer auf Wunsch einträgt
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "AI Clips"; Flags: dontcreatekey uninsdeletevalue
+
 [Run]
 ; Auch nach dem stillen Aktualisieren startet das Programm wieder. /NOSTART verhindert das.
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launch.py"""; WorkingDir: "{app}"; Description: "{cm:Start}"; Flags: nowait postinstall; Check: MayStart
