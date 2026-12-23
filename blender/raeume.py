@@ -296,7 +296,6 @@ def party(S):
 
 
 RAEUME = {"kitchen": kitchen, "office": office, "meeting": meeting, "door": door, "home": home, "outside": outside, "party": party}
-FARBE = {"kitchen": "#4aa3c7", "outside": "#8fd3f5"}
 
 
 def fang(S):
