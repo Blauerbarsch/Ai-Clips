@@ -55,7 +55,9 @@ Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
   ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
   KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt. AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
+- **Das Sprachmodell** ist ein normaler Haken in der Liste: Ollama und ein Gemma-4-Modell passend zur Grafikkarte (ab 12 GB das große, darunter ein kleineres).
+  Das geht ohne Administratorrechte. Ein vorhandenes Ollama wird erkannt und mitbenutzt. Ohne Nvidia-Karte ist der Haken nicht vorausgewählt, weil es dann langsam ist.
+  AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
 
 Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
@@ -115,7 +117,7 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 - **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
   ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
   wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
-- Unter Windows und ohne diesen Dienst muss Ollama laufen. AI Clips sagt dann, was zu tun ist.
+- Gibt es diesen Dienst nicht (auch unter Windows), startet AI Clips das installierte oder das selbst eingerichtete Ollama.
 - Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
   „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.

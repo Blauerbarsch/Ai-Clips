@@ -119,8 +119,8 @@ def status():
     out["api"], out["models"] = probe
     if not _has(out["models"], s["model"]):
         return {**out, "state": "no_model",
-                "message": f"Der Modell-Dienst läuft, aber das Modell „{s['model']}“ fehlt dort. Wähle in den "
-                           f"Einstellungen ein anderes oder lade es mit: ollama pull {s['model']}"}
+                "message": f"Der Modell-Dienst läuft, aber das Modell „{s['model']}“ fehlt dort. Richte es auf "
+                           f"der Seite „Einrichtung“ ein oder wähle in den Einstellungen ein anderes."}
     return {**out, "state": "ready", "message": f"Bereit: {s['model']} läuft lokal und kostenlos."}
 
 
@@ -129,9 +129,8 @@ def _offline_help(s):
     if s["url"] != DEFAULTS["url"]:
         return "Das Sprachmodell antwortet nicht. Starte das Programm, in dem es läuft, oder prüfe die Adresse in den " \
                "Einstellungen." + rest
-    where = "Öffne „Ollama“ über das Startmenü" if os.name == "nt" else "Starte das Programm „Ollama“"
-    return f"Das Sprachmodell ist aus. {where} und klick dann noch einmal. Falls Ollama noch nicht installiert ist: " \
-           "Du bekommst es kostenlos auf ollama.com." + rest
+    return "Das Sprachmodell ist noch nicht eingerichtet. Das geht auf der Seite „Einrichtung“ mit einem Klick und kostet " \
+           "nichts." + rest
 
 
 def require(on_start=None, cancelled=None):
@@ -148,8 +147,8 @@ def require(on_start=None, cancelled=None):
             if cancelled and cancelled():
                 raise Cancelled("Abgebrochen.")
         if not service.start(lambda: _probe(st) is not None, check):
-            raise Unavailable("Das Sprachmodell ließ sich nicht starten. Schalte Ollama in deiner Zentrale ein und klick "
-                              "dann noch einmal.")
+            raise Unavailable("Das Sprachmodell ließ sich nicht starten. Starte „Ollama“ von Hand und klick dann noch "
+                              "einmal.")
         st = status()
     if st["state"] != "ready":
         raise Unavailable(st["message"])
