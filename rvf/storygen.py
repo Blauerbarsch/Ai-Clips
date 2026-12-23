@@ -16,6 +16,18 @@ STYLE = ("You write gripping first-person stories in the style of popular Reddit
          "No markdown, no headings, no hashtags, no emojis, no comments about your work. "
          "In German: natural everyday German as people really speak it, correct grammar (articles, gender, cases), never word-for-word English phrasing.")
 
+# „Was wäre, wenn du …“: ein Erzähler spricht die Zuschauer an, die Figuren im Bild reden nicht.
+WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...', to be read aloud by one narrator in a short video. "
+          "Always present tense, always addressing the viewer directly as 'you' (German: informal 'du', never 'Sie'), never 'I', no "
+          "dialogue lines. Short dry sentences of 5 to 14 words, a joke in every third sentence, understatement, lists of three. "
+          "Structure: the title is the what-if question itself (German: \"Was wäre, wenn du ...?\"). Then a dry joke about how "
+          "unprepared the viewer is, the place and time, three things that are missing, the one advantage the viewer has, a first "
+          "attempt that works a little, a second attempt with real materials step by step, a setback, and as the last sentence an "
+          "open question. Every technical, historical and scientific fact must be true. If you are not sure about a fact, leave it "
+          "out. Never invent numbers. No markdown, no headings, no hashtags, no emojis, no comments about your work. "
+          "In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.")
+STYLES = {"reddit": STYLE, "whatif": WHATIF}
+
 OUTLINE = {"type": "object", "properties": {
     "title": {"type": "string"}, "people_and_places": {"type": "string"},
     "beats": {"type": "array", "items": {"type": "string"}}},
@@ -70,7 +82,7 @@ def split_title(text):
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
-def write_long(job, outline, words, language, extra=""):
+def write_long(job, outline, words, language, extra="", style=STYLE):
     """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan."""
     beats, body = outline["beats"], ""
     per = max(80, round(words / len(beats)))
@@ -85,30 +97,35 @@ def write_long(job, outline, words, language, extra=""):
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
                  + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ")
                  + ("Bring the story to a satisfying end." if last else "Stop after this section, do not end the story yet."))
-        body = (body + "\n\n" + ask(job, STYLE, user, per, prefix=body + "\n\n" if body else "")).strip()
+        body = (body + "\n\n" + ask(job, style, user, per, prefix=body + "\n\n" if body else "")).strip()
         job.show(body)
     return body
 
 
-def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None):
-    job = job or NullJob()
+def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, kind="reddit", shape=""):
+    """kind: Erzählweise aus STYLES. shape: Aufbau der Story (Presets), zusätzlich zur Idee."""
+    job, style = job or NullJob(), STYLES[kind]
     language = lang_code(language)
     words = max(60, int(seconds_total * WORDS_PER_SECOND))
     part_hint = (f"It will be cut into {parts} parts, so build a cliffhanger near every 1/{parts} of the text."
                  if parts and parts > 1 else "")
     idea = (f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n"
-            f"{part_hint}\n\nStory idea from the creator:\n{prompt}")
-    if words <= (700 if llm.is_local() else 4000):
+            f"{part_hint}\n\n" + (f"Structure:\n{shape}\n\n" if shape else "") + f"Story idea from the creator:\n{prompt}")
+    # Mit Aufbau und mehreren Parts in Abschnitten schreiben: nur so trifft ein lokales Modell Länge und Cliffhanger.
+    if words <= (700 if llm.is_local() else 4000) and not (shape and parts > 1 and llm.is_local()):
         job.step("Schreibe Story")
-        return split_title(ask(job, STYLE + "\nAnswer format: the Reddit-style post title on the first line, then an "
+        return split_title(ask(job, style + "\nAnswer format: the title on the first line, then an "
                                             "empty line, then the story.", idea, words))
     n = max(2, round(words / (420 if llm.is_local() else 1500)))
+    if shape:
+        n = parts * max(1, round(words / parts / 260)) if parts > 1 else n     # Abschnitte enden dort, wo ein Part endet
     job.step("Plane den Ablauf", 0, n)
-    outline = ask_json(job, STYLE, f"{idea}\n\nDo not write the story yet. Plan it: a Reddit-style title, the people "
+    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title, the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
                        "what happens, with rising tension and the resolution only in the last beat.", OUTLINE,
                        check=_need_beats)
-    return outline["title"].strip(), write_long(job, outline, words, language, part_hint)
+    return outline["title"].strip(), write_long(job, outline, words, language, "\n".join(x for x in (part_hint, f"Structure:\n{shape}" if shape else "") if x),
+                                                    style)
 
 
 def _need_beats(d):

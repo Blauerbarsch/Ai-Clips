@@ -194,7 +194,7 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
         sf.write(os.path.join(jdir, "voice.wav"), audio, tts.SR)
         props = {"style": prof["visual"], "width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
                  "voice": job + "/voice.wav", "music": "music.wav", "musicVolume": prof.get("music_volume", 0.13),
-                 "subreddit": row.get("subreddit") or prof.get("subreddit_label", ""), "title": tl[0][2],
+                 "subreddit": row.get("subreddit") or (prof.get(lang) or {}).get("subreddit_label") or prof.get("subreddit_label", ""), "title": tl[0][2],
                  "partLabel": part_label or "", "titleEnd": round(tl[0][1] + 0.35, 3),
                  "outroText": outro[0] if outro else "", "outroStart": outro[1] if outro else None,
                  "lang": lang, "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
