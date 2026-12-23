@@ -13,16 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, reddit, setup, storage, storygen, textapi, updater
+from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textapi, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
 SAVE_LOCK = threading.Lock()
 BUSY = {"job": None}  # Auftrag, den der Arbeits-Thread gerade wirklich rechnet
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
-LOOK_INFO = {
-    "cartoon": ("2D-Comic", "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte."),
-}
 SFX_NAMES = {"whoosh": "Wusch (Schnitt)", "pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
              "scratch": "Plattenkratzer", "sizzle": "Zischen", "ding": "Ding", "boom": "Bumm", "wahwah": "Wah-wah (traurig)",
              "tada": "Tada (Jubel)"}
@@ -246,8 +243,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     "languages": langs.LANGS, "lang_words": {k: sorted(v) for k, v in langs.WORDS.items()},
                     "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note")}
                                    for k, v in langs.VOICES.items()},
-                    "looks": [{"id": k, "name": n, "text": t, "clip": f"/media/previews/{k}.mp4",
-                               "poster": f"/media/previews/{k}.jpg"} for k, (n, t) in LOOK_INFO.items()]})
+                    "looks": styles.looks(media_roots["previews"])})
             if path == "/api/version":
                 return self._send(200, updater.version(base))
             if path == "/api/status":
