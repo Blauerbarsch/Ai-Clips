@@ -17,21 +17,29 @@ MAX_CHARS = 200_000
 SUB_RE = re.compile(r"^[A-Za-z0-9_]{2,24}$")
 
 # Zeilen, die beim Kopieren einer Reddit-Seite mitkommen, aber nicht zum Beitrag gehören
-_AGO = (r"(?:(?:vor\s+)?\d+\s*(?:Sek|Min|Std|Tag|Wo|Mon|Jahr)\w*\.?(?:\s+her)?"
+_AGO = (r"(?:vor\s+(?:\d+|einem|einer|ein)\s*\w+\.?|\d+\s*(?:Sek|Min|Std|Tag|Wo|Mon|Jahr)\w*\.?(?:\s+her)?|just now|gerade eben|yesterday|gestern"
         r"|\d+\s*(?:s|m|h|d|w|mo|y|sec|min|hr|second|minute|hour|day|week|month|year)s?\.?(?:\s+ago)?)")
+_NUM = r"[\d.,]+\s*(?:[kKmM]|Tsd\.?|Mio\.?)?"
+_ACTION = (r"upvotes?|downvotes?|votes?|share|save|hide|report|reply|give award|go to comments|\d+ awards?|awards?"
+           r"|teilen|speichern|melden|antworten|hochwählen|runterwählen|positiv bewerten|negativ bewerten|positive stimme"
+           r"|negative stimme|auszeichnung(?:en)?|zu (?:den )?kommentaren(?: \w+)?"
+           r"|" + _NUM + r" (?:comments?|kommentare?|upvotes?)(?: .*)?|comments?|kommentare?")
 _JUNK = re.compile(
-    r"^(?:[•·|]+|" + _AGO + r"|upvotes?|downvotes?|vote|share|save|hide|report|award|reply|follow|join|give award"
-    r"|teilen|speichern|melden|antworten|beitreten|folgen|hochwählen|runterwählen|positiv bewerten|negativ bewerten"
-    r"|go to \w+|zu \w+ (?:gehen|wechseln)|open (?:post )?(?:menu|options)|nsfw|spoiler|op|archived post.*"
-    r"|(?:avatar|icon) .*|(?:u|r)/\S+ (?:avatar|icon)|\d+ (?:comments?|kommentare?)(?: .*)?"
-    r"|comments?|kommentare?|[\d.,]+\s*[kKmM]?|sort by:?.*|sortieren nach:?.*)$", re.I)
+    r"^(?:[•·|]+|" + _AGO + r"|" + _NUM + r"|" + _ACTION + r"|follow|join|joined|beitreten|beigetreten|folgen"
+    r"|back|zurück|skip to (?:main )?content|zum hauptinhalt (?:springen|wechseln)|open (?:post )?(?:menu|options).*"
+    r"|go to \w+|zu (?:r/)?\w+ (?:gehen|wechseln)|weiter zu \w+|nsfw|spoiler|op|edited.*ago|bearbeitet.*|archived post.*"
+    r"|(?:avatar|icon) .*|\S+(?:'s)? (?:avatar|icon)|read more|mehr lesen|sort(?:ed)? by:?.*|sortieren nach:?.*)$", re.I)
+_ACTION_RE = re.compile(r"^(?:" + _ACTION + r")$", re.I)
 # Ab hier beginnen Knopfleiste oder Kommentare
 _END = re.compile(r"^(?:add a comment|join the conversation|kommentar hinzufügen|an der unterhaltung teilnehmen"
-                  r"|all \d+ comments|alle \d+ kommentare|sort by:?.*|sortieren nach:?.*"
-                  r"|\d+ comments? share.*)$", re.I)
-_USER = re.compile(r"^(?:(?:posted by|submitted by|von)\s+)?/?u/([A-Za-z0-9_-]{3,20})(?:\s*[•·].*)?$", re.I)
-_SUB = re.compile(r"^/?r/([A-Za-z0-9_]{2,24})(?:\s*[•·].*)?$", re.I)
-_OLD = re.compile(r"^submitted\s+.*?\bby\s+/?(?:u/)?([A-Za-z0-9_-]{3,20})\b.*$", re.I)
+                  r"|(?:all|alle|top) \d+ (?:comments|kommentare)|sort(?:ed)? by:.*|sortieren nach:.*"
+                  r"|comments section|kommentarbereich|search comments|kommentare (?:durch)?suchen"
+                  r"|\d+ (?:comments?|kommentare?) (?:share|teilen).*)$", re.I)
+_TAIL = r"(?:\s*[•·].*|\s+" + _AGO + r")?$"
+_USER = re.compile(r"^(?:(?:posted by|submitted by|gepostet von|von)\s+)?/?u/([A-Za-z0-9_-]{3,20})" + _TAIL, re.I)
+_SUB = re.compile(r"^/?r/([A-Za-z0-9_]{2,24})" + _TAIL, re.I)
+_OLD = re.compile(r"^(?:submitted|eingereicht)\s+.*?\b(?:by|von)\s+/?(?:u/)?([A-Za-z0-9_-]{3,20})\b.*$", re.I)
+_NAME = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
 
 
 def parse_url(url):
@@ -63,58 +71,95 @@ def parse_url(url):
     raise ValueError("Bitte den Link zu einem einzelnen Beitrag nehmen.")
 
 
-def parse_paste(text):
-    """Kopierten Beitrag in Titel, Text, Autor und Subreddit zerlegen (alles bleibt danach änderbar).
+def _is_ago(line):
+    return re.fullmatch(_AGO, line, re.I) is not None
 
-    Oberhalb des Titels wird aufgeräumt, im Text selbst nur am Ende. So geht kein Satz verloren.
-    """
-    text = (text or "").replace("\r", "").replace("\u00a0", " ").replace("\u200b", "")
+
+def _find_header(lines):
+    """Kopfzeile des Beitrags suchen: r/name, Zeitangabe, Autor. Liefert (Autor, Subreddit, Zeile danach) oder None."""
+    top = [k for k, l in enumerate(lines) if l][:16]
+    for pos, k in enumerate(top):
+        if _SUB.match(lines[k]) or _USER.match(lines[k]):
+            break
+        # Davor darf nur Navigation stehen, sonst ist es schon der Beitrag
+        if not (_JUNK.match(lines[k]) or (len(lines[k].split()) <= 3 and not re.search(r"[.!?:,]", lines[k]))):
+            return None
+    else:
+        return None
+    known_nav = all(_JUNK.match(lines[k]) for k in top[:pos])
+    author = sub = ""
+    ago = False
+    end = top[pos]
+    for k in top[pos:]:
+        l = lines[k]
+        ms, mu = _SUB.match(l), _USER.match(l)
+        if ms and not sub:
+            sub = ms.group(1)
+            ago = ago or bool(re.search(r"[•·]|\s", l))
+        elif mu and not author:
+            author = mu.group(1)
+            ago = ago or bool(re.search(r"[•·]|\s", l))
+        elif _JUNK.match(l):
+            ago = ago or _is_ago(l)
+        elif ago and sub and not author and _NAME.match(l):
+            author = l  # Ansicht ohne "u/" vor dem Namen
+        else:
+            break
+        end = k + 1
+    # Unbekannte Wörter vor dem Kopf nur überspringen, wenn der Kopf eindeutig ist
+    return (author, sub, end) if known_nav or (sub and ago) else None
+
+
+def _cut_end(body):
+    """Knopfleiste und Kommentare am Ende abschneiden."""
+    idx = [k for k, l in enumerate(body) if l]
+    for n, k in enumerate(idx):
+        if _END.match(body[k]):
+            return body[:k]
+        run = [body[x] for x in idx[n:n + 3]]
+        if len(run) == 3 and all(_JUNK.match(l) for l in run) and any(_ACTION_RE.match(l) for l in run):
+            return body[:k]
+    while body and (not body[-1] or _JUNK.match(body[-1])):
+        body = body[:-1]
+    return body
+
+
+def parse_paste(text):
+    """Kopierten Beitrag in Titel, Text, Autor und Subreddit zerlegen (alles bleibt danach änderbar)."""
+    text = (text or "").replace("\r", "").replace("\u00a0", " ")
+    text = re.sub("[\u200b\u200e\u200f\ufeff]", "", text)
     if len(text) > MAX_CHARS:
         raise ValueError("Der Text ist zu lang. Bitte nur einen Beitrag einfügen.")
     lines = [l.strip() for l in text.split("\n")]
     author = sub = title = ""
-    i, seen_ago = 0, False
-    while i < len(lines):
-        l = lines[i]
-        i += 1
-        if not l:
-            continue
-        m = _SUB.match(l)
+    top = [k for k, l in enumerate(lines) if l][:16]
+    old = next((n for n, k in enumerate(top) if _OLD.match(lines[k])), None)
+    if old:  # altes Reddit: der Titel steht über der Autorzeile
+        author = _OLD.match(lines[top[old]]).group(1)
+        before = [lines[k] for k in top[:old] if not _JUNK.match(lines[k])]
+        m = re.search(r"\(self\.(\w+)\)\s*$", before[-1]) if before else None
         if m:
-            sub = sub or m.group(1)
-            seen_ago = bool(re.search(r"[•·]", l))
-            continue
-        m = _USER.match(l) or _OLD.match(l)
-        if m:
-            author = author or m.group(1)
-            seen_ago = False
-            continue
-        if _JUNK.match(l):
-            seen_ago = seen_ago or bool(sub and re.fullmatch(_AGO, l, re.I))
-            continue
-        # Neue Reddit-Ansicht: nach r/name und Zeitangabe steht der Name ohne "u/"
-        if seen_ago and not author and re.fullmatch(r"[A-Za-z0-9_-]{3,20}", l):
-            author, seen_ago = l, False
-            continue
-        title = re.sub(r"\s*\(self\.\w+\)$", "", l)
-        break
-    body = lines[i:]
-    # Alte Reddit-Ansicht: Autorzeile steht direkt unter dem Titel
-    head = [k for k, l in enumerate(body) if l][:2]
-    for k in head:
-        m = _OLD.match(body[k]) or _USER.match(body[k])
-        if m:
-            author = author or m.group(1)
-            body = body[k + 1:]
-            break
-    for k, l in enumerate(body):
-        if _END.match(l):
-            body = body[:k]
-            break
-    while body and (not body[-1] or _JUNK.match(body[-1])):
-        body.pop()
-    while body and not body[0]:
-        body.pop(0)
+            sub = m.group(1)
+            before[-1] = before[-1][:m.start()].strip()
+        before = [l for l in before if l]
+        title = before[-1] if before else ""
+        body = lines[top[old] + 1:]
+    else:
+        head = _find_header(lines)
+        i = 0
+        if head:
+            author, sub, i = head
+        while i < len(lines) and (not lines[i] or _JUNK.match(lines[i])):
+            i += 1
+        title = lines[i] if i < len(lines) else ""
+        body = lines[i + 1:]
+        # Flair (z. B. „S“): steht ohne Leerzeile direkt unter dem Titel, danach folgt eine Leerzeile
+        if head and len(body) > 2 and body[0] and not body[1] and len(body[0]) <= 30 \
+                and len(body[0].split()) <= 4 and not re.search(r"[.!?:,…\"”]$", body[0]):
+            body = body[1:]
+        elif head and body and re.fullmatch(r"S|M|L|XL|NSFW|Spoiler", body[0]):
+            body = body[1:]
+    body = _cut_end(body)
     return {"title": title, "body": re.sub(r"\n{3,}", "\n\n", "\n".join(body)).strip(),
             "author": author, "subreddit": sub}
 
