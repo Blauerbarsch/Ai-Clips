@@ -2,7 +2,8 @@
 import React from "react";
 import type { Style } from "./types";
 
-const files = (require as any).context("./", true, /^\.\/[a-z0-9_]+\/index\.tsx$/);
+declare const require: any; // webpack
+const files = require.context("./", true, /^\.\/[a-z0-9_]+\/index\.tsx$/);
 const STYLES: Record<string, Style> = {};
 for (const k of files.keys() as string[]) STYLES[k.split("/")[1]] = files(k).default;
 
