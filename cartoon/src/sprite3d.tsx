@@ -201,6 +201,7 @@ export type Stage3D = {
   units?: { solo: number; one: number; two: number; three: number }; // Größe der Figuren in Pixeln pro Einheit
   height: number; // Halspunkt über dem Boden bzw. über der Thekenkante, in Einheiten
   Figure?: React.FC<FigureProps>; step?: number; headTop?: number; glass?: number; // glass = Radius des Glashelms in Einheiten
+  dome?: false; // Glashelm zeichnet der Stil selbst
   floor?: { solo: number; stand: number }; // Bodenlinie der Figuren, wenn sie frei stehen
   Room?: React.FC<RoomProps>;              // eigene Kulisse statt Wand, Boden und kit.set
 };
@@ -229,7 +230,7 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
           {pos.map(({ a, x, y }, i) => (
             <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: [cfg.figures.some((f) => f.species) && TINT[a.cast.species ?? ""], front && "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))"].filter(Boolean).join(" ") || undefined }}>
               <Fig kit={kit} fig={names[a.a.id] ?? cfg.figures[0].name} st={a} x={x} y={y} unit={unit} t={t} build={cfg.build} />
-              {a.cast.dome && <Glass x={x} y={y - ((cfg.headTop ?? 0.75) - 0.12) * unit} r={(cfg.glass ?? 1) * unit} />}
+              {a.cast.dome && cfg.dome !== false && <Glass x={x} y={y - ((cfg.headTop ?? 0.75) - 0.12) * unit} r={(cfg.glass ?? 1) * unit} />}
             </div>
           ))}
           {front && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}

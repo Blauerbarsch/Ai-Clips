@@ -11,5 +11,5 @@ export default makeStyle3D({
     { name: "grumpf", hair: ["short", "beanie", "cap", "bald"], species: ALIENS }, { name: "zottel", hair: ["curly", "spiky", "beanie", "cap"], species: ALIENS },
   ],
   build: { shoulder: [0.42, 0.15], arm: 0.5, fore: 0.46, neck: 0.07 },
-  ledge: "front", height: 0.8, headTop: 0.75,
+  ledge: "front", height: 0.8, headTop: 0.75, glass: 1.1,
 });
