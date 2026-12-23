@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, reddit, storage, storygen, textapi, updater
+from . import comfy, jobs, llm, reddit, setup, storage, storygen, textapi, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -313,6 +313,12 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/text.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "text_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
+            if path == "/setup.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "setup_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
+            if path == "/api/setup/test.png":
+                f = os.path.join(base, "cache", "setup-test.png")
+                return self._file(f) if os.path.isfile(f) else self._send(404, {"error": "nicht gefunden"})
             if path == "/storage.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "storage_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
@@ -364,6 +370,12 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
 
                     threading.Thread(target=run, daemon=True).start()
                     return self._send(200, {"ok": True})
+                if path.startswith("/api/setup/"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    with LOCK:
+                        active = any(j["status"] in ("wartet", "läuft") for j in JOBS.values())
+                    return self._send(200, setup.handle(path[11:], data, base, cfg, rendering=active))
                 if path.startswith("/api/storage/"):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})
@@ -374,6 +386,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                                        data.get("language") or "en",
                                                        channel=cfg["profiles"][data["profile"]].get("display_name", ""))
                     return self._send(200, {"title": title, "body": body})
+                if path in ("/api/render", "/api/update") and setup.busy():
+                    raise RuntimeError("Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
                     title, body = storygen.parse_own_text(data["story"])
                     if not body.strip():

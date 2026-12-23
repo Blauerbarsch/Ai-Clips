@@ -43,6 +43,33 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 3. ComfyUI an einem anderen Ort als `%USERPROFILE%\ComfyUI`? Dann in PowerShell:
    `powershell -ExecutionPolicy Bypass -File install.ps1 -ComfyDir "D:\ComfyUI_windows_portable\ComfyUI"`
 
+## Einrichtung prüfen und reparieren
+Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste und in den Einstellungen.
+Sie zeigt mit Grün, Gelb und Rot, ob alles da ist: Python-Pakete, Node.js, 2D-Comic-Renderer, Render-Browser, Stimmen,
+Speicherplatz, Programmfenster, Sprachmodell, Grafikkarte, ComfyUI, ffmpeg und Git.
+- **Alles einrichten** lädt mit einem Klick, was fehlt. Vorher siehst du zu jedem Punkt Größe, Ziel und Lizenz.
+- **Installieren** und **Reparieren** gibt es auch einzeln. Abgebrochene Downloads der Stimmen und Modelle gehen dort weiter.
+- **Probelauf** spricht einen Satz und zeichnet ein Bild. So siehst du, ob wirklich alles läuft.
+- **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
+  ComfyUI wird erkannt und mitbenutzt. Fehlt es, installiert es ein Knopf nach `~/ComfyUI` (nur Nvidia-Karten).
+  KI-Modelle sind extra und werden nie ungefragt geladen.
+- Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
+
+Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, `install.sh` oder `install.bat` noch einmal ausführen.
+
+### Lizenzen (Stand 23.12.2026, keine Rechtsberatung)
+| Teil | Lizenz | Veröffentlichte Videos |
+|---|---|---|
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE) | GPL 3.0 | ja, die Lizenz gilt für das Programm, [in der Regel nicht für das Ergebnis](https://www.gnu.org/licenses/gpl-faq.html#WhatCaseIsOutputGPL) |
+| [Remotion](https://www.remotion.dev/docs/license) (2D-Comic) | eigene Lizenz | kostenlos für Einzelpersonen und Firmen bis 3 Leute, auch mit Einnahmen. Größere Firmen brauchen eine bezahlte Lizenz |
+| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Englisch) | Apache 2.0 | ja |
+| [Thorsten](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD) „medium“ (Deutsch) | CC0 | ja |
+| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) | OpenRAIL-M | ja, als KI-Stimme kennzeichnen |
+| [Flux.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell), [Wan 2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache 2.0 | ja |
+
+Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf der Stimme „lessac“ auf, deren
+[Lizenz](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html) nur Forschung erlaubt.
+
 ## Benutzen
 - **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
 - **Erstellen:** Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
