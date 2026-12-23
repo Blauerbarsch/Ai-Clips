@@ -26,7 +26,17 @@ WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...
           "attempt that works a little, a second attempt with real materials step by step, a setback, and as the last sentence an "
           "open question. Every technical, historical and scientific fact must be true. If you are not sure about a fact, leave it "
           "out. Never invent numbers. No markdown, no headings, no hashtags, no emojis, no comments about your work. "
-          "In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.")
+          "The comedy comes from failing at simple things, not from action: no fires, fights, villains or danger of death at the "
+          "end. Never begin more than two sentences in a row with 'you' or 'du'; begin with the place, the thing, the time or the "
+          "other person instead. No feelings like pride or despair, only dry observation. "
+          "In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.\n"
+          "This is the tone (another topic, never reuse its content):\n"
+          "German: „Leider hast du nie richtig zugesehen, wie eine Pizza entsteht. Das Mehl hier ist braun und grob, und ein Teil davon "
+          "ist Stein aus der Mühle. Dann fällt dir ein, dass Hefe das Bier zum Schäumen bringt. Also bittest du den Brauer um den Schaum "
+          "aus seinem Fass. Er hat schon vieles verkauft, aber noch nie den Schaum. Eine Hälfte ist schwarz, die andere ist perfekt. Es "
+          "kostet dich eine Münze und deinen linken Schuh.“\n"
+          "English: \"Sadly, you have never really watched a pizza being made. The flour here is brown and coarse, and some of it is stone "
+          "from the mill. The brewer has sold many things, but never the foam. It costs you one coin and your left shoe.\"")
 STYLES = {"reddit": STYLE, "whatif": WHATIF}
 
 OUTLINE = {"type": "object", "properties": {
@@ -253,7 +263,11 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     extra = "\n".join(rules)
     idea = f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n{extra}"
 
-    def finish(title, body):            # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
+    def finish(title, body):
+        first, _, rest = body.partition("\n")
+        if rest.strip() and _plain(first) == _plain(title):    # sonst wird der Titel zweimal vorgelesen
+            body = rest.strip()
+        # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
         if llm.is_local() and language != "en":
             body = proofread(job, body, language)
         return latin(title, language), body
@@ -276,6 +290,10 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
                        f"what happens, with rising tension and {end}.", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
     return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style))
+
+
+def _plain(text):
+    return re.sub(r"\W+", " ", text).strip().lower()
 
 
 def _need_beats(d):

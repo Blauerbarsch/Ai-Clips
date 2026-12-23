@@ -45,6 +45,7 @@ class Presets(Base):
         asked = [c[1]["messages"] for c in FakeOllama.calls if c[0] == "/api/chat"]
         self.assertIn("aus r/AmItheAsshole mit Edit und Update", asked[0][1]["content"])
         self.assertIn("EDIT: ", r["story"])
+        self.assertTrue(r["story"].startswith("BIDA, weil ich lache?\nIch war dabei."))      # Titel nicht doppelt
         FakeOllama.calls.clear()
         r = presets.job(self.base, CFG, "waswaere-ueberleben", language="en", topic="Alles ist aus Käse")
         self.assertEqual((r["topic"], r["language"], r["source"]["subreddit"], r["source"]["fiction"]), ("Alles ist aus Käse", "en", "What if", False))
