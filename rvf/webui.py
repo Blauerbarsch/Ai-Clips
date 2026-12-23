@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textapi, textproc, updater
+from . import comfy, jobs, llm, presets, reddit, setup, storage, storygen, styles, textapi, textproc, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -106,7 +106,8 @@ def _run_job(base, cfg, stories, jid, factory):
                                float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
                                p.get("visual", "cartoon"), author=src.get("author"),
                                subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
-                               log=log, progress=progress, language=p.get("language"), fiction=bool(plan))
+                               log=log, progress=progress, language=p.get("language"),
+                               fiction=bool(src.get("fiction") or plan and st["profile"] != "whatif"))
         j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
         # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
         j["step"] = "kopiert an den Speicherort"
@@ -286,6 +287,11 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/reddit":
                 return self._send(200, {**reddit_store.all(), "profiles": {
                     k: v.get("subreddits") or [] for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False}})
+            if path == "/api/presets":
+                return self._send(200, {"presets": presets.catalog(base), "kinds": presets.KINDS})
+            if path == "/presets.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "presets_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
             if path == "/api/sounds":
                 return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
                                         "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
@@ -365,6 +371,11 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 res = textapi.handle(path, data, cfg)
                 if res is not None:
                     return self._send(200, res)
+                if path.startswith("/api/presets/"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    res = presets.handle(path, data, base, cfg)
+                    return self._send(200 if res else 404, res or {"error": "nicht gefunden"})
                 if path in ("/api/comfy/start", "/api/comfy/stop"):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})

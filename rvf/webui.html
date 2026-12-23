@@ -82,6 +82,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 .ops button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;box-sizing:border-box}
 .ops button:hover{border-color:var(--hov)}.ops button.on{border-color:var(--acc)}.ops b{display:block;font-size:14px}.ops button.on b{color:var(--acc)}.ops span{font-size:12px;color:var(--mut)}
 .ops button:focus-visible{outline:2px solid var(--acc)}
+#ps-list button{display:flex;flex-direction:column}.ops small{display:block;margin-top:auto;padding-top:5px;font-size:12px;color:var(--mut)}#ps-list{max-height:380px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent;padding:2px}
 .note{border:1px solid var(--line);background:var(--pan2);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}
 .toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
 @media (max-width:980px){.grid2,.lookbig{grid-template-columns:1fr}}
@@ -135,7 +136,17 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <div class="grid2">
   <div class="card">
    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
-   <div class="seg" id="mode"><button data-m="own" class="on">Eigener Text</button><button data-m="lib">Aus der Sammlung</button><button data-m="ai">KI schreibt</button></div>
+   <div class="seg" id="mode"><button data-m="preset" class="on">Presets</button><button data-m="own">Eigener Text</button><button data-m="lib">Sammlung</button><button data-m="ai">KI schreibt</button></div>
+   <div id="m-preset">
+    <p class="hint">Preset anklicken, den Rest macht AI Clips: Thema, Aufbau, Länge, Stil und Stimme. Geschrieben wird mit dem Sprachmodell auf deinem Rechner.</p>
+    <div class="ops" id="ps-list"></div>
+    <div id="ps-box" hidden>
+     <label for="ps-topic">Thema (leer lassen für ein Zufallsthema)</label>
+     <div style="display:flex;gap:6px"><input type="text" id="ps-topic" placeholder="Zufallsthema"><button class="btn" id="ps-dice"><svg class="i"><use href="#i-refresh"/></svg>Würfeln</button></div>
+     <div class="actions" style="margin-top:10px"><button class="btn pri" id="ps-render"><svg class="i"><use href="#i-film"/></svg>Schreiben und rendern</button><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Nur schreiben</button><button class="btn" id="ps-plan" hidden>Einplanen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button></div>
+    </div>
+    <div class="actions" style="margin-top:8px"><button class="btn" id="ps-edit" hidden>Preset ändern</button><button class="btn" id="ps-del" hidden>Löschen</button><button class="btn" id="ps-new"><svg class="i"><use href="#i-plus"/></svg>Eigenes Preset</button><span class="hint" id="ps-msg" role="status"></span></div>
+   </div>
    <div id="m-ai" hidden>
     <label for="prompt">Worum soll es gehen?</label>
     <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
@@ -296,13 +307,21 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <dialog id="ask"><b id="askt" style="display:block;margin-bottom:8px"></b><p class="hint" id="askb" style="margin:0 0 16px"></p><div class="actions" style="justify-content:flex-end;margin:0"><button class="btn" id="askno">Abbrechen</button><button class="btn pri" id="askyes">OK</button></div></dialog>
+<dialog id="pe"><b id="pe-h" style="display:block;font-size:17px"></b>
+ <label for="pe-name">Name</label><input type="text" id="pe-name" maxlength="60" placeholder="z. B. Streit in der WG">
+ <label for="pe-text">Kurze Beschreibung (freiwillig)</label><input type="text" id="pe-text" maxlength="200">
+ <label>Erzählweise</label><div class="seg" id="pe-kind"><button data-k="reddit">Reddit-Story (Ich)</button><button data-k="whatif">Was wäre, wenn (Du)</button></div>
+ <label for="pe-topics">Themen, eins pro Zeile. Gewürfelt wird aus dieser Liste.</label><textarea id="pe-topics" rows="5"></textarea>
+ <label for="pe-shape">Aufbau (freiwillig, z. B. „Beitrag, dann Edit, dann Update mit Wendung“)</label><textarea id="pe-shape" rows="4"></textarea>
+ <p class="hint" id="pe-sum"></p><div class="err" id="pe-err" role="alert"></div>
+ <div class="actions" style="justify-content:flex-end"><button class="btn" id="pe-no">Abbrechen</button><button class="btn pri" id="pe-yes">Speichern</button></div></dialog>
 <dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
 <audio id="aud"></audio>
 <script src="/voices.js"></script><script>
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
+let OPT,LOOK="cartoon",MODE="preset",STORY_ID=null,STORIES=[],JOBS=[];
 const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
  if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="setup")window.loadSetup?.()}
@@ -367,15 +386,17 @@ api("/api/sounds").then(s=>{
  document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>play("/media/sounds/"+b.dataset.snd))});
 
 /* Modus und Text */
-document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-preset").hidden=MODE!=="preset";$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
 function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=""};
+/* Alles, was POST /api/render braucht, so wie es gerade in „Erstellen“ eingestellt ist */
+function renderParams(){return {story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value}}
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
+ try{await api("/api/render",renderParams());poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
 
 /* Story-Sammlung */
@@ -386,15 +407,15 @@ api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x
  const seg=()=>{$("lchips").innerHTML=[["de","Deutsch"],["en","English"]].map(([k,n])=>`<button data-sl="${k}" class="${k===SLANG?"on":""}">${n}</button>`).join("")+`<span style="width:14px"></span>`+[["alle","Jede Länge"],["kurz","Ein Part"],["lang","Mehrere Parts"]].map(([k,n])=>`<button data-sn="${k}" class="${k===SLEN?"on":""}">${n}</button>`).join("");
   document.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{SLANG=localStorage.slang=b.dataset.sl;seg()});document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{SLEN=b.dataset.sn;seg()});drawStories()};seg()});
 const isLong=s=>s.words/2.7>75;
-function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s${isLong(s)?" · etwa "+Math.ceil(s.words/2.7/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
+function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">${esc(s.subreddit.includes(" ")?s.subreddit:"r/"+s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s${isLong(s)?" · etwa "+Math.ceil(s.words/2.7/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;SOURCE=null;showSource();
   if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}$("parts").value=isLong(s)?"auto":"1";est();setLang(s.lang);go("create")})}
 
 /* Story mit Quelle in „Erstellen“ übernehmen. item = {title, body, source:{kind,id,url,subreddit,author}|null} */
 let SOURCE=null;
-function showSource(){$("srcinfo").hidden=!SOURCE;if(SOURCE)$("srctext").textContent="Quelle: "+([SOURCE.author&&"u/"+SOURCE.author,SOURCE.subreddit&&"r/"+SOURCE.subreddit].filter(Boolean).join(" in ")||"Reddit")}
+function showSource(){const s=SOURCE&&SOURCE.kind!=="preset";$("srcinfo").hidden=!s;if(s)$("srctext").textContent="Quelle: "+([SOURCE.author&&"u/"+SOURCE.author,SOURCE.subreddit&&"r/"+SOURCE.subreddit].filter(Boolean).join(" in ")||"Reddit")}
 window.useStory=item=>{$("story").value=item.title+"\n"+item.body;STORY_ID=null;SOURCE=item.source||null;showSource();
- const prof=SOURCE&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
+ const prof=SOURCE&&SOURCE.kind!=="preset"&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
  if(prof&&OPT.profiles[prof[0]]){$("profile").value=prof[0];syncProfile()}
  if(item.body.split(/\s+/).length/2.7>(+$("secs").value||60))$("parts").value="auto";
  est();go("create")};
@@ -519,4 +540,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
+</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/presets.js"></script><script src="/setup.js"></script></body></html>

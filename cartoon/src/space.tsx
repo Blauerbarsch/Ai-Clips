@@ -14,9 +14,9 @@ const seq = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_
 const HULL: Record<string, string> = { blue: "#5b82ad", yellow: "#b89a55", green: "#5a9a86", red: "#a8565a", purple: "#7a6cab", pink: "#b07496", teal: "#4f97a3", orange: "#b9805a", night: "#4a5a8c", gray: "#74829a" };
 const SKY = "#141a3c";
 
-type Opt = { SW: number; floor: number; t: number; bg: string; label?: string };
+export type SetOptions = { SW: number; floor: number; t: number; bg: string; label?: string };
 /** b = Pinsel des Stils, lit = Pinsel für alles, was leuchtet (Himmel, Lampen, Bildschirme) */
-export const spaceSet = (b: Brush, lit: Brush, kind: string, { SW, floor: F, t, bg, label }: Opt): React.ReactElement => {
+export const spaceSet = (b: Brush, lit: Brush, kind: string, { SW, floor: F, t, bg, label }: SetOptions): React.ReactElement => {
   const cx = SW / 2, c = HULL[bg] ?? HULL.blue, d = shade(c, -0.35), dd = shade(c, -0.6), hi = shade(c, 0.35), wide = SW > 1400;
   const blink = (i: number, r = 1.4) => (Math.sin(t * r * 3 + i * 2.1) > -0.2 ? 1 : 0);
   const stars = (x: number, y: number, w: number, h: number, n: number, seed: string) => g(...seq(n, (i) => {

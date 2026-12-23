@@ -17,6 +17,7 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
   `fonts.ts` hat dazu `upper`, `fitSize` und `isRtl` (Arabisch, Persisch von rechts nach links).
 - `puppet.ts`, `puppetface.tsx`, `furniture.tsx` und `stage.tsx` sind eine Alternative zu `rig.tsx` für ganze `Scene`-Stile: Gelenkpuppe mit
   Füßen am Boden, Blickrichtung, Mund im Takt der Wortzeiten, dazu Möbel und Gegenstände, die jeder Stil mit eigenem Pinsel zeichnet.
+- `past.tsx` zeichnet mit dem Pinsel des Stils Dorf und Markt aus früheren Zeiten. `sharedSet` und `isShared` fassen diese Orte und den Weltraum zusammen, jeder Stil braucht nur diesen einen Aufruf.
 - `space.tsx` zeichnet mit demselben Pinsel den Weltraum: `spaceSet` für die Orte in `SPACE`, `crest` für Alien-Köpfe und Roboter,
   `suitPanel`, `suitCollar` und `Dome` für den Raumanzug. Die Art einer Figur steht in `cast[id].species`. `body.tsx` ist die Figur aus einem
   Stück (Früchte, Aliens im 2D-Comic). Die Geräusche macht `cartoon/tools/make_space_sfx.py`.
