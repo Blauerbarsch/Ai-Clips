@@ -39,6 +39,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Planer mit Kalender:** viele Videos Tage im Voraus einplanen, auch als Serie, mit Uhrzeit und erlaubten Zeitfenstern. Ist die Grafikkarte belegt, wartet der Planer, siehe [Videos planen](#videos-planen)
 - **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
 - **Aktualisieren-Knopf:** holt die neueste Version (Windows: aus den Releases, Linux: aus diesem Repo); Videos und eigene Einstellungen bleiben erhalten
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
@@ -78,6 +79,21 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
+
+### Videos planen
+Seite **Planer**, oder „Einplanen“ neben „Video rendern“ für den Text, der gerade in „Erstellen“ steht.
+- **Neu planen:** Quelle (Story-Sammlung, eigener Text oder Preset), Tag, Uhrzeit, Anzahl und Wiederholung wählen, zum Beispiel
+  „10 Videos ab 2 Uhr, täglich“. Im Kalender lassen sich Termine mit der Maus verschieben.
+- **Zeitfenster:** Außerhalb davon beginnt kein geplantes Video, auch keines, das voraussichtlich nicht mehr fertig würde. Der Rest wartet
+  auf das nächste Fenster. „Video rendern“ von Hand geht immer. Die Dauer schätzt AI Clips aus deinen früheren Videos.
+- **Grafikkarte:** Vor jedem Video prüft der Planer Auslastung und freien Speicher (nur Nvidia) und einen Spielmodus, falls es auf dem PC
+  einen gibt. Ist etwas belegt, wartet er und zeigt den Grund. Andere Programme beendet er nie.
+- **Der PC muss an sein.** Das Fenster darf zu sein: Unter Windows läuft AI Clips dann unsichtbar weiter, solange etwas geplant ist.
+  Nach einem Neustart geht es erst weiter, wenn AI Clips offen ist oder „Nach dem Anmelden mitstarten“ eingeschaltet ist.
+- **Ruhezustand:** Während ein geplantes Video entsteht, schläft der PC nicht von selbst ein. „PC aus dem Ruhezustand wecken“ ist freiwillig
+  und klappt nicht auf jedem PC.
+- **Verpasst:** War der PC aus, fragt der Planer, ob er nachholen oder überspringen soll (einstellbar).
+- Nach zwei Fehlern hintereinander hält ein Termin an, statt die ganze Nacht weiterzuprobieren.
 
 ### Speicherort und NAS (SMB)
 Unter **Einstellungen → Speicherort** wählst du, wohin fertige Videos kopiert werden:
