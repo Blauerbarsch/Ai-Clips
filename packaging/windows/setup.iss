@@ -67,6 +67,7 @@ Type: filesandordirs; Name: "{app}\cache"
 Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\__pycache__"
 Type: filesandordirs; Name: "{app}\comfyui_nodes"
+Type: filesandordirs; Name: "{commonappdata}\AI Clips"
 Type: dirifempty; Name: "{app}"
 
 [Code]
