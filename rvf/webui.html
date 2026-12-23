@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>AI Clips</title>
 <link rel="icon" href="/icon.png"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
+:root{color-scheme:dark;--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
 *{box-sizing:border-box}[hidden]{display:none!important}html{height:100%}body{margin:0;min-height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
 a{color:var(--acc)}
@@ -31,6 +31,7 @@ h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 textarea,select,input[type=text],input[type=number],input[type=password]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:36px}
+select{-webkit-appearance:none;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238f939c' stroke-width='1.8'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}select:disabled{opacity:.5}
 textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover{border-color:var(--hov)}
 .btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:inherit;font-weight:550;cursor:pointer}
 .btn:hover{border-color:var(--hov)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#17110b}.btn:disabled{opacity:.5;cursor:default}
@@ -158,7 +159,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- REDDIT -->
 <section class="page" id="pg-reddit">
- <h2>1. Beitrag bei Reddit finden</h2>
+ <h2>Bei Reddit lesen</h2>
  <div class="card">
   <div class="chips" id="rsubs" style="margin-bottom:0"></div>
   <div class="row3">
@@ -167,19 +168,19 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <div><label for="rtime">Zeitraum</label><select id="rtime"><option value="day">Heute</option><option value="week" selected>Diese Woche</option><option value="month">Dieser Monat</option><option value="year">Dieses Jahr</option><option value="all">Alle</option></select></div>
   </div>
   <label for="rq">Suchwort (kann leer bleiben)</label><input id="rq" type="text" placeholder="z. B. wedding">
-  <div class="actions"><button class="btn" id="ropen"><svg class="i"><use href="#i-search"/></svg>Bei Reddit öffnen</button><span class="hint">Öffnet einen neuen Tab. Reddit lässt Programme keine Beiträge mehr laden, deshalb liest du dort und fügst den Beitrag hier ein.</span></div>
+  <div class="actions"><button class="btn pri" id="ropen"><svg class="i"><use href="#i-search"/></svg><span id="ropent">Bei Reddit öffnen</span></button><span class="hint" id="ropenh">Öffnet einen neuen Tab. Dort Titel und Text kopieren und hier einfügen.</span></div>
   <div class="err" id="rerr1" role="alert"></div>
  </div>
- <h2>2. Beitrag einfügen</h2>
+ <h2 id="rh2">Beitrag</h2>
  <div class="card">
-  <label for="rpaste" style="margin-top:0">Titel und Text bei Reddit markieren, kopieren und hier einfügen</label>
+  <label for="rpaste" style="margin-top:0">Beitrag von Hand einfügen (Titel und Text bei Reddit markieren und kopieren)</label>
   <textarea id="rpaste" rows="4" placeholder="Hier einfügen. Titel, Text und Autor werden erkannt."></textarea>
   <div id="rform" hidden>
    <label for="rtitle">Titel</label><input id="rtitle" type="text">
    <label for="rbody">Text</label><textarea id="rbody" rows="14"></textarea>
    <div class="tiny" id="rinfo"></div>
    <div class="row3"><div><label for="rauthor">Autor</label><input id="rauthor" type="text" placeholder="u/name"></div><div><label for="rpsub">Subreddit</label><input id="rpsub" type="text"></div><div><label for="rurl">Link zum Beitrag</label><input id="rurl" type="text" placeholder="https://www.reddit.com/r/…"></div></div>
-   <div class="actions"><button class="btn pri" id="ruse">In „Erstellen“ übernehmen</button><button class="btn" id="redit" hidden>Text bearbeiten</button><button class="btn" id="rsave">Merken</button><button class="btn" id="rclear">Leeren</button><span class="hint" id="rmsg" role="status"></span></div>
+   <div class="actions"><button class="btn pri" id="redit" hidden>Verarbeiten</button><button class="btn" id="ruse">In „Erstellen“ übernehmen</button><button class="btn" id="rsave">Merken</button><button class="btn" id="rclear">Leeren</button><span class="hint" id="rmsg" role="status"></span></div>
   </div>
   <div class="err" id="rerr2" role="alert"></div>
   <p class="hint" style="margin-bottom:0">Der Text gehört der Person, die ihn geschrieben hat. Frag sie vor dem Veröffentlichen um Erlaubnis. Autor und Subreddit landen automatisch in der Videobeschreibung.</p>
@@ -216,7 +217,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <div class="li"><div class="tile"><svg class="i"><use href="#i-key"/></svg></div><div class="tx"><b>Claude-Schlüssel</b><span class="hint">Für „KI schreibt“ und bessere Szenenpläne bei eigenen Texten. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</span>
   <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
  <h2>Reddit</h2>
- <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips lädt deshalb nichts selbst. Öffne Beiträge über die <a href="#" data-go="reddit">Reddit-Seite</a> und füge sie dort ein.</span></div></div>
+ <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips sammelt deshalb nichts automatisch. Du liest auf der <a href="#" data-go="reddit">Reddit-Seite</a> selbst und übernimmst einzelne Beiträge per Klick.</span></div></div>
  <h2>System</h2>
  <div class="list" id="syslist"></div>
  <h2>Eigene Einstellungen</h2>
@@ -302,7 +303,9 @@ $("srcdel").onclick=()=>{SOURCE=null;showSource()};
 let RD={posts:[],subs:[],profiles:{}},RID=null;
 const rname=()=>$("rsub").value.trim().replace(/^\/?r\//i,"").replace(/\/+$/,"");
 async function loadReddit(){try{RD=await api("/api/reddit")}catch(e){$("rerr1").textContent=e.message;return}
- $("redit").hidden=typeof window.editText!=="function";drawSubs();drawPosts()}
+ $("redit").hidden=typeof window.editText!=="function";$("ruse").classList.toggle("pri",$("redit").hidden);
+ if(window.aiclipsShell){$("ropent").textContent="Reddit-Fenster öffnen";$("ropenh").textContent="Dort liest du ganz normal auf Reddit. Gefällt dir ein Beitrag, klick oben rechts auf „Beitrag übernehmen“."}
+ drawSubs();drawPosts()}
 function drawSubs(){const all=[...new Set([...RD.subs,...Object.values(RD.profiles).flat()])],cur=rname().toLowerCase();
  $("rsubs").innerHTML=all.map(s=>`<button data-rs="${esc(s)}" class="${s.toLowerCase()===cur?"on":""}">r/${esc(s)}</button>`).join("");
  document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{$("rsub").value=b.dataset.rs;drawSubs()});
@@ -316,7 +319,7 @@ function redditUrl(){const s=rname(),q=$("rq").value.trim(),sort=$("rsort").valu
  const base="https://www.reddit.com"+(s?"/r/"+s:"");
  if(q){const p=new URLSearchParams({q,sort:{rising:"new"}[sort]||sort});if(s)p.set("restrict_sr","1");if(sort==="top")p.set("t",t);return base+"/search/?"+p}
  return base+"/"+sort+"/"+(sort==="top"?"?t="+t:"")}
-$("ropen").onclick=()=>{$("rerr1").textContent="";try{window.open(redditUrl(),"_blank","noopener,noreferrer")}catch(e){$("rerr1").textContent=e.message}};
+$("ropen").onclick=()=>{$("rerr1").textContent="";try{const sh=window.aiclipsShell,u=sh&&!rname()&&!$("rq").value.trim()?"https://www.reddit.com/":redditUrl();if(sh)sh.openReddit(u);else window.open(u,"_blank","noopener,noreferrer")}catch(e){$("rerr1").textContent=e.message}};
 $("rq").onkeydown=$("rsub").onkeydown=e=>{if(e.key==="Enter")$("ropen").click()};
 function rfill(p){RID=p.id||null;$("rform").hidden=false;$("rtitle").value=p.title;$("rbody").value=p.body;$("rauthor").value=p.author||"";$("rpsub").value=p.subreddit||"";$("rurl").value=p.url||"";$("rmsg").textContent="";rwords()}
 function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/2.7);
@@ -331,7 +334,9 @@ async function rstore(){$("rerr2").textContent="";$("rmsg").textContent="";try{c
 function rclear(){RID=null;$("rpaste").value="";$("rform").hidden=true;$("rerr2").textContent=""}
 $("rsave").onclick=rstore;$("rclear").onclick=rclear;
 $("ruse").onclick=async()=>{const p=await rstore();if(p){useStory(ritem(p));rclear()}};
-$("redit").onclick=async()=>{const p=await rstore();if(p)window.editText(ritem(p))};
+$("redit").onclick=async()=>{const p=await rstore();if(p)window.editText(ritem(p),{start:true})};
+/* Kommt aus dem Reddit-Fenster nach Klick auf „Beitrag übernehmen“ (rvf/window) */
+window.takePost=async post=>{go("reddit");rclear();rfill(post);const p=await rstore();if(!p)return;if(typeof window.editText==="function")window.editText(ritem(p));else useStory(ritem(p))};
 function drawPosts(){const ed=typeof window.editText==="function";
  $("rlist").innerHTML=RD.posts.length?RD.posts.map(p=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(p.title)}</b><span class="hint">${esc(p.body)}</span><span class="tiny">${[p.subreddit&&"r/"+esc(p.subreddit),p.author&&"u/"+esc(p.author),p.body.split(/\s+/).length+" Wörter",p.url&&`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Original</a>`].filter(Boolean).join(" · ")}</span></div><button class="btn" data-ro="${p.id}">Lesen</button>${ed?`<button class="btn" data-re="${p.id}">Bearbeiten</button>`:""}<button class="btn" data-ru="${p.id}">Verwenden</button><button class="ib" data-rd="${p.id}" title="Löschen" aria-label="Löschen">${ICON("x")}</button></div>`).join(""):'<p class="hint">Noch nichts gemerkt.</p>';
  const on=(k,f)=>document.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(RD.posts.find(p=>p.id===b.getAttribute("data-"+k))));
