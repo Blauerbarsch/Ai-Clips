@@ -68,6 +68,8 @@ pre{font:12.5px/1.5 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;color
 .bar{position:sticky;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 28px;display:none;align-items:center;gap:12px;z-index:5}
 .bar.on{display:flex}.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite;flex:none}
 @keyframes r{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.bar .prog{width:180px;margin:0;flex:none}.errbox{color:var(--bad);font-size:13px;margin-top:4px}
 .bar .last{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:760px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.6)}
 .toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
@@ -188,7 +190,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <p class="hint">Videos, eigene Einstellungen, Stimmen-Modelle und die Story-Datenbank bleiben beim Aktualisieren erhalten.</p>
 </section>
 </div>
-<div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><button class="btn" id="barlog">Protokoll</button></div>
+<div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><div class="prog"><i id="barp" style="width:0"></i></div><b id="barpct" style="min-width:44px;text-align:right"></b><button class="btn" id="barcancel">Abbrechen</button><button class="btn" id="barlog">Protokoll</button></div>
 </div>
 <dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
 <audio id="aud"></audio>
@@ -252,14 +254,16 @@ async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
  $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;
  $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+" Auftrag"+(act.length>1?"e":"")+" aktiv":"Keine Aufträge"}`;
  const run=JOBS.find(j=>j.status==="läuft");$("bar").classList.toggle("on",!!run);
- if(run){$("bart").textContent=run.title;$("barl").textContent=(run.log.slice(-1)[0]||"startet …").split("\n")[0];$("barlog").onclick=()=>showLog(run)}
+ if(run){$("bart").textContent=run.title;$("barl").textContent=run.step||"startet …";$("barp").style.width=(run.pct||0)+"%";$("barpct").textContent=Math.round(run.pct||0)+" %";$("barlog").onclick=()=>showLog(run);$("barcancel").onclick=()=>cancelJob(run)}
  if(!JOBS.length){$("jlist").innerHTML='<p class="hint">Noch keine Aufträge.</p>';return}
- $("jlist").innerHTML=JOBS.map(j=>`<div class="li"><div class="tile ${j.status==="fertig"?"":"b"}">${ICON("film")}</div><div class="tx"><b>${esc(j.title)}</b><span class="hint"><span class="st-${j.status}">${j.status}</span> · ${esc(j.profile||"")} · ${new Date(j.created*1000).toLocaleString("de-DE")}</span>
+ $("jlist").innerHTML=JOBS.map(j=>`<div class="li"><div class="tile ${j.status==="fertig"?"":"b"}">${ICON("film")}</div><div class="tx"><b>${esc(j.title)}</b><span class="hint"><span class="st-${j.status}">${j.status}</span>${j.status==="läuft"?" · "+esc(j.step||"startet …")+" · "+Math.round(j.pct||0)+" %":""} · ${esc(j.profile||"")} · ${new Date(j.created*1000).toLocaleString("de-DE")}</span>
+  ${j.status==="läuft"?`<div class="prog"><i style="width:${j.pct||0}%"></i></div>`:""}${j.status==="Fehler"&&j.error?`<div class="errbox">${esc(j.error)}</div>`:""}
   ${j.outputs.map(o=>`<a class="tiny" href="/files/${encodeURI(o)}" target="_blank">${esc(o)}</a>`).join(" ")}</div>
-  ${j.status==="wartet"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
+  ${j.status==="wartet"||j.status==="läuft"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
  document.querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>showLog(JOBS.find(j=>j.id===b.dataset.log)));
- document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>api("/api/cancel",{id:b.dataset.cancel}).then(poll).catch(e=>alert(e.message)))}
-function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=j.log.join("\n")||"Noch keine Ausgabe.";$("dlg").showModal()}
+ document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelJob(JOBS.find(j=>j.id===b.dataset.cancel)))}
+function cancelJob(j){if(!j)return;if(j.status==="läuft"&&!confirm("Laufendes Video wirklich abbrechen? Der bisherige Fortschritt geht verloren."))return;api("/api/cancel",{id:j.id}).then(poll).catch(e=>alert(e.message))}
+function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=(j.error?"FEHLER: "+j.error+"\n\n":"")+(j.log.join("\n")||"Noch keine Ausgabe.");$("dlg").showModal()}
 $("clearjobs").onclick=()=>api("/api/clear_jobs",{}).then(poll);
 setInterval(()=>{if(JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll()},2500);poll();
 
