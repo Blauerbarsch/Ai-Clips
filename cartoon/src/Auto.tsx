@@ -161,7 +161,7 @@ const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> =
       )}
       {sc.word && (
         <Pop at={beat} x={wordLeft ? cx - Math.min(260, SW * 0.24) : cx + Math.min(260, SW * 0.24)} y={sc.bubble ? 720 : 520} rot={wordLeft ? -10 : 10} wobble={6} damping={6}>
-          <Comic size={sc.word.length > 7 ? 110 : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{sc.word.toUpperCase()}</Comic>
+          <Comic size={sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{sc.word.toUpperCase()}</Comic>
         </Pop>
       )}
     </>
@@ -179,7 +179,7 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
     for (const w of words) {
       if (w.s < from) continue;
       cur.push(w);
-      if (cur.length >= 3 || /[.,:!?]$/.test(w.w)) { out.push(cur); cur = []; }
+      if (cur.length >= 3 || /[.,:!?]["“”«]?$/.test(w.w)) { out.push(cur); cur = []; }
     }
     if (cur.length) out.push(cur);
     return out;
@@ -191,9 +191,9 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
   return (
     <div style={{ position: "absolute", left: 40, width: SW - 80, top: 1430, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "0 26px", scale: `${interpolate(pop, [0, 1], [0.6, 1])}` }}>
       {g.map((w, i) => {
-        const clean = w.w.replace(/[.,:!?"“”]/g, "").toUpperCase();
+        const clean = w.w.replace(/[.,:;!?"“”„»«…]/g, "").toUpperCase();
         return (
-          <Comic key={i} size={clean.length > 10 ? 96 : 118} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
+          <Comic key={i} size={clean.length > 10 ? Math.min(96, Math.floor(1400 / clean.length)) : 118} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
             style={{ opacity: t >= w.s ? 1 : 0, textShadow: `0 9px 0 ${INK}` }}>
             {clean}
           </Comic>
@@ -298,7 +298,7 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
     if (sc.particles === "confetti") sfx.push([beat, "tada", 0.5]);
   });
   if (p.outroText && p.outroStart != null) sfx.push([p.outroStart, "ding", 0.5]);
-  const hot = p.hot && p.hot.length ? new RegExp(`^(${p.hot.map((h) => h.replace(/[^\w']/g, "").toUpperCase()).filter(Boolean).join("|")})$`) : null;
+  const hot = p.hot && p.hot.length ? new RegExp(`^(${p.hot.map((h) => h.replace(/[^\p{L}\p{N}']/gu, "").toUpperCase()).filter(Boolean).join("|")})$`) : null;
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: SW, height: 1920, scale: `${k}`, transformOrigin: "0 0", overflow: "hidden" }}>

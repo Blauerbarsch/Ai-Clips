@@ -129,7 +129,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 <section class="page on" id="pg-create">
  <div class="grid2">
   <div class="card">
-   <h2>Story</h2>
+   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
    <div class="seg" id="mode"><button data-m="own" class="on">Eigener Text</button><button data-m="lib">Aus der Sammlung</button><button data-m="ai">KI schreibt</button></div>
    <div id="m-ai" hidden>
     <label for="prompt">Worum soll es gehen?</label>
@@ -161,7 +161,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- STORY-SAMMLUNG -->
 <section class="page" id="pg-stories">
- <p class="hint" style="margin-top:0">Selbst geschriebene Beispiel-Storys im Reddit-Stil, frei erfunden. Jede hat einen fertigen Szenenplan und sieht deshalb auch ohne Sprachmodell gut aus.</p>
+ <p class="hint" style="margin-top:0">Selbst geschriebene Beispiel-Storys im Reddit-Stil, frei erfunden. Jede gibt es auf Deutsch und Englisch, mit fertigem Szenenplan. Lange Storys werden in mehrere Parts geteilt.</p>
+ <div class="chips" id="lchips"></div>
  <div class="chips" id="schips"></div>
  <div class="list" id="slist"></div>
 </section>
@@ -298,18 +299,26 @@ function play(src,btn){const a=$("aud");if(a.dataset.src===src&&!a.paused){a.pau
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
- fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("voice"),o.voices.map(v=>[v,v]));syncProfile();
+ fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),Object.entries(o.languages),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text)}"><video muted loop playsinline preload="none" poster="${l.poster}" src="${l.clip}"></video><span>${esc(l.name)}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}" src="${l.clip}"></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
  document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create")});
- $("vlist2").innerHTML=o.voices.map(v=>`<div class="li"><div class="tile b">${ICON("mic")}</div><div class="tx"><b>${v}</b><span class="tiny">${v[0]==="a"?"amerikanisch":"britisch"}, ${v[1]==="f"?"weiblich":"männlich"}</span></div><button class="ib" data-voice="${v}" title="Anhören">${ICON("play")}</button></div>`).join("");
- document.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>play(`/api/voice_sample?voice=${b.dataset.voice}&speed=1.15`,b));
+ $("vlist2").innerHTML=Object.entries(o.languages).map(([l,n])=>`<h2 style="grid-column:1/-1;margin:14px 0 0">${n}</h2>`+voicesFor(l).map(v=>{const x=o.voice_info[v];return `<div class="li" title="Lizenz: ${esc(x.license)}"><div class="tile b">${ICON("mic")}</div><div class="tx"><b>${esc(x.name)}</b><span class="tiny">${x.gender==="f"?"weiblich":"männlich"}, ${esc(x.note)}</span></div><button class="ib" data-voice="${v}" data-vlang="${l}" title="Anhören">${ICON("play")}</button></div>`}).join("")).join("");
+ document.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>play(`/api/voice_sample?voice=${b.dataset.voice}&lang=${b.dataset.vlang}&speed=1.15`,b));
  est();
 });
-function syncProfile(){const p=OPT.profiles[$("profile").value];$("voice").value=p.voice;$("speed").value=p.speed}
+const voicesFor=l=>OPT.voices.filter(v=>OPT.voice_info[v].langs.includes(l));
+function fillVoices(){fill($("voice"),voicesFor($("lang").value).map(v=>{const x=OPT.voice_info[v];return [v,`${x.name} (${x.gender==="f"?"weiblich":"männlich"}, ${x.note})`]}))}
+function syncProfile(){const p=OPT.profiles[$("profile").value].voices[$("lang").value];if(![...$("voice").options].some(o=>o.value===p.voice))$("voice").add(new Option(p.voice,p.voice));$("voice").value=p.voice;$("speed").value=p.speed}
+function setLang(l){$("lang").value=l;localStorage.lang=l;fillVoices();syncProfile()}
+$("lang").onchange=()=>{setLang($("lang").value);est()};
+/* Neuer Text: Sprache an häufigen kleinen Wörtern erkennen und umschalten */
+let LTEXT="";
+function autoLang(t){if(!OPT||t===LTEXT)return;LTEXT=t;const w=t.toLowerCase().match(/\p{L}+/gu)||[];if(w.length<8)return;
+ const [a,b]=Object.entries(OPT.lang_words).map(([l,ws])=>[l,w.filter(x=>ws.includes(x)).length]).sort((x,y)=>y[1]-x[1]);if(a[1]>b[1]+2&&a[0]!==$("lang").value)setLang(a[0])}
 $("profile").onchange=syncProfile;
-$("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&speed=${(+$("speed").value||1).toFixed(2)}`);
+$("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&lang=${$("lang").value}&speed=${(+$("speed").value||1).toFixed(2)}`);
 $("captions").onclick=e=>e.currentTarget.classList.toggle("on");
 api("/api/sounds").then(s=>{
  const row=(x,ic)=>`<div class="li"><div class="tile">${ICON(ic)}</div><div class="tx"><b>${esc(x.name)}</b></div><button class="ib" data-snd="${x.id}" title="Anhören">${ICON("play")}</button></div>`;
@@ -318,24 +327,27 @@ api("/api/sounds").then(s=>{
 
 /* Modus und Text */
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
-function est(){const w=$("story").value.split(/\s+/).filter(Boolean).length;const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+function est(){autoLang($("story").value);const w=$("story").value.split(/\s+/).filter(Boolean).length;const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=""};
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
+ try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
 
 /* Story-Sammlung */
-let SPROF="alle";
+let SPROF="alle",SLANG=localStorage.slang||"de",SLEN="alle";
 api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x.profile))];
  $("schips").innerHTML=profs.map(p=>`<button data-sp="${p}" class="${p===SPROF?"on":""}">${p==="alle"?"Alle":esc(p)}</button>`).join("");
- document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{SPROF=b.dataset.sp;document.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b));drawStories()});drawStories()});
-function drawStories(){$("slist").innerHTML=STORIES.filter(s=>SPROF==="alle"||s.profile===SPROF).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
+ document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{SPROF=b.dataset.sp;document.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b));drawStories()});
+ const seg=()=>{$("lchips").innerHTML=[["de","Deutsch"],["en","English"]].map(([k,n])=>`<button data-sl="${k}" class="${k===SLANG?"on":""}">${n}</button>`).join("")+`<span style="width:14px"></span>`+[["alle","Jede Länge"],["kurz","Ein Part"],["lang","Mehrere Parts"]].map(([k,n])=>`<button data-sn="${k}" class="${k===SLEN?"on":""}">${n}</button>`).join("");
+  document.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{SLANG=localStorage.slang=b.dataset.sl;seg()});document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{SLEN=b.dataset.sn;seg()});drawStories()};seg()});
+const isLong=s=>s.words/2.7>75;
+function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s${isLong(s)?" · etwa "+Math.ceil(s.words/2.7/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;SOURCE=null;showSource();
-  if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}LOOK="cartoon";document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l==="cartoon"));est();go("create")})}
+  if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}$("parts").value=isLong(s)?"auto":"1";LOOK="cartoon";document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l==="cartoon"));est();setLang(s.lang);go("create")})}
 
 /* Story mit Quelle in „Erstellen“ übernehmen. item = {title, body, source:{kind,id,url,subreddit,author}|null} */
 let SOURCE=null;

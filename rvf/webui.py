@@ -12,6 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
+from . import lang as langs
 from . import comfy, jobs, llm, reddit, storage, storygen, textapi, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
@@ -19,7 +20,6 @@ LOCK = threading.RLock()
 SAVE_LOCK = threading.Lock()
 BUSY = {"job": None}  # Auftrag, den der Arbeits-Thread gerade wirklich rechnet
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
-SAMPLE_TEXT = "Hi! This is how I sound when I tell your story. Ready when you are."
 LOOK_INFO = {
     "cartoon": ("2D-Comic", "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte."),
 }
@@ -100,14 +100,14 @@ def _run_job(base, cfg, stories, jid, factory):
     try:
         p = j["params"]
         st = stories.get(p.get("story_id") or "")
-        plan = st["plan"] if st and st["title"].strip() == p["title"].strip() else None
+        plan = st["plan"] if st and (st["title"], st["body"]) == (p["title"].strip(), p["body"].strip()) else None
         src = p.get("source") or {}  # Quelle, z. B. von der Reddit-Seite
         outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
                                p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
                                float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
                                p.get("visual", "cartoon"), author=src.get("author"),
                                subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
-                               log=log, progress=progress)
+                               log=log, progress=progress, language=p.get("language"), fiction=bool(plan))
         j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
         # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
         j["step"] = "kopiert an den Speicherort"
@@ -140,7 +140,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
     stories = {}
     if os.path.exists(lib_path):
         for i, s in enumerate(json.load(open(lib_path, encoding="utf-8"))):
-            stories[f"s{i}"] = s
+            stories[s.get("id") or f"s{i}"] = s
     _load_jobs(base)
     store = storage.Store(base, out_root)
     store.start_retry_loop()
@@ -238,9 +238,14 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/options":
                 return self._send(200, {
                     "profiles": {k: {"name": v.get("display_name", k), "voice": v["voice"].get("voice"),
-                                     "speed": v["voice"].get("speed", 1.0), "visual": jobs.visual_or_default(v.get("visual", "cartoon"))}
+                                     "speed": v["voice"].get("speed", 1.0), "visual": jobs.visual_or_default(v.get("visual", "cartoon")),
+                                     "voices": {la: {"voice": pv["voice"], "speed": pv.get("speed", 1.0)}
+                                                for la in langs.LANGS for pv in [langs.profile_voice(v, la)]}}
                                  for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False},
                     "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
+                    "languages": langs.LANGS, "lang_words": {k: sorted(v) for k, v in langs.WORDS.items()},
+                    "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note")}
+                                   for k, v in langs.VOICES.items()},
                     "looks": [{"id": k, "name": n, "text": t, "clip": f"/media/previews/{k}.mp4",
                                "poster": f"/media/previews/{k}.jpg"} for k, (n, t) in LOOK_INFO.items()]})
             if path == "/api/version":
@@ -274,7 +279,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, vids[:300])
             if path == "/api/stories":
                 return self._send(200, [{"id": k, "profile": s["profile"], "subreddit": s["subreddit"],
-                                         "title": s["title"], "body": s["body"],
+                                         "title": s["title"], "body": s["body"], "lang": s.get("lang", "en"),
                                          "words": len(s["body"].split())} for k, s in stories.items()])
             if path == "/api/reddit":
                 return self._send(200, {**reddit_store.all(), "profiles": {
@@ -286,17 +291,21 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/voice_sample":
                 voice = (qs.get("voice") or ["am_michael"])[0]
                 speed = float((qs.get("speed") or ["1.0"])[0])
-                if voice not in jobs.VOICES:
+                info = langs.VOICES.get(voice)
+                if not info:
                     return self._send(400, {"error": "unbekannte Stimme"})
+                lang = (qs.get("lang") or [info["langs"][0]])[0]
+                if lang not in info["langs"]:
+                    return self._send(400, {"error": "Diese Stimme spricht die gewählte Sprache nicht."})
                 os.makedirs(sample_dir, exist_ok=True)
-                f = os.path.join(sample_dir, f"{voice}_{speed:.2f}.wav")
+                f = os.path.join(sample_dir, f"{voice}_{lang}_{speed:.2f}.wav")
                 if not os.path.exists(f):
                     try:
                         import soundfile as sf
                         from . import tts
-                        v = {"engine": "kokoro", "voice": voice, "speed": speed,
-                             "lang": "en-gb" if voice.startswith("b") else "en-us"}
-                        audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(SAMPLE_TEXT, v))
+                        v = langs.expand({"voice": voice, "speed": speed}, lang)
+                        audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(
+                            langs.t(lang, "sample"), v))
                         sf.write(f, audio, tts.SR)
                     except Exception as e:
                         return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})

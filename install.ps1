@@ -39,6 +39,8 @@ foreach ($f in "kokoro-v1.0.onnx", "voices-v1.0.bin") {
     Invoke-WebRequest "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" -OutFile "$Dir\models\$f"
   }
 }
+& "$Dir\.venv\Scripts\python.exe" -m rvf.tts models
+if ($LASTEXITCODE -ne 0) { Write-Host "Deutsche Stimmen konnten nicht geladen werden, das Programm versucht es beim ersten Gebrauch erneut." }
 
 Step "Renderer (Remotion + Low-Poly)"
 Push-Location cartoon; & "$NodeDir\npm.cmd" install --no-audit --no-fund; & "$NodeDir\npx.cmd" remotion browser ensure; Pop-Location
