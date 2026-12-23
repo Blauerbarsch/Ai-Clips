@@ -6,7 +6,7 @@
 - 2D-Comic-Videos gehen, sobald die nötigen Teile da sind. Die freiwilligen laden daneben weiter.
 - Weitere Teile melden sich in einem eigenen Modul an, siehe PARTS.
 - Vorhandene Installationen (ComfyUI, Modelle, Stimmen) werden erkannt und mitbenutzt, nie überschrieben.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt. Gestartet wird es bei Bedarf (rvf/ollama_service.py).
+- Das Sprachmodell richtet rvf/setup_llm.py ein. Gestartet wird es nur bei Bedarf (rvf/ollama_service.py).
 
 POST /api/setup/check   {}                 -> Zustand
 POST /api/setup/run     {"ids": [...]}     -> startet die Schritte

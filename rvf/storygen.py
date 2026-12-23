@@ -134,8 +134,8 @@ def _sized(job, user, words, before):
 
 
 PROOF = ("You are a careful proofreader and native speaker. Correct spelling, grammar, wrong or invented words, stray "
-         "letters from other alphabets, literally translated phrases and sentences that say the opposite of what is meant. "
-         "Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
+         "letters from other alphabets and sentences that say the opposite of what is meant. If nobody would say a phrase "
+         "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
          "Answer only with the corrected text.")
 # Kyrillische Buchstaben, die lokale Modelle manchmal mitten in ein lateinisches Wort mischen
 _LOOKALIKE = str.maketrans("авекмнопрстухдиіАВЕКМНОРСТХ", "abekmnoprctyxdiiABEKMHOPCTX")

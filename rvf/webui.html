@@ -136,7 +136,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
   <div class="card">
    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
    <div class="seg" id="mode"><button data-m="own" class="on">Eigener Text</button><button data-m="lib">Aus der Sammlung</button><button data-m="ai">KI schreibt</button></div>
-   <div id="m-ai" hidden>
+   <div id="m-ai" hidden><div class="note" id="ai-off" hidden style="margin-bottom:10px"><span id="ai-msg"></span><div data-llm style="margin-top:10px"></div></div>
     <label for="prompt">Worum soll es gehen?</label>
     <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
     <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
@@ -207,7 +207,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- TEXT BEARBEITEN -->
 <section class="page" id="pg-text">
- <div class="note" id="tx-off" hidden></div>
+ <div class="note" id="tx-off" hidden><span id="tx-msg"></span> <a href="#" data-go="settings">Einstellungen</a><br>Von Hand bearbeiten und in Parts teilen geht trotzdem.<div data-llm style="margin-top:10px"></div></div>
  <div class="grid2">
   <div class="card">
    <div class="note" id="tx-src" hidden></div>
