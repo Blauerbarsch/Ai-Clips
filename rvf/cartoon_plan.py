@@ -13,6 +13,8 @@ HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRo
         "MediumLong", "MediumShort", "MediumStraight", "Mohawk", "Pomp", "ShavedSides", "Short", "ShortCurly",
         "ShortMessy", "ShortVolumed", "ShortWavy", "Twists", "Beanie", "Turban"]
 ACCESSORY = ["None", "GlassRoundThick", "GlassButterfly", "GlassAviator", "SunglassWayfarer", "Eyepatch"]
+# Arten: Mensch, Mensch im Raumanzug, Roboter und vier Alien-Völker (gezeichnet in cartoon/src/space.tsx)
+SPECIES = ["human", "astronaut", "robot", "alien_green", "alien_squid", "alien_lizard", "alien_horned"]
 FACIAL = ["None", "Goatee", "Full", "MoustacheThin", "Chin", "Handlebars"]
 COLORS = ["#ffd54f", "#69f0ae", "#ff8a80", "#b39ddb", "#80deea", "#ffab40", "#f48fb1", "#aed581", "#90caf9", "#fff"]
 BODY_FULL = ["ShirtPantsWB", "WalkingWB", "PointingFingerWB", "CrossedArmsWB", "RestingWB", "EasingWB", "BlazerPantsWB",
@@ -25,10 +27,13 @@ FACES = ["Calm", "Smile", "SmileBig", "SmileLol", "Cute", "Cheeky", "LoveGrin", 
 ANIMS = ["idle", "walk", "sneak", "laugh", "shake", "sob", "jump"]
 BGS = ["blue", "yellow", "green", "red", "purple", "pink", "teal", "orange", "night", "gray"]
 SETTINGS = ["none", "kitchen", "office", "meeting", "door", "home", "outside", "party"]
+SPACE = ["bridge", "corridor", "engine", "planet", "space", "station"]
+SETTINGS += SPACE
 ITEMS = ["none", "lunchbox", "chili", "food", "phone", "money", "heart", "broken_heart", "letter", "laptop", "cake",
-         "ring", "trophy", "car", "skull", "gift", "coffee", "bomb", "key"]
+         "ring", "trophy", "car", "skull", "gift", "coffee", "bomb", "key", "ship", "console", "laser", "helmet", "planet", "tape", "pizza"]
 PARTICLES = ["none", "tears", "confetti", "steam", "sweat", "crumbs"]
-SFX = ["none", "boom", "slap", "boing", "scratch", "wahwah", "tada", "ding", "sizzle"]
+SFX = ["none", "boom", "slap", "boing", "scratch", "wahwah", "tada", "ding", "sizzle", "laser", "alarm", "beep",
+       "hiss", "warp", "beam"]
 
 ACTOR = {"type": "object", "properties": {
     "id": {"type": "string"}, "x": {"type": "number"},
@@ -43,8 +48,8 @@ HEAD = {"type": "object", "properties": {
     "cast": {"type": "array", "items": {"type": "object", "properties": {
         "id": {"type": "string"}, "hair": {"type": "string", "enum": HAIR},
         "color": {"type": "string", "enum": COLORS}, "accessory": {"type": "string", "enum": ACCESSORY},
-        "facialHair": {"type": "string", "enum": FACIAL}},
-        "required": ["id", "hair", "color", "accessory", "facialHair"], "additionalProperties": False}},
+        "facialHair": {"type": "string", "enum": FACIAL}, "species": {"type": "string", "enum": SPECIES}},
+        "required": ["id", "hair", "color", "accessory", "facialHair", "species"], "additionalProperties": False}},
     "hot_words": {"type": "array", "items": {"type": "string"}}},
     "required": ["cast", "hot_words"], "additionalProperties": False}
 # Nur das Nötigste ist Pflicht, der Rest bekommt Standardwerte (DEFAULTS). Das spart einem lokalen Modell viel Zeit.
@@ -68,13 +73,17 @@ SYSTEM = f"""You direct fast, funny 2D comic-sticker cartoons that retell Reddit
 Characters are hand-drawn "Open Peeps" with one signature colour each. Keep it punchy: every scene must have something
 happening (an expression change, a comic word, an item popping in, particles, a speech bubble).
 Building blocks (use ONLY these):
-- cast: hair, colour (hex from the list, a different colour per character), accessory, facialHair
+- cast: hair, colour (hex from the list, a different colour per character), accessory, facialHair,
+  species ("human" in normal stories; "astronaut" = human in a space suit; "robot"; aliens: alien_green = cute with
+  antennae, alien_squid = tentacles, alien_lizard = scales and frills, alien_horned = horns and a third eye)
 - body: full-body poses {", ".join(BODY_FULL)} (size "full") or upper-body poses {", ".join(BODY_CLOSE)} (size "close")
 - faces: {", ".join(FACES)}. face = at scene start, face2 = after the beat ("none" = keep)
 - anims: idle, walk, sneak, laugh, shake (panic/rage), sob (crying), jump (joy). anim2 = after the beat
 - enter: walk in from left/right, or none. flip = mirror (to face the other character)
 - backgrounds bg: {", ".join(BGS)}; burst = spinning comic rays (use for energetic moments, not every scene)
-- setting (background props): {", ".join(SETTINGS)}; setting_label = text on the door sign (max 4 letters, e.g. HR, BOSS)
+- setting (background props): {", ".join(SETTINGS)}; setting_label = text on the door sign (max 4 letters, e.g. HR, BOSS).
+  Only for sci-fi: bridge (spaceship command deck), corridor (ship hallway), engine (engine room), planet (alien world),
+  space (outside among the stars), station (space station hall)
 - item (big prop in the middle): {", ".join(ITEMS)}; item_label = short sticker text on it (max 18 chars) or ""
 - particles: {", ".join(PARTICLES)} (particles_actor = whose head)
 - word: comic sound word shown at the beat (max 9 letters, e.g. YOINK!, SLAP!, NOPE!, WAAAH!, BOOM!) or ""
@@ -88,6 +97,10 @@ Rules:
 - When a sentence mentions a thing from the item list (cake, phone, money ...), show that item. When someone speaks, put
   the core of the line in a bubble. Use particles for strong emotions.
 - Consecutive scenes should change bg colour. Exaggerate emotions. Keep text very short and readable on a phone.
+- Sci-fi stories: put EVERY scene in one of the sci-fi settings, never in kitchen, office or home, unless it plays on
+  Earth. Give aliens and robots the right species, crew members the species astronaut, and use the items ship, console,
+  laser, helmet, planet and the sounds laser, alarm, beep, hiss (airlock), warp (ship takes off), beam (teleport).
+  Never use sci-fi settings, items or species in normal stories.
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
 
@@ -141,7 +154,7 @@ def _fix_scene(sc, cast):
                 a["x"] = x
     here = [a["id"] for a in actors]
     sc.update(actors=actors, bg=_pick(sc.get("bg"), BGS, "blue"), setting=_pick(sc.get("setting"), SETTINGS, "none"),
-              setting_label=str(sc["setting_label"])[:4], word=str(sc["word"])[:9], item=_pick(sc["item"], ITEMS, "none"),
+              setting_label=str(sc["setting_label"])[:7 if sc.get("setting") in SPACE else 4], word=str(sc["word"])[:9], item=_pick(sc["item"], ITEMS, "none"),
               item_label=_short(str(sc["item_label"]), 18), item_x=_num(sc["item_x"], -1, 1, 0.55),
               bubble=_short(str(sc["bubble"]), 26), bubble_actor=_pick(sc["bubble_actor"], here, here[0]),
               particles=_pick(sc["particles"], PARTICLES, "none"),
@@ -163,7 +176,7 @@ MOODS = [
     (r"\b(boss|manager|hr|work|office)", ("Serious", "idle", "", "none", "none")),
 ]
 ITEM_WORDS = {"phone": "phone", "text": "phone", "money": "money", "paid": "money", "$": "money", "lunch": "lunchbox",
-              "food": "food", "curry": "food", "car": "car", "cake": "cake", "ring": "ring", "letter": "letter",
+              "food": "food", "pizza": "pizza", "curry": "food", "car": "car", "cake": "cake", "ring": "ring", "letter": "letter",
               "email": "laptop", "laptop": "laptop", "computer": "laptop", "coffee": "coffee", "gift": "gift",
               "key": "key", "love": "heart", "breakup": "broken_heart", "dumped": "broken_heart"}
 
@@ -188,7 +201,7 @@ MOODS_DE = [
     (r"\b(?:ge)?(chef|büro|arbeit|personalabteilung)", ("Serious", "idle", "", "none", "none")),
 ]
 ITEM_WORDS_DE = {"handy": "phone", "telefon": "phone", "nachricht": "phone", "geld": "money", "euro": "money",
-                 "bezahl": "money", "mittagessen": "lunchbox", "brotdose": "lunchbox", "essen": "food", "auto": "car",
+                 "bezahl": "money", "mittagessen": "lunchbox", "brotdose": "lunchbox", "essen": "food", "pizza": "pizza", "auto": "car",
                  "kuchen": "cake", "torte": "cake", "ring": "ring", "brief": "letter", "zettel": "letter",
                  "e-mail": "laptop", "mail": "laptop", "laptop": "laptop", "computer": "laptop", "kaffee": "coffee",
                  "geschenk": "gift", "schlüssel": "key", "verliebt": "heart", "schluss gemacht": "broken_heart"}
@@ -206,6 +219,22 @@ IDLE_BEATS_ANY = [("Awe", "idle", "?!", "scratch"), ("Suspicious", "idle", "?", 
                   ("Concerned", "idle", "!!!", "boing"), ("SmileLol", "laugh", "", "none")]
 
 
+# Weltraum-Storys: Stichwörter in beiden Sprachen, gelten nur, wenn die Story klar im Weltraum spielt
+SPACE_STORY = (r"\b(alien|spaceship|starship|spacecraft|galax|galaktisch|astronaut|raumschiff|raumstation|weltraum|weltall|"
+               r"space station|outer space|außerirdisch|planet|mars\b|robot|roboter|airlock|luftschleuse)")
+SPACE_SETS = [(r"\b(engine|reactor|triebwerk|reaktor|maschinenraum)", "engine"),
+              (r"\b(planet|mars|moon|mond|landed|landete|gelandet|crater|krater|desert|wüste)", "planet"),
+              (r"\b(outer space|spacewalk|asteroid|vacuum|weltall|weltraum|vakuum|raumanzug|space suit)", "space"),
+              (r"\b(station|dock|port|council|hafen|rat\b|market|markt)", "station"),
+              (r"\b(corridor|hallway|deck|airlock|door|gang\b|flur|luftschleuse|tür)", "corridor"),
+              (r"\b(bridge|captain|commander|crew|ship|brücke|kapitän|kommandant|schiff)", "bridge")]
+SPACE_ITEMS = [(r"\b(ship|spaceship|raumschiff|schiff)", "ship"), (r"\b(laser|weapon|waffe|shot|schoss)", "laser"),
+               (r"\b(computer|signal|scanner|screen|console|bildschirm|konsole)", "console"),
+               (r"\b(helmet|space suit|helm\b|raumanzug)", "helmet"), (r"\b(planet|mars\b|earth|erde\b)", "planet"),
+               (r"\b(tape|klebeband)", "tape")]
+SPACE_SFX = {"laser": "laser", "console": "beep", "ship": "warp"}
+
+
 def fallback(title, sentences):
     """Ohne KI: Stimmung, Gegenstand, Ort und Sprechblasen per Stichwort. Schlichter als der KI-Plan."""
     lang = langs.detect(" ".join([title] + sentences))
@@ -220,7 +249,15 @@ def fallback(title, sentences):
             "them": {"hair": rnd.choice(["ShortMessy", "Afro", "BaldSides", "LongCurly"]), "color": "#69f0ae"}}
     if rnd.random() < 0.5:
         cast["them"]["facialHair"] = "Goatee"
-    scenes, setting = [], "home"
+    space = len(re.findall(SPACE_STORY, " ".join([title] + sentences).lower())) >= 2
+    if space:
+        text = " ".join([title] + sentences).lower()
+        cast["me"]["species"] = "astronaut"
+        cast["them"] = {"hair": "Bald", "color": "#b39ddb", "species": rnd.choice(SPECIES[3:]) if re.search(
+            r"\b(alien|außerirdisch)", text) else "robot" if re.search(r"\brobot", text) else "astronaut"}
+        if cast["them"]["species"] == "astronaut":
+            cast["them"]["hair"] = "ShortMessy"
+    scenes, setting = [], "bridge" if space else "home"
     for i, s in enumerate([title] + sentences):
         low = s.lower()
         face, anim, word, sfx, part = None, "idle", "", "none", "none"
@@ -230,11 +267,14 @@ def fallback(title, sentences):
                 break
         if face is None:
             face, anim, word, sfx = idle_beats[i % len(idle_beats)] if i % 2 else ("Smile", "idle", "", "none")
-        for pat, st in set_words:
+        for pat, st in SPACE_SETS if space else set_words:
             if re.search(pat, low):
                 setting = st
                 break
         item = next((v for k, v in item_words.items() if re.search(r"\b" + re.escape(k), low)), "none")
+        if space:
+            item = next((v for pat, v in SPACE_ITEMS if re.search(pat, low)), item)
+            sfx = "alarm" if part == "sweat" else SPACE_SFX.get(item, sfx) if sfx in ("none", "pop") else sfx
         them = bool(re.search(they_re, low))
         me = bool(re.search(me_re, low))
         if not known:      # ohne Stichwörter: Figuren und Orte abwechseln
@@ -263,8 +303,8 @@ def fallback(title, sentences):
             actors = [{"id": who, "x": 0, "size": "close", "body": rnd.choice(BODY_CLOSE[:8]), "face": "Calm",
                        "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me", "flip": False,
                        "enter": "none"}]
-        scenes.append({"first_sentence": i, "last_sentence": i, "bg": BGS[i % 8], "burst": bool(word) and i % 2 == 1,
-                       "setting": "none" if (i == 0 or actors[0]["size"] == "close" and i % 2) else setting,
+        scenes.append({"first_sentence": i, "last_sentence": i, "bg": BGS[8] if space and i % 2 == 0 else BGS[i % 8], "burst": bool(word) and i % 2 == 1,
+                       "setting": setting if space else "none" if (i == 0 or actors[0]["size"] == "close" and i % 2) else setting,
                        "setting_label": "HR" if " hr" in f" {low}" else "",
                        "actors": actors, "word": word, "item": item, "item_label": "", "item_x": 0.55,
                        "bubble_actor": who if bubble else "", "bubble": bubble, "particles": part,

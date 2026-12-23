@@ -131,3 +131,45 @@ me Smile phone | I wanted to thank her for the warnings. | Ich wollte mich bei i
 x Awe phone | She asked, what notes? | Sie fragte: Welche Zettel? | WHAT?! / WAS?! | What notes? / Welche Zettel?
 me Fear letter home sweat | On my desk there was still the last one, in the same handwriting. | Auf meinem Schreibtisch lag noch der letzte, in derselben Handschrift. | GULP! / SCHLUCK!
 them Blank letter | It said, you knocked back. | Darauf stand: Du hast zurückgeklopft. | KNOCK! / KLOPF! | You knocked back. / Du hast geklopft.
+
+== nosleep/Grusel | night | space
+@me ShortMessy #ffd54f species=astronaut
+@them Bun #90caf9 species=astronaut
+@x Bald #80deea species=robot
+hot: six, seven, station, computer, counts, crew, airlock, nobody, behind, eight | sechs, sieben, station, computer, zählt, crew, schleuse, niemand, hinter, acht
+me ConcernedFear console station:DECK_4 | There are six of us on the station, but the computer counts seven | Wir sind zu sechst auf der Station, aber der Computer zählt sieben | SEVEN?! / SIEBEN?!
+me Calm planet space | I work on a small station very far away from everything. | Ich arbeite auf einer kleinen Station, sehr weit weg von allem.
+x Calm console bridge | Every evening the computer tells us how many people are on board. | Jeden Abend sagt uns der Computer, wie viele Menschen an Bord sind. | BEEP! / PIEP!
+me Smile coffee bridge | It is always six, so nobody really listens anymore. | Es sind immer sechs, darum hört keiner mehr richtig hin.
+x Blank console bridge | On Monday it said seven. | Am Montag sagte er sieben. | SEVEN. / SIEBEN. | Seven people on board. / Sieben Menschen an Bord.
+them SmileLol coffee bridge | We laughed and thought it was a software bug. | Wir lachten und hielten es für einen Fehler im Programm. | HA HA!
+me Tired console bridge | I restarted the system, and it said six. | Ich startete das System neu, und er sagte sechs. | CLICK! / KLICK!
+x Blank console bridge | A minute later it corrected itself. | Eine Minute später verbesserte er sich. | SEVEN. / SIEBEN.
+them Suspicious helmet corridor:DECK_4 | On Tuesday one of the space suits was wet on the inside. | Am Dienstag war einer der Raumanzüge von innen feucht. | DRIP / TROPF
+them Concerned - corridor:DECK_4 | All of us swore that we had not been outside. | Wir schworen alle, dass keiner von uns draußen war.
+me Concerned food station:DECK_2 sweat | On Wednesday there were seven used plates in the sink. | Am Mittwoch standen sieben benutzte Teller in der Spüle. | CLINK / KLIRR
+them Serious key corridor:DECK_2 | So we did the only sensible thing and searched the whole station. | Also taten wir das einzig Vernünftige und durchsuchten die ganze Station.
+me Suspicious - engine | We went through every room together, and we locked every door behind us. | Wir gingen zusammen durch jeden Raum und schlossen jede Tür hinter uns ab. | CLACK / KLACK
+me Calm - engine | We found nothing. | Wir fanden nichts. | ...
+them Tired - bridge | Afterwards we stood on the bridge and felt a little silly. | Danach standen wir auf der Brücke und kamen uns ein bisschen albern vor.
+x Blank console bridge | I asked the computer where the seventh person was. | Ich fragte den Computer, wo die siebte Person ist. | WHERE? / WO?
+x Blank console bridge | It said, on the bridge. | Er sagte: auf der Brücke. | | On the bridge. / Auf der Brücke.
+me Fear - bridge sweat | We looked at each other, and nobody moved. | Wir sahen uns an, und keiner bewegte sich. | ...
+them ConcernedFear - bridge sweat | Then our doctor started counting us out loud. | Dann fing unsere Ärztin an, uns laut zu zählen. | 1, 2, 3...
+them Fear - bridge sweat | She counted six, and then she started again, because something felt wrong. | Sie kam auf sechs und fing dann noch mal an, weil sich etwas falsch anfühlte. | 4, 5, 6...
+me Suspicious - bridge | I counted too, and I also got six. | Ich zählte auch, und ich kam auch auf sechs. | SIX. / SECHS.
+me Awe - bridge | Only then did I notice that I had forgotten to count myself. | Erst da fiel mir auf, dass ich mich selbst vergessen hatte. | WAIT... / MOMENT...
+me Fear skull bridge sweat | Every one of us had forgotten to count themselves. | Jeder von uns hatte vergessen, sich selbst mitzuzählen. | NO... / NEIN...
+them ConcernedFear - bridge sweat | There were seven people standing on that bridge. | Auf dieser Brücke standen sieben Menschen. | SEVEN! / SIEBEN!
+me Concerned - bridge | And I knew every single face. | Und ich kannte jedes einzelne Gesicht.
+them Blank letter corridor:DECK_1 | We got the crew list, and there were only six names on it. | Wir holten die Crewliste, und darauf standen nur sechs Namen. | 6 NAMES / 6 NAMEN
+me Hectic letter corridor:DECK_1 sweat | We compared them one by one, and each of us was on the list. | Wir verglichen sie einen nach dem anderen, und jeder von uns stand drauf. | HOW?! / WIE?!
+them Fear - corridor:DECK_1 | Nobody could say how that was possible. | Niemand konnte sagen, wie das möglich ist.
+me Tired key station:DECK_4 | That night we all slept in one room with the light on. | In dieser Nacht schliefen wir alle in einem Raum und ließen das Licht an.
+me Awe - station:DECK_4 | In the morning there were six of us, and the airlock was open. | Am Morgen waren wir zu sechst, und die Luftschleuse stand offen. | HISS... / ZISCH...
+them Serious helmet space | No suit was missing. | Kein Raumanzug fehlte. | ...
+x Calm console bridge | The computer said six, and we cried with relief. | Der Computer sagte sechs, und wir weinten vor Erleichterung. | SIX. / SECHS.
+me Smile coffee station:DECK_2 | That was three weeks ago, and we never talk about it. | Das ist drei Wochen her, und wir reden nie darüber.
+them Calm letter station:DECK_2 | Yesterday I looked at the crew list again, just to be sure. | Gestern sah ich mir die Crewliste noch mal an, nur zur Sicherheit.
+me Blank letter station:DECK_2 | There were only five names on it. | Darauf standen nur noch fünf Namen. | FIVE. / FÜNF.
+me Fear - station:DECK_2 sweat | Mine is missing. | Meiner fehlt. | | Mine is missing. / Meiner fehlt.
