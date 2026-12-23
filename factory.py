@@ -111,7 +111,66 @@ def build_lowpoly_track(out, plan, starts, sent_ids, duration, audio, prof, g, t
     subprocess.run(["node", os.path.join(BASE, "lowpoly", "render.mjs"), sp, out], check=True)
 
 
-def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp):
+class Cancelled(Exception):
+    """Auftrag wurde in der Oberfläche abgebrochen."""
+
+
+def _run_node(cmd, cwd, progress):
+    """Startet render.mjs, reicht dessen JSON-Fortschritt weiter und beendet ihn bei Abbruch sauber."""
+    import signal
+    kw = {"start_new_session": True} if os.name != "nt" else {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", **kw)
+    err, tail = None, []
+    try:
+        for line in proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                tail = (tail + [line])[-20:]
+                continue
+            if ev.get("step") == "error":
+                err = ev.get("error", "")
+            elif progress:
+                pct = float(ev.get("pct", 0))
+                progress(ev.get("step"), pct)
+        proc.wait()
+    except BaseException:
+        try:
+            if os.name != "nt":
+                os.killpg(proc.pid, signal.SIGTERM)
+            else:
+                proc.terminate()
+            proc.wait(timeout=10)
+        except Exception:
+            proc.kill()
+        raise
+    if proc.returncode != 0:
+        msg = (err or "\n".join(tail) or f"Exit-Code {proc.returncode}").strip()
+        raise RuntimeError("Rendern fehlgeschlagen: " + _explain(msg))
+
+
+def _explain(msg):
+    """Häufige technische Fehler in verständliche Sätze übersetzen (Original bleibt dahinter)."""
+    low = msg.lower()
+    hints = [("enospc", "Kein Speicherplatz mehr frei."),
+             ("no space left", "Kein Speicherplatz mehr frei."),
+             ("failed to launch the browser", "Der Render-Browser startet nicht. Bitte die Installation erneut ausführen."),
+             ("could not find chrome", "Der Render-Browser fehlt. Bitte die Installation erneut ausführen."),
+             ("cannot find module", "Ein Programmteil fehlt. Bitte die Installation erneut ausführen."),
+             ("timeout", "Ein Bild hat zu lange gebraucht (Zeitüberschreitung)."),
+             ("out of memory", "Zu wenig Arbeitsspeicher.")]
+    for k, h in hints:
+        if k in low:
+            return f"{h}\n\nDetails: {msg[-1500:]}"
+    return msg[-2000:]
+
+
+def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp,
+                        progress=None):
     """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik."""
     import shutil
     import uuid
@@ -137,12 +196,13 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
         pp = os.path.join(tmp, "props.json")
         with open(pp, "w", encoding="utf-8") as f:
             json.dump(props, f)
-        npx = shutil.which("npx", path=os.environ.get("RVF_NODE_PATH", "") + os.pathsep + os.environ.get("PATH", ""))
-        cmd = [npx or "npx", "remotion", "render", "src/index.ts", "AutoStory", os.path.abspath(mp4),
-               f"--props={pp}", "--codec=h264", "--crf=20", "--log=error"]
+        node = shutil.which("node", path=os.environ.get("RVF_NODE_PATH", "") + os.pathsep + os.environ.get("PATH", ""))
+        if not node:
+            raise RuntimeError("Node.js wurde nicht gefunden. Bitte die Installation erneut ausführen.")
+        cmd = [node, os.path.join(cdir, "render.mjs"), pp, os.path.abspath(mp4)]
         if g.get("render_concurrency"):
-            cmd.append(f"--concurrency={g['render_concurrency']}")
-        subprocess.run(cmd, cwd=cdir, check=True)
+            cmd.append(str(g["render_concurrency"]))
+        _run_node(cmd, cdir, progress)
     finally:
         shutil.rmtree(jdir, ignore_errors=True)
 
@@ -234,7 +294,7 @@ def _split_by_duration(durs, max_s, max_parts, force_n=None):
     return parts
 
 
-def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
+def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, progress=None):
     """opts (optional, z. B. aus der Web-Oberfläche): width, height, parts ("auto" oder Zahl),
     part_seconds, voice, speed, captions, outdir."""
     opts = opts or {}
@@ -252,6 +312,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     voice = prof["voice"]
+    step = progress or (lambda *a, **k: None)
+    step("Stimme wird geladen", 1)
     eng = tts.get_engine(voice, g["models_dir"])
     soften = prof.get("soften", True)
     title = textproc.clean(row["title"], soften)
@@ -270,6 +332,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
                 plan = scenes.normalize(json.load(f), len(body_sents) + 1)
         else:
             log("    Szenenplan (2D-Comic) ...")
+            step("Szenenplan", 3)
             plan = cartoon_plan.plan(title, body_sents, prof)
             os.makedirs(os.path.dirname(plan_path), exist_ok=True)
             with open(plan_path, "w", encoding="utf-8") as f:
@@ -295,8 +358,13 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
             with open(plan_path, "w", encoding="utf-8") as f:
                 json.dump(plan, f, indent=1)
 
+    step("Stimme wird gesprochen", 5)
     title_clip = synth(title)
-    body = [(synth(s), s) for s in body_sents]
+    body = []
+    for k, s in enumerate(body_sents):
+        body.append((synth(s), s))
+        step("Stimme wird gesprochen", 5 + 20 * (k + 1) / len(body_sents))
+    log(f"    Stimme fertig: {len(body_sents)} Sätze")
     sp = g["sentence_pause"]
     durs = [len(a) / tts.SR + sp for a, _ in body]
     budget = g["max_part_seconds"] - len(title_clip) / tts.SR - g["title_pause"] - 2.5
@@ -334,9 +402,20 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
             mp4 = os.path.join(outdir, stem + ".mp4")
             sent_ids = [0] + [i + 1 for i in idx]
             outro = ((f"FOLLOW FOR PART {pi + 1}!", tl[-1][0]) if pi < n else None)
+            lo, span = 25 + 75 * (pi - 1) / n, 75 / n
+            label = f"Teil {pi}/{n}: " if n > 1 else ""
+            names = {"browser": "Render-Browser wird vorbereitet", "bundle": "Video wird vorbereitet",
+                     "render": "Bilder werden gerendert", "done": "Video wird gespeichert"}
+
+            def part_progress(st, pct, lo=lo, span=span, label=label):
+                inner = {"browser": 0, "bundle": 2 + pct * 0.05, "render": 7 + pct * 0.93, "done": 100}.get(st, 0)
+                step(label + names.get(st, st or ""), lo + span * inner / 100)
+
+            log(f"    Rendern{' ' + label.strip(': ') if label else ''} ({duration:.0f}s Video) ...")
             with tempfile.TemporaryDirectory() as tmp:
                 build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
-                                    g, row, f"PART {pi}/{n}" if n > 1 else "", outro, g.get("captions", True), tmp)
+                                    g, row, f"PART {pi}/{n}" if n > 1 else "", outro, g.get("captions", True), tmp,
+                                    progress=part_progress)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,
