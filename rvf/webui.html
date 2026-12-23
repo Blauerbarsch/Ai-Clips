@@ -47,6 +47,7 @@ textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover
 .look:hover{border-color:var(--hov)}.look.on{border-color:var(--acc)}
 .look video,.look img{width:100%;aspect-ratio:9/12;object-fit:cover;display:block;background:#000}
 .look span{padding:7px 9px;font-size:13px;font-weight:600}.look.on span{color:var(--acc)}
+.look em{display:block;font-style:normal;font-size:11px;font-weight:500;color:#e0b25a;margin-top:2px}
 /* Listen */
 .list{display:flex;flex-direction:column;gap:12px}
 .li{display:flex;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -336,7 +337,7 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
  fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
- $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text)}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}</span></button>`).join("");
+ $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
  document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create")});

@@ -59,3 +59,12 @@ class Stile(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNeuSchild(unittest.TestCase):
+    def test_nur_getestete_ohne_schild(self):
+        from rvf import styles
+        l = {x["id"]: x for x in styles.looks("/nirgends")}
+        self.assertFalse(l["cartoon"]["new"])
+        for k in ("fruit", "stick"):
+            self.assertTrue(l[k]["new"])

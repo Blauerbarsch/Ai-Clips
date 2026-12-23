@@ -2,5 +2,6 @@
   "name": "2D-Comic",
   "comfy_name": "2D-Comic (Sticker-Cartoon)",
   "order": 0,
-  "text": "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte."
+  "text": "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte.",
+  "tested": true
 }
