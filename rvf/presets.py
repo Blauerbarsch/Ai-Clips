@@ -75,7 +75,7 @@ BUILTIN = [
                 "Die Crew findet heraus, dass Menschen freiwillig scharf essen", "Ein Mensch entschuldigt sich bei einem Putzroboter"]},
     {"id": "waswaere-zeitreise", "name": "Was wäre, wenn: Zeitreise", "text": "Du landest in der Vergangenheit und musst etwas erfinden. Lustig und mit echtem Wissen.",
      "kind": "whatif", "profile": "whatif", "subreddit": "What if/Was wäre, wenn", "visual": "stick", "parts": 2, "part_seconds": 90,
-     "shape": "Du wachst in der Vergangenheit auf und hast nur dein Schulwissen. Der erste Versuch klappt ein bisschen, beeindruckt aber niemanden. Der zweite Versuch benutzt Material, das es dort wirklich gab.",
+     "shape": "Du wachst in der Vergangenheit auf und hast nur dein Schulwissen. Der erste Versuch klappt ein bisschen, beeindruckt aber niemanden. Der zweite Versuch benutzt nur Material, das es dort und damals wirklich gab, und klappt halb.",
      "topics": ["Du musst im Mittelalter einen Kühlschrank bauen", "Du musst im Jahr 1300 eine Brille erfinden", "Du musst im alten Rom Papier herstellen", "Du musst in der Steinzeit eine Uhr bauen", "Du musst im Jahr 1100 Schokolade machen",
                 "Du musst im Mittelalter Seife herstellen", "Du musst bei den Wikingern einen Kompass bauen", "Du musst im Jahr 1500 ein Fahrrad bauen", "Du musst im alten Ägypten ein Eis machen", "Du musst im Jahr 1000 den Buchdruck erfinden"]},
     {"id": "waswaere-ueberleben", "name": "Was wäre, wenn: Überleben", "text": "Eine verrückte Lage, Schritt für Schritt durchgespielt.",
