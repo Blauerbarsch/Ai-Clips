@@ -12,6 +12,7 @@ Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro
 ## Was das Programm kann
 - **Drei Stile:** 2D-Comic (Standard, gezeichnete Sticker-Figuren mit viel Mimik), Low-Poly-3D und Diorama (KI-Bilder über ComfyUI)
 - **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (18 selbst geschriebene Beispiel-Storys mit fertigen Szenenplänen) oder „KI schreibt“ aus einer kurzen Idee
+- **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
@@ -92,9 +93,18 @@ Jede Nische hat ihre eigene Lichtstimmung (`scene_light` in `config.yaml`).
 - Szenenplan mit Claude: wenige Cent pro Story
 - Stimme: 0 € (Kokoro lokal)
 
-## Reddit-Abruf und ComfyUI einrichten (fortgeschritten)
+## Beiträge von Reddit
+Reddit lässt Programme keine Beiträge mehr frei laden: Der Abruf ohne Zugang ist gesperrt, neue Zugänge gibt es
+seit dem 31.10.2026 nicht mehr, und die bestehenden enden im März 2027. AI Clips umgeht das nicht. So geht es trotzdem:
+1. Seite **Reddit** öffnen, Subreddit und Sortierung wählen, „Bei Reddit öffnen“ klicken.
+2. Dort Titel und Text eines Beitrags markieren und kopieren.
+3. In AI Clips einfügen. Titel, Text, Autor und Subreddit werden erkannt und lassen sich ändern.
+4. „In Erstellen übernehmen“ klicken. Lange Texte werden in Parts geteilt.
+
+Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
+
+## ComfyUI einrichten (fortgeschritten)
 ```bash
-export REDDIT_CLIENT_ID=...  REDDIT_CLIENT_SECRET=...   # kostenlose "script"-App: reddit.com/prefs/apps
 ant auth login                               # für den Szenenplan (oder ANTHROPIC_API_KEY setzen)
 ```
 
@@ -115,7 +125,7 @@ Tempo/Qualität der Clips: `video_width`, `video_height`, `video_frames`, `video
 
 ## Kommandozeile
 ```bash
-python factory.py fetch                      # alle Profile: neue Storys in die Queue
+python factory.py fetch                      # nur mit altem, freigegebenem Reddit-Zugang
 python factory.py produce --count 3          # je Profil 3 Videos rendern (+ --preview für Standbilder)
 python factory.py run --count 2              # beides, ideal für einen täglichen Cronjob
 python factory.py add --profile hfy --file story.txt --author name --subreddit HFY   # eigene Story
@@ -133,7 +143,7 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Deutsch**: Piper-Stimme `de_DE-thorsten-high`, Profil `de_geschichten` (Texte per `add` importieren)
 
 ## Hinweise
-- Reddit-Texte gehören ihren Autoren: Credit steht automatisch in der Caption; r/nosleep ist bewusst
+- Reddit-Texte gehören ihren Autoren: vor dem Veröffentlichen um Erlaubnis fragen. Credit steht automatisch in der Caption; r/nosleep ist bewusst
   nicht drin, weil dort Weiterverwendung ohne Erlaubnis verboten ist.
 - Schimpfwörter werden für Instagram automatisch entschärft (`soften: false` pro Profil schaltet das ab).
 - Bei Instagram das Label "Mit KI erstellt" setzen (KI-Stimme).

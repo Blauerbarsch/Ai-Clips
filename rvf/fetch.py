@@ -1,8 +1,9 @@
 """Holt Storys von Reddit.
 
-Mit REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET (kostenlose "script"-App unter
-https://www.reddit.com/prefs/apps) läuft es über die offizielle OAuth-API.
-Ohne Zugangsdaten wird der öffentliche JSON-Endpunkt versucht (stärker limitiert).
+Geht nur mit einem schon vorhandenen, von Reddit freigegebenen Zugang
+(REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET). Neue Zugänge vergibt Reddit seit dem
+31.10.2026 nicht mehr, die restlichen enden im März 2027. Ohne Zugang: Beiträge
+in der Oberfläche unter „Reddit“ einfügen.
 """
 import base64
 import json
@@ -33,12 +34,11 @@ def _get_token(ua):
 
 def _get_json(path, params, ua):
     token = _get_token(ua)
-    base = "https://oauth.reddit.com" if token else "https://www.reddit.com"
-    suffix = "" if token else ".json"
-    url = f"{base}{path}{suffix}?{urllib.parse.urlencode(params)}"
-    headers = {"User-Agent": ua}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    if not token:
+        raise RuntimeError("Reddit erlaubt den Abruf nur mit freigegebenem Zugang. "
+                           "Beiträge bitte in der Oberfläche unter „Reddit“ einfügen.")
+    url = f"https://oauth.reddit.com{path}?{urllib.parse.urlencode(params)}"
+    headers = {"User-Agent": ua, "Authorization": f"Bearer {token}"}
     for attempt in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:

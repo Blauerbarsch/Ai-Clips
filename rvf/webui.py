@@ -12,7 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import jobs, storygen, updater
+from . import jobs, reddit, storygen, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.Lock()
@@ -33,9 +33,10 @@ def _save_jobs(base):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with LOCK:
         data = [{**JOBS[j], "id": j} for j in ORDER[-200:]]
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(p + ".tmp", p)
+        # im LOCK: Worker und Anfragen speichern sonst gleichzeitig in dieselbe tmp-Datei
+        with open(p + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(p + ".tmp", p)
 
 
 def _load_jobs(base):
@@ -71,10 +72,12 @@ def _worker(base, cfg, stories):
             p = j["params"]
             st = stories.get(p.get("story_id") or "")
             plan = st["plan"] if st and st["title"].strip() == p["title"].strip() else None
+            src = p.get("source") or {}
             outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
                                    p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
                                    float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
-                                   p.get("visual", "cartoon"), subreddit=(st or {}).get("subreddit"), plan=plan,
+                                   p.get("visual", "cartoon"), subreddit=src.get("subreddit") or (st or {}).get("subreddit"),
+                                   author=src.get("author"), plan=plan,
                                    log=log)
             j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
             j["status"] = "fertig"
@@ -108,6 +111,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
     threading.Thread(target=_worker, args=(base, cfg, stories), daemon=True).start()
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
+    reddit_store = reddit.Store(os.path.join(base, "stories", "reddit.json"))
     upd = {"behind": 0, "checked": 0}
 
     def check_updates():
@@ -213,6 +217,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, [{"id": k, "profile": s["profile"], "subreddit": s["subreddit"],
                                          "title": s["title"], "body": s["body"],
                                          "words": len(s["body"].split())} for k, s in stories.items()])
+            if path == "/api/reddit":
+                return self._send(200, {**reddit_store.all(), "profiles": {
+                    k: v.get("subreddits") or [] for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False}})
             if path == "/api/sounds":
                 return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
                                         "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
@@ -269,6 +276,17 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     Q.put(jid)
                     _save_jobs(base)
                     return self._send(200, {"id": jid})
+                if path == "/api/reddit/parse":
+                    link = reddit.parse_url(data.get("url"))
+                    post = reddit.parse_paste(data.get("text"))
+                    return self._send(200, {**post, "subreddit": link["subreddit"] or post["subreddit"], "url": link["url"]})
+                if path == "/api/reddit/save":
+                    return self._send(200, reddit_store.save(data))
+                if path == "/api/reddit/delete":
+                    reddit_store.delete(data.get("id"))
+                    return self._send(200, {"ok": True})
+                if path == "/api/reddit/sub":
+                    return self._send(200, {"subs": reddit_store.set_sub(data.get("name"), bool(data.get("remove")))})
                 if path == "/api/cancel":
                     j = JOBS.get(data.get("id"))
                     if not j or j["status"] != "wartet":
