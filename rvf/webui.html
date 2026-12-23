@@ -507,10 +507,14 @@ async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className
 $("savekey").onclick=async()=>{$("keyerr").textContent="";try{await api("/api/apikey",{key:$("apikey").value});$("apikey").value="";loadStatus()}catch(e){$("keyerr").textContent=e.message}};
 $("delkey").onclick=async()=>{await api("/api/apikey",{key:""});loadStatus()};
 async function loadUpd(){await loadStatus();$("uver").textContent="Installiert: Version "+ST.version+(ST.date?" vom "+ST.date:"");
- $("uinfo").textContent=ST.behind?`${ST.behind} neue Version${ST.behind>1?"en":""} verfügbar.`:"Du hast die neueste Version.";$("ulog").textContent=(ST.upd_log||[]).join("\n")||"–"}
+ $("uinfo").textContent=ST.behind?`${ST.behind} neue Version${ST.behind>1?"en":""} verfügbar.`:ST.upd_error||"Du hast die neueste Version.";$("ulog").textContent=(ST.upd_log||[]).join("\n")||"–"}
 $("ucheck").onclick=async()=>{$("uinfo").textContent="Prüfe …";await api("/api/update_check",{}).catch(e=>$("uinfo").textContent=e.message);loadUpd()};
 $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade neue Version …";
- try{const r=await api("/api/update",{});$("uinfo").textContent=r.message;$("ulog").textContent=(r.log||[]).join("\n")||"–";
+ try{const old=ST.version;let r=await api("/api/update",{});
+  if(r.background){while(r.status==="läuft"){$("uinfo").textContent=(r.label||"Lade neue Version")+(r.pct!=null?` (${Math.floor(r.pct)} %)`:" …");await new Promise(d=>setTimeout(d,700));r=await api("/api/setup/status",{}).catch(()=>({status:"fertig"}))}
+   if(r.status!=="fertig")throw new Error(r.error||r.status);$("uinfo").textContent="Setup läuft, AI Clips öffnet sich gleich neu …";
+   setInterval(()=>fetch("/api/status").then(x=>x.json()).then(x=>x.version!==old&&location.reload()).catch(()=>{}),2000);return}
+  $("uinfo").textContent=r.message;$("ulog").textContent=(r.log||[]).join("\n")||"–";
   if(r.restart)setTimeout(function w(){fetch("/api/status").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500);else $("upd").disabled=false}
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);

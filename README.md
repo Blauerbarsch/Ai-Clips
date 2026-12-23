@@ -1,13 +1,28 @@
 # AI Clips
 
-AI Clips macht aus kurzen Geschichten fertige Hochkant-Videos für Instagram Reels, TikTok und YouTube Shorts.
-Du gibst eine Story ein (oder nimmst eine aus der Sammlung), wählst Kanal, Stil und Stimme, und das Programm
-erledigt den Rest: Es liest die Story mit einer KI-Stimme vor, plant passende Szenen, animiert Figuren,
-setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu einem fertigen MP4 mit
-passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
+AI Clips macht aus kurzen Geschichten fertige Hochkant-Videos für Reels, TikTok und Shorts: mit KI-Stimme, gezeichneten Figuren,
+Untertiteln, Geräuschen und Musik. Alles läuft auf deinem PC und kostet nichts pro Video.
 
-Alles läuft lokal auf deinem Rechner. Die Stimmen und die Animation kosten nichts.
-Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
+## Installieren unter Windows 10 und 11
+1. **[Setup herunterladen](https://github.com/blauerbarsch/ai-clips/releases)**: oben beim neuesten Eintrag die Datei `AI-Clips-Setup-….exe`.
+2. Doppelklicken, dann „Weiter“ und „Installieren“. Ein Administrator-Passwort ist nicht nötig.
+3. AI Clips startet und lädt beim ersten Mal den Rest selbst nach (etwa 750 MB, mit Fortschritt). Fertig.
+
+> **Blaue Warnung „Der Computer wurde durch Windows geschützt“?** Das ist normal, weil das Setup keine gekaufte Signatur hat.
+> Klick auf **Weitere Informationen**, dann auf **Trotzdem ausführen**.
+
+Deine Videos liegen im Ordner **Videos → AI Clips**. **Aktualisieren** geht mit einem Klick im Programm, **entfernen** über
+„Einstellungen → Apps“. Videos bleiben dabei immer erhalten. Das Programm belegt etwa 1,5 GB.
+
+## Installieren unter Linux
+Voraussetzungen: `git` und `curl`. Alles andere (Node.js, Python-Pakete, Browser für den Renderer, Stimmen-Modelle) lädt das Skript in den Programmordner, ohne `sudo`.
+```bash
+git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
+~/ai-clips/install.sh
+```
+- Auf **Bazzite/Fedora Atomic** arbeitet das Skript automatisch in der Distrobox `ubuntu` (andere Box: `AICLIPS_BOX=name ./install.sh`).
+- Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
+- Das eigene Fenster braucht GTK 3 und WebKitGTK. `scripts/setup-window.sh` installiert beides (in der Distrobox ohne Passwort, sonst einmal mit `sudo`).
 
 ## Was das Programm kann
 - **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten), Früchte-Drama (sprechende Früchte mit Kleidung in derselben Comic-Welt) oder POV-Comic (alles aus den Augen der Hauptfigur, mit eigenen Händen im Bild). Alle rendern ohne Grafikkarte.
@@ -24,27 +39,8 @@ Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, l
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
 - **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
-- **Aktualisieren-Knopf:** holt die neueste Version aus diesem Repo; Videos und eigene Einstellungen bleiben erhalten
+- **Aktualisieren-Knopf:** holt die neueste Version (Windows: aus den Releases, Linux: aus diesem Repo); Videos und eigene Einstellungen bleiben erhalten
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
-
-## Installation unter Linux
-Voraussetzungen: `git` und `curl`. Alles andere (Node.js, Python-Pakete, Browser für den Renderer, Stimmen-Modelle) lädt das Skript in den Programmordner, ohne `sudo`.
-```bash
-git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
-~/ai-clips/install.sh
-```
-- Auf **Bazzite/Fedora Atomic** arbeitet das Skript automatisch in der Distrobox `ubuntu` (andere Box: `AICLIPS_BOX=name ./install.sh`).
-- Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
-- Das eigene Fenster braucht GTK 3 und WebKitGTK. `scripts/setup-window.sh` installiert beides (in der Distrobox ohne Passwort, sonst einmal mit `sudo`).
-
-## Installation unter Windows 10/11 (noch ungetestet)
-1. Repo herunterladen: `git clone https://github.com/blauerbarsch/ai-clips` oder auf GitHub „Code → Download ZIP“ und entpacken
-   (für den Aktualisieren-Knopf ist der Git-Weg nötig).
-2. **`install.bat` doppelklicken.** Das Skript installiert bei Bedarf Git und ffmpeg über `winget`, lädt Node.js,
-   Python (über uv), die Stimmen-Modelle und den Renderer in den Programmordner und legt das Symbol
-   **AI Clips** auf dem Desktop und im Startmenü an.
-3. ComfyUI an einem anderen Ort als `%USERPROFILE%\ComfyUI`? Dann in PowerShell:
-   `powershell -ExecutionPolicy Bypass -File install.ps1 -ComfyDir "D:\ComfyUI_windows_portable\ComfyUI"`
 
 ## Einrichtung prüfen und reparieren
 Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste und in den Einstellungen.
@@ -58,7 +54,7 @@ Speicherplatz, Programmfenster, Sprachmodell, Grafikkarte, ComfyUI, ffmpeg und G
   KI-Modelle sind extra und werden nie ungefragt geladen.
 - Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
 
-Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, `install.sh` oder `install.bat` noch einmal ausführen.
+Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
 ### Lizenzen (Stand 23.12.2026, keine Rechtsberatung)
 | Teil | Lizenz | Veröffentlichte Videos |
