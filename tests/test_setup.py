@@ -256,7 +256,7 @@ def test_every_action_has_a_step_and_a_license(env):
     for i in setup.check(BASE, cfg)["items"]:
         assert i["state"] in ("ok", "warn", "bad") and i["id"] != "error", i
         for a in i["actions"]:
-            assert a["id"].partition(":")[0] in setup.STEPS and a["license"] and a["target"]
+            assert a["id"].partition(":")[0] in setup.steps() and a["license"] and a["target"]
 
 
 def test_parts_register_themselves_and_failures_do_not_stop_others(env, monkeypatch):
