@@ -31,7 +31,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from . import comfy, lang, llm, tts
+from . import comfy, lang, llm, tts, updater
 
 NT = os.name == "nt"
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "setup.json")
@@ -124,6 +124,20 @@ def _short(path):
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
+def videos_dir():
+    """Ordner für fertige Videos beim Windows-Setup: „Videos\\AI Clips“, auch wenn der Ordner verschoben wurde (OneDrive)."""
+    d = os.path.join(os.path.expanduser("~"), "Videos")
+    if NT:
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                d = os.path.expandvars(winreg.QueryValueEx(k, "My Video")[0]) or d
+        except OSError:
+            pass
+    return os.path.join(d, "AI Clips")
+
+
 def _node_dir(base):
     return os.path.join(base, ".tools", "node") if NT else os.path.join(base, ".tools", "node", "bin")
 
@@ -198,7 +212,7 @@ def _missing_packages(base):
 
 def check_python(base):
     act = _action("python", "Reparieren", "Python-Pakete von AI Clips nachinstallieren", 160, 500,
-                  os.path.join(base, ".venv"), "freie Lizenzen, u. a. MIT, BSD, Apache 2.0; Piper: GPL 3.0",
+                  sys.prefix, "freie Lizenzen, u. a. MIT, BSD, Apache 2.0; Piper: GPL 3.0",
                   "https://pypi.org/project/piper-tts/")
     miss = _missing_packages(base)
     if miss:
@@ -557,6 +571,8 @@ def check_disk(base, cfg):
 
 
 def check_git(base):
+    if updater.release(base):
+        return _item("git", "Aktualisieren", "ok", "Der Aktualisieren-Knopf lädt neue Versionen von GitHub.", need=False)
     if not shutil.which("git"):
         return _item("git", "Aktualisieren", "warn", "Git fehlt, deshalb geht der Aktualisieren-Knopf nicht.", need=False)
     if not os.path.exists(os.path.join(base, ".git")):
@@ -578,7 +594,7 @@ def check(base, cfg):
             items += r if isinstance(r, list) else [r]
     st = load_state()
     bad = sum(i["state"] == "bad" for i in items)
-    return {"items": items, "ready": not bad, "bad": bad, "seen": bool(st.get("seen")), "test": st.get("test"),
+    return {"items": items, "ready": not bad, "bad": bad, "seen": bool(st.get("seen")), "release": bool(updater.release(base)), "test": st.get("test"),
             "free_gb": round(_free_gb(base), 1), "task": TASK.view() if TASK else None}
 
 
@@ -994,7 +1010,20 @@ def do_test(task, base, cfg):
         raise
 
 
-STEPS = {"python": (do_python, "Python-Pakete"), "node": (do_node, "Node.js"),
+def do_update(task, base, cfg):
+    """Nur beim Windows-Setup: neue Version laden, prüfen und ihr Setup starten."""
+    new = updater.newer_releases(updater.release(base) or {})
+    if not new:
+        raise SetupError("Du hast schon die neueste Version.")
+    new, dest = new[0], updater.setup_file(new[0])
+    task.label = f"Version {new['version']} wird geladen"
+    _download(task, new["url"], dest, new["size"], new["sha"])
+    task.label = "Setup startet, AI Clips öffnet sich gleich neu"
+    comfy.stop(cfg)
+    updater.run_setup(dest)
+
+
+STEPS = {"update": (do_update, "Aktualisieren"), "python": (do_python, "Python-Pakete"), "node": (do_node, "Node.js"),
          "renderer": (do_renderer, "2D-Comic-Renderer"), "browser": (do_browser, "Render-Browser"),
          "syslibs": (do_syslibs, "System-Bibliotheken"), "voices": (do_voices, "Englische Stimmen"),
          "voice": (do_voice, "Stimmen"), "window": (do_window, "Programmfenster"),
