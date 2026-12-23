@@ -73,6 +73,9 @@ if [ ! -f config.local.yaml ]; then
 YAML
 fi
 
+log "Eigenes Programmfenster"
+bash scripts/setup-window.sh || true
+
 log "ComfyUI-Nodes"
 if [ -d "$HOME/ComfyUI/custom_nodes" ]; then
   ln -sfn "$DIR/comfyui_nodes" "$HOME/ComfyUI/custom_nodes/ai_clips"

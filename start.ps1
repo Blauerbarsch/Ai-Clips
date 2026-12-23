@@ -1,4 +1,4 @@
-# AI Clips starten (Windows): Oberfläche im Hintergrund starten und im Browser öffnen.
+# AI Clips starten (Windows): Oberfläche im Hintergrund starten und das Programmfenster öffnen. Geht das nicht, öffnet sich der Browser.
 $Dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Port = if ($env:AICLIPS_PORT) { $env:AICLIPS_PORT } else { 8765 }
 $Url = "http://127.0.0.1:$Port"
@@ -15,4 +15,6 @@ if (-not (Up)) {
     -ArgumentList "factory.py", "ui", "--port", $Port -RedirectStandardOutput "$Dir\logs\ui.log" -RedirectStandardError "$Dir\logs\ui.err.log"
   for ($i = 0; $i -lt 40 -and -not (Up); $i++) { Start-Sleep -Milliseconds 500 }
 }
-Start-Process $Url
+$w = Start-Process -PassThru -Wait -WindowStyle Hidden -WorkingDirectory $Dir -FilePath "$Dir\.venv\Scripts\python.exe" `
+  -ArgumentList "desktop.py", "--url", $Url -RedirectStandardOutput "$Dir\logs\window.log" -RedirectStandardError "$Dir\logs\window.err.log"
+if ($w.ExitCode -ne 0) { Start-Process $Url }

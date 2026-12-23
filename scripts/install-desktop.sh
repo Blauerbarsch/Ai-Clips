@@ -19,6 +19,7 @@ Icon=$HOME/.local/share/icons/hicolor/512x512/apps/ai-clips.png
 Terminal=false
 Categories=AudioVideo;Video;
 StartupNotify=false
+StartupWMClass=ai-clips
 DESK
 chmod +x "$HOME/.local/share/applications/ai-clips.desktop"
 DESKTOP="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
