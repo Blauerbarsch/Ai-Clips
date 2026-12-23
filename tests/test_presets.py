@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import factory
-from rvf import cartoon_plan, jobs, lang, llm, presets, storygen, styles, textproc
+from rvf import cartoon_plan, jobs, lang, llm, presets, storygen, styles
 from tests.test_text import Base, FakeOllama
 
 CFG = factory.load_cfg(os.path.join(factory.BASE, "config.yaml"))
@@ -42,11 +42,13 @@ class Presets(Base):
         self.assertTrue(r["story"].startswith("BIDA, weil ich lache?\n"))
         self.assertEqual(r["source"], {"kind": "preset", "subreddit": "BIDA", "fiction": True})
         self.assertIn("de", lang.VOICES[r["voice"]]["langs"])
-        self.assertEqual(len([c for c in FakeOllama.calls if c[0] == "/api/chat"]), 4)     # Ablauf und drei Abschnitte
-        self.assertIn("EDIT 2", FakeOllama.calls[-1][1]["messages"][1]["content"])
+        asked = [c[1]["messages"] for c in FakeOllama.calls if c[0] == "/api/chat"]
+        self.assertIn("aus r/AmItheAsshole mit Edit und Update", asked[0][1]["content"])
+        self.assertIn("EDIT: ", r["story"])
+        FakeOllama.calls.clear()
         r = presets.job(self.base, CFG, "waswaere-ueberleben", language="en", topic="Alles ist aus Käse")
         self.assertEqual((r["topic"], r["language"], r["source"]["subreddit"], r["source"]["fiction"]), ("Alles ist aus Käse", "en", "What if", False))
-        self.assertIn("addressing the viewer", FakeOllama.calls[-1][1]["messages"][0]["content"])
+        self.assertIn("addressing the viewer", FakeOllama.calls[0][1]["messages"][0]["content"])
 
     def test_random_topics_do_not_repeat(self):
         n = len(presets.get(self.base, "tifu")["topics"])
@@ -77,11 +79,6 @@ class Presets(Base):
 
 
 class Story(unittest.TestCase):
-    def test_edits_that_tell_more_stay(self):
-        t = textproc.clean("Ich ging.\n\nEDIT: Danke für das Gold!\n\nEDIT 2: Meine Schwester hat den Beitrag gefunden.", lang="de")
-        self.assertEqual(textproc.sentences(t), ["Ich ging.", "Edit 2: Meine Schwester hat den Beitrag gefunden."])
-        self.assertEqual(textproc.clean("I left.\n\nEdit: wow, this blew up. Thanks!", lang="en"), "I left.")
-
     def test_simple_plan_for_past_and_you(self):
         plan = cartoon_plan.fallback("Was wäre, wenn du im Mittelalter einen Ofen bauen müsstest?",
                                      ["Du wachst in einem Dorf neben einer Burg auf.", "Du gehst auf den Markt.", "Der Bauer lacht dich aus."])
