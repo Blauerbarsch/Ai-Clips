@@ -7,7 +7,7 @@ setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu e
 passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
 
 Alles läuft lokal auf deinem Rechner. Die Stimme (Kokoro) und die Animation kosten nichts.
-Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro Video an.
+Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
 
 ## Was das Programm kann
 - **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten). Rendert ohne Grafikkarte.
@@ -16,6 +16,7 @@ Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
+- **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
 - **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
@@ -59,10 +60,29 @@ Gerendert wird immer lokal, danach wird kopiert. Ist das NAS weg, bleibt das Vid
 einen Hinweis und AI Clips versucht es alle paar Minuten neu. Vorhandene Dateien werden nie überschrieben.
 Einstellungen und Passwort liegen in `~/.config/ai-clips/` (nur für den eigenen Benutzer lesbar, unverschlüsselt), nie im Programmordner.
 
-### Claude (optional, empfohlen)
-„KI schreibt“ und gute Szenenpläne für eigene Texte brauchen einen Anthropic-API-Schlüssel (console.anthropic.com).
-Trage ihn in der Oberfläche unter **Einstellungen** ein. Ohne Schlüssel funktionieren eigene Texte mit einem
-einfacheren Szenenplan, und die Story-Sammlung sieht trotzdem gut aus.
+### Lokales Sprachmodell (Standard)
+AI Clips spricht mit [Ollama](https://ollama.com) unter `http://127.0.0.1:11434` und benutzt das Modell `gemma4:12b`
+(rund 8 GB, passt in 16 GB Grafikspeicher, kann Deutsch und Englisch). Einmalig laden: `ollama pull gemma4:12b`.
+Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM Studio, llama.cpp und andere Programme
+mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
+
+- AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
+- Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
+- Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
+- **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
+
+### Fremde Beiträge verarbeiten
+Ein übernommener Reddit-Beitrag startet mit **Frei nacherzählen**: Das Modell notiert nur die Handlung und schreibt
+daraus eine neue Geschichte mit neuen Namen, Orten und Sätzen, ohne beim Schreiben das Original zu sehen. Das verringert das
+Risiko, ist aber keine rechtliche Garantie. Sicher ist nur die Erlaubnis des Autors.
+
+Für Entwickler: Andere Bereiche der Oberfläche übergeben Texte mit
+`window.editText({title, body, source}, {start: true, language: "de", target_words: 300, use: true})`.
+Alle Optionen stehen oben in `rvf/text_ui.js`, die Web-Schnittstelle (`/api/llm`, `/api/text/…`) in `rvf/textapi.py`.
+
+### Claude (freiwillig)
+Wer möchte, wählt unter **Einstellungen → Sprachmodell** Claude aus und trägt einen Schlüssel von console.anthropic.com ein.
+Das kostet wenige Cent pro Video. AI Clips wechselt nie von allein zu Claude.
 
 ## Ordner
 | Ordner/Datei | Inhalt |

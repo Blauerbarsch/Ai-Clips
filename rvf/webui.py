@@ -12,7 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import comfy, jobs, reddit, storage, storygen, updater
+from . import comfy, jobs, llm, reddit, storage, storygen, textapi, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -251,6 +251,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     active = sum(1 for j in JOBS.values() if j["status"] in ("wartet", "läuft"))
                 return self._send(200, {**updater.version(base), "comfy": comfy.running(comfy.settings(cfg)["url"], timeout=0.6), "busy": BUSY["job"],
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
+                                        "llm": llm.status(),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
                                         "free_gb": round(free / 1e9, 1), "active": active,
                                         "behind": upd.get("behind", 0), "upd_log": upd.get("log", []),
@@ -300,6 +301,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     except Exception as e:
                         return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})
                 return self._file(f)
+            if path == "/text.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "text_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
             if path == "/storage.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "storage_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
@@ -327,6 +331,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             data = json.loads(self.rfile.read(n) or b"{}")
             path = urlparse(self.path).path
             try:
+                res = textapi.handle(path, data, cfg)
+                if res is not None:
+                    return self._send(200, res)
                 if path in ("/api/comfy/start", "/api/comfy/stop"):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})
@@ -353,11 +360,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                         return self._send(403, {"error": "nicht erlaubt"})
                     return self._send(200, store.handle(path[13:], data))
                 if path == "/api/story":
-                    if not os.environ.get("ANTHROPIC_API_KEY"):
-                        raise RuntimeError("Für „KI schreibt Story“ fehlt der Claude-Schlüssel (Einstellungen). "
-                                           "Eigene Texte und die Story-Sammlung gehen trotzdem.")
                     parts = int(data["parts"]) if str(data.get("parts", "1")).isdigit() else 1
                     title, body = storygen.write_story(data["prompt"], float(data["part_seconds"]) * parts, parts,
+                                                       data.get("language") or "en",
                                                        channel=cfg["profiles"][data["profile"]].get("display_name", ""))
                     return self._send(200, {"title": title, "body": body})
                 if path == "/api/render":
