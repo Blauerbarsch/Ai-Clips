@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-from rvf import cartoon_plan as cp, jobs, styles
+from rvf import cartoon_plan as cp, lang as langs, jobs, styles
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -33,6 +33,28 @@ class Stile(unittest.TestCase):
         with open(os.path.join(BASE, "cartoon", "src", "rig.tsx"), encoding="utf-8") as f:
             names = set(re.findall(r"\b([A-Z]\w+): (?:e\(|\{)", f.read()))
         self.assertEqual(set(cp.FACES + cp.BODY_FULL + cp.BODY_CLOSE) - names, set())
+
+    def test_puppet_knows_all_faces_and_things(self):
+        for name, want in (("puppet.ts", cp.FACES), ("furniture.tsx", cp.ITEMS[1:])):
+            with open(os.path.join(BASE, "cartoon", "src", name), encoding="utf-8") as f:
+                src = f.read()
+            for w in want:
+                self.assertRegex(src, rf'(\b{w}: \{{|case "{w}")')
+
+    def test_choice_only_on_last_part(self):
+        def props(style):
+            sc = {"start": 0, "end": 3, "setting": "home", "actors": [{"id": "a"}]}
+            return {"style": style, "cast": {"a": {}}, "duration": 3, "scenes": [sc]}
+        p = props("stick")
+        styles.add_choice(p, langs.choice("de"), last_part=False)
+        self.assertEqual(len(p["scenes"]), 1)
+        styles.add_choice(p, langs.choice("de"))
+        self.assertEqual((len(p["scenes"]), p["choiceStart"], p["scenes"][-1]["end"]), (2, 3, p["duration"]))
+        p = props("cartoon")
+        styles.add_choice(p, langs.choice("de"))
+        self.assertNotIn("choice", p)
+        self.assertEqual({k for k in langs.LANGS if len(set(langs.choice(k).values())) != 3}, set())
+        self.assertEqual(set(langs.LANGS) - set(langs.CHOICE), set())
 
 
 if __name__ == "__main__":

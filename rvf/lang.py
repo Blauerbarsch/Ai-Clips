@@ -4,7 +4,7 @@ import os
 import re
 from functools import lru_cache
 
-from .lang_data import LANGUAGES as MORE
+from .lang_data import CHOICE, LANGUAGES as MORE
 
 LANGS = {"de": "Deutsch", "en": "English", **{k: v[0] for k, v in sorted(MORE.items(), key=lambda x: x[1][0])}}
 NATIVE = {"de": "Deutsch", "en": "English", **{k: v[1] for k, v in MORE.items()}}
@@ -46,6 +46,11 @@ for _k in ("hu", "lv", "eu", "is"):
 
 def t(lang, key, **kw):
     return TEXTS.get(lang, TEXTS[DEFAULT])[key].format(**kw)
+
+
+def choice(lang):
+    """Abstimmung am Ende: Frage und zwei Antworten."""
+    return dict(zip("qab", CHOICE.get(lang, CHOICE[DEFAULT])))
 
 
 # ---------------------------------------------------------------- Stimmen
