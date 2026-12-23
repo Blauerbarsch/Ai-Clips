@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
 *{box-sizing:border-box}[hidden]{display:none!important}html{height:100%}body{margin:0;min-height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
-a{color:var(--acc)}
+a{color:var(--acc)}input[type=checkbox]{accent-color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* Seitenleiste */
@@ -20,7 +20,7 @@ nav button:focus-visible{outline:2px solid var(--acc)}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--dim);margin-right:7px}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
 /* Hauptbereich */
 .main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 28px;background:rgba(15,17,21,.82);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 28px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{font-size:20px;margin:0;font-weight:650}.sp{flex:1}
 .pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut);display:flex;align-items:center;background:var(--pan)}
 .content{padding:24px 28px 32px;max-width:1180px;width:100%;flex:1}
@@ -28,7 +28,7 @@ section.page{display:none}section.page.on{display:block}
 h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:30px 0 12px}h2:first-child{margin-top:0}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px}
 .grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.row3.fit{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 textarea,select,input[type=text],input[type=number],input[type=password]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:36px}
 select{-webkit-appearance:none;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238f939c' stroke-width='1.8'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}select:disabled{opacity:.5}
@@ -153,10 +153,10 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <div class="looks" id="looks"></div>
    <h2>Einstellungen</h2>
    <div class="row"><div><label>Kanal / Profil</label><select id="profile"></select></div><div><label>Format</label><select id="format"></select></div></div>
-   <div class="row3"><div><label>Auflösung</label><select id="quality"></select></div>
+   <div class="row3 fit"><div><label>Auflösung</label><select id="quality"></select></div>
     <div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
     <div><label>Sek. pro Part</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div></div>
-   <div class="row"><div><label>Stimme</label><div style="display:flex;gap:6px"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div></div>
+   <div class="row"><div><label>Stimme</label><div style="display:flex;gap:6px;align-items:center"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div></div>
     <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
    <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
@@ -335,7 +335,7 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
  finally{if(LOADING===src)LOADING=null;if(btn){btn.disabled=false;btn.title=old;btn.style.opacity=""}}}
 
 /* Optionen */
-api("/api/options").then(o=>{OPT=o;
+api("/api/options").then(o=>{OPT=o;setTimeout(restoreDraft,0);
  fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
@@ -485,7 +485,16 @@ async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/co
  if(a==="start"&&st&&st.enough_vram===false){if(!await ask("Wenig Grafikspeicher frei",`Es sind nur ${st.gpu.free_gb} GB frei. Andere Programme könnten langsamer werden oder abstürzen.`,"Trotzdem starten"))return;force=true}
  try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
 $("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
+/* Wurde AI Clips im Hintergrund aktualisiert (anderer Versionsstand), lädt sich die Seite selbst neu,
+   damit neue Stile und Funktionen sichtbar werden. Getippte Texte und die offene Seite bleiben erhalten. */
+let VER0=null;
+function saveDraft(){const d={};document.querySelectorAll("textarea[id],input[id]:not([type=password]):not([type=file]):not([type=checkbox]):not([type=radio])").forEach(e=>{if(e.value)d[e.id]=e.value});
+ sessionStorage.draft=JSON.stringify({d,page:location.hash})}
+function restoreDraft(){if(!sessionStorage.draft)return;let x;try{x=JSON.parse(sessionStorage.draft)}catch(e){}delete sessionStorage.draft;if(!x)return;
+ for(const[k,v]of Object.entries(x.d||{})){const e=$(k);if(e&&!e.value){e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}}
+ toast("AI Clips wurde aktualisiert","Die Oberfläche hat sich neu geladen. Deine Texte sind noch da.")}
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
+ if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
@@ -510,4 +519,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
+</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
