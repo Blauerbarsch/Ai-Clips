@@ -25,7 +25,7 @@ import yaml
 
 from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
 from rvf import lang as langs
-from rvf import llm, planner, storage
+from rvf import llm, planner, setup, storage
 from rvf.db import DB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +40,7 @@ def _merge(a, b):
 def load_cfg(path):
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
+    _merge(cfg, setup.config_defaults())   # in der Einrichtung gewählter ComfyUI-Ordner
     # Eigene Einstellungen in config.local.yaml überschreiben config.yaml und bleiben beim Aktualisieren erhalten.
     local = os.path.join(os.path.dirname(os.path.abspath(path)), "config.local.yaml")
     if os.path.exists(local):
