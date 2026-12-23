@@ -127,7 +127,7 @@ export const castFigures = (cast: SceneProps["cast"], figs: Figure3D[]): Record<
     const h = hairKind(cast[id].hair), gray = /Gray/.test(cast[id].hair);
     const sp = cast[id].species ?? "", alien = figs.filter((f) => f.species?.includes(sp)), all = alien.length ? alien : figs.filter((f) => f.hair.length);
     const free = all.filter((f) => !used.has(f.name)), pool = free.length ? free : all;
-    const fit = pool.filter((f) => f.hair.includes(gray ? "rim" : h)), list = fit.length ? fit : pool;
+    const fit = pool.filter((f) => f.hair.includes(gray ? "rim" : h)), both = gray ? fit.filter((f) => f.hair.includes(h)) : [], list = both.length ? both : fit.length ? fit : pool;
     const f = list[Math.floor(random(`fig${id}${cast[id].hair}${cast[id].color}`) * list.length)];
     out[id] = f.name;
     used.add(f.name);
@@ -193,6 +193,7 @@ export const Words: React.FC<SceneProps & { SW: number; at?: number; beat: numbe
   );
 };
 
+export type RoomProps = { sc: SceneProps["sc"]; lang: string; SW: number; t: number; floorY: number; solo: boolean };
 /** Kompletter Stil: Figuren spielen hinter einer Theke (Handpuppen) oder stehen frei auf dem Boden. */
 export type Stage3D = {
   kit: Kit; figures: Figure3D[]; build: Build3D;
@@ -200,6 +201,8 @@ export type Stage3D = {
   units?: { solo: number; one: number; two: number; three: number }; // Größe der Figuren in Pixeln pro Einheit
   height: number; // Halspunkt über dem Boden bzw. über der Thekenkante, in Einheiten
   Figure?: React.FC<FigureProps>; step?: number; headTop?: number; glass?: number; // glass = Radius des Glashelms in Einheiten
+  floor?: { solo: number; stand: number }; // Bodenlinie der Figuren, wenn sie frei stehen
+  Room?: React.FC<RoomProps>;              // eigene Kulisse statt Wand, Boden und kit.set
 };
 export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => {
   const U = cfg.units ?? { solo: 520, one: 400, two: 345, three: 285 }, Fig = cfg.Figure ?? Jointed;
@@ -207,7 +210,7 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
     const { sc, idx } = p, { t, real, SW, cx, dur, beat, ix, many, hasItem, actors } = useStage(p, cfg.step ?? 12);
     const names = React.useMemo(() => castFigures(p.cast, cfg.figures), [p.cast]);
     const n = actors.length, solo = !!actors[0]?.close, unit = solo ? U.solo : n >= 3 ? U.three : many ? U.two : U.one;
-    const front = cfg.ledge === "front", table = cfg.ledge === "table", base = front ? (solo ? 1520 : 1400) : table ? (solo ? 1440 : 1360) : solo ? 1980 : 1500, neckY = base - cfg.height * unit;
+    const front = cfg.ledge === "front", table = cfg.ledge === "table", base = front ? (solo ? 1520 : 1400) : table ? (solo ? 1440 : 1360) : solo ? cfg.floor?.solo ?? 1980 : cfg.floor?.stand ?? 1500, neckY = base - cfg.height * unit;
     const zoom = 1 + (real / dur) * 0.03 + (sc.punch && t > beat ? 0.08 * Math.exp(-(t - beat) * 4.5) : 0);
     const pos = actors.map((a, i) => {
       const come = a.walking || (a.a.enter && a.a.enter !== "none") ? 1 : snap(t + 0.12 - i * 0.05, 2.2, 10);   // kommen beim Schnitt kurz hoch
@@ -220,11 +223,11 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
     return (
       <>
         <div style={{ position: "absolute", inset: 0, scale: `${zoom}`, transformOrigin: "50% 45%" }}>
-          <Room kit={kit} bg={sc.bg} setting={sc.setting} SW={SW} t={t} floorY={table ? 1330 : solo ? 1690 : 1440} zoom={solo ? 1.25 : 1} burst={sc.burst} floor={!cfg.ledge} />
+          {cfg.Room ? <cfg.Room sc={sc} lang={p.lang} SW={SW} t={t} floorY={base} solo={solo} /> : <Room kit={kit} bg={sc.bg} setting={sc.setting} SW={SW} t={t} floorY={table ? 1330 : solo ? 1690 : 1440} zoom={solo ? 1.25 : 1} burst={sc.burst} floor={!cfg.ledge} />}
           {table && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}
           {!front && pos.map(({ a, x }) => <Shadow key={a.a.id} x={x} y={base} r={unit * 0.62} k={1 - Math.min(0.6, a.pose.lift / 260)} />)}
           {pos.map(({ a, x, y }, i) => (
-            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: [TINT[a.cast.species ?? ""], front && "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))"].filter(Boolean).join(" ") || undefined }}>
+            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: [cfg.figures.some((f) => f.species) && TINT[a.cast.species ?? ""], front && "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))"].filter(Boolean).join(" ") || undefined }}>
               <Fig kit={kit} fig={names[a.a.id] ?? cfg.figures[0].name} st={a} x={x} y={y} unit={unit} t={t} build={cfg.build} />
               {a.cast.dome && <Glass x={x} y={y - ((cfg.headTop ?? 0.75) - 0.12) * unit} r={(cfg.glass ?? 1) * unit} />}
             </div>
