@@ -15,7 +15,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 from PIL import Image  # noqa: E402
 
-from rvf import cartoon_plan as cp, styles, textproc  # noqa: E402
+from rvf import cartoon_plan as cp, lang as langs, styles, textproc  # noqa: E402
 
 LOOKS = [{"hair": "Long", "color": "#ffd54f"}, {"hair": "Beanie", "color": "#69f0ae", "accessory": "GlassRoundThick"},
          {"hair": "GrayBun", "color": "#f48fb1"}, {"hair": "Pomp", "color": "#90caf9", "facialHair": "Handlebars"}]
@@ -45,6 +45,9 @@ def main():
     a.add_argument("style", choices=list(styles.STYLES))
     a.add_argument("--story", default="drama-01-de")
     a.add_argument("--bogen", action="store_true")
+    a.add_argument("--sprache", default="", help="z. B. ja: Texte der Einblendungen in dieser Sprache")
+    a.add_argument("--part", default="", help="Part-Schild, z. B. \"TEIL 1/3\"")
+    a.add_argument("--zeit", default="", help="Sekunden statt Szenen, z. B. 0.5,1.2 (eine Szene dauert 3 s)")
     a.add_argument("--nur", default="", help="nur diese Szenen, z. B. 0,3,7")
     a.add_argument("--breite", type=int, default=1080)
     a.add_argument("--hoehe", type=int, default=1920)
@@ -71,11 +74,15 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     for old in glob.glob(os.path.join(a.out, "[0-9][0-9].jpg")):
         os.remove(old)
+    lang = a.sprache or ("en" if a.story.endswith("-en") else "de")
+    props.update(lang=lang, partLabel=a.part)
+    styles.add_choice(props, langs.choice(lang))
     pp = os.path.join(a.out, "props.json")
     with open(pp, "w", encoding="utf-8") as f:
         json.dump(props, f)
     pick = [int(x) for x in a.nur.split(",")] if a.nur else range(len(scs))
     times = ",".join(f"{i * dur + 2.57:.2f}" for i in pick)
+    times = a.zeit or times
     subprocess.run(["node", "stills.mjs", os.path.abspath(pp), os.path.abspath(a.out), times, str(a.massstab)],
                    cwd=os.path.join(BASE, "cartoon"), check=True)
     ims = [Image.open(p) for p in sorted(glob.glob(os.path.join(a.out, "[0-9][0-9].jpg")))]
