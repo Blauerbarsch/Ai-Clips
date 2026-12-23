@@ -1,11 +1,10 @@
-"""Claude plant 2D-Comic-Szenen (Remotion, cartoon/) aus einem festen Baukasten.
+"""Das Sprachmodell plant 2D-Comic-Szenen (Remotion, cartoon/) aus einem festen Baukasten.
 Nur bekannte Bausteine sind erlaubt, daher ist jede Szene renderbar.
-Ohne ANTHROPIC_API_KEY gibt es einen einfachen Ersatzplaner (Stichwörter -> Mimik)."""
-import json
-import os
+Ohne Sprachmodell gibt es einen einfachen Ersatzplaner (Stichwörter -> Mimik)."""
 import random
 import re
 
+from . import planner
 from .scenes import normalize
 
 HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRows", "FlatTop", "GrayBun", "GrayMedium",
@@ -38,28 +37,30 @@ ACTOR = {"type": "object", "properties": {
     "anim": {"type": "string", "enum": ANIMS}, "anim2": {"type": "string", "enum": ["none"] + ANIMS},
     "talk": {"type": "boolean"}, "flip": {"type": "boolean"},
     "enter": {"type": "string", "enum": ["none", "left", "right"]}},
-    "required": ["id", "x", "size", "body", "face", "face2", "anim", "anim2", "talk", "flip", "enter"],
-    "additionalProperties": False}
-SCHEMA = {"type": "object", "properties": {
+    "required": ["id", "x", "size", "body", "face", "face2", "anim2", "talk"], "additionalProperties": False}
+HEAD = {"type": "object", "properties": {
     "cast": {"type": "array", "items": {"type": "object", "properties": {
         "id": {"type": "string"}, "hair": {"type": "string", "enum": HAIR},
         "color": {"type": "string", "enum": COLORS}, "accessory": {"type": "string", "enum": ACCESSORY},
         "facialHair": {"type": "string", "enum": FACIAL}},
         "required": ["id", "hair", "color", "accessory", "facialHair"], "additionalProperties": False}},
-    "hot_words": {"type": "array", "items": {"type": "string"}},
-    "scenes": {"type": "array", "items": {"type": "object", "properties": {
-        "first_sentence": {"type": "integer"}, "last_sentence": {"type": "integer"},
-        "bg": {"type": "string", "enum": BGS}, "burst": {"type": "boolean"},
-        "setting": {"type": "string", "enum": SETTINGS}, "setting_label": {"type": "string"},
-        "actors": {"type": "array", "items": ACTOR},
-        "word": {"type": "string"}, "item": {"type": "string", "enum": ITEMS}, "item_label": {"type": "string"},
-        "item_x": {"type": "number"}, "bubble_actor": {"type": "string"}, "bubble": {"type": "string"},
-        "particles": {"type": "string", "enum": PARTICLES}, "particles_actor": {"type": "string"},
-        "punch": {"type": "boolean"}, "beat": {"type": "number"}, "beat_sfx": {"type": "string", "enum": SFX}},
-        "required": ["first_sentence", "last_sentence", "bg", "burst", "setting", "setting_label", "actors", "word",
-                     "item", "item_label", "item_x", "bubble_actor", "bubble", "particles", "particles_actor",
-                     "punch", "beat", "beat_sfx"], "additionalProperties": False}}},
-    "required": ["cast", "hot_words", "scenes"], "additionalProperties": False}
+    "hot_words": {"type": "array", "items": {"type": "string"}}},
+    "required": ["cast", "hot_words"], "additionalProperties": False}
+# Nur das Nötigste ist Pflicht, der Rest bekommt Standardwerte (DEFAULTS). Das spart einem lokalen Modell viel Zeit.
+SCENE = {"type": "object", "properties": {
+    "first_sentence": {"type": "integer"}, "last_sentence": {"type": "integer"},
+    "bg": {"type": "string", "enum": BGS}, "burst": {"type": "boolean"},
+    "setting": {"type": "string", "enum": SETTINGS}, "setting_label": {"type": "string"},
+    "actors": {"type": "array", "items": ACTOR},
+    "word": {"type": "string"}, "item": {"type": "string", "enum": ITEMS}, "item_label": {"type": "string"},
+    "item_x": {"type": "number"}, "bubble_actor": {"type": "string"}, "bubble": {"type": "string"},
+    "particles": {"type": "string", "enum": PARTICLES}, "particles_actor": {"type": "string"},
+    "punch": {"type": "boolean"}, "beat": {"type": "number"}, "beat_sfx": {"type": "string", "enum": SFX}},
+    "required": ["first_sentence", "last_sentence", "bg", "setting", "actors", "word", "beat_sfx"],
+    "additionalProperties": False}
+DEFAULTS = {"burst": False, "setting_label": "", "word": "", "item": "none", "item_label": "", "item_x": 0.55,
+            "bubble_actor": "", "bubble": "", "particles": "none", "particles_actor": "", "punch": False, "beat": 0.55,
+            "beat_sfx": "none"}
 
 SYSTEM = f"""You direct fast, funny 2D comic-sticker cartoons that retell Reddit stories for Instagram Reels.
 Characters are hand-drawn "Open Peeps" with one signature colour each. Keep it punchy: every scene must have something
@@ -86,41 +87,56 @@ Rules:
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
 
-def plan(title, sentences, prof, model="claude-opus-5-5"):
-    if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("ANTHROPIC_AUTH_TOKEN"):
-        return fallback(title, sentences)
-    try:
-        return _plan_ai(title, sentences, prof, model)
-    except Exception as e:  # kein Netz, kein Guthaben o. ä.: trotzdem ein Video liefern
-        print(f"    KI-Szenenplan nicht möglich ({e}), nutze einfachen Plan")
-        return fallback(title, sentences)
+def plan(title, sentences, prof, log=print, tick=None):
+    """Szenenplan vom Sprachmodell; ohne Modell der einfache Ersatzplan (Merker "fallback")."""
+    simple = fallback(title, sentences)
+    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, simple, log, tick)
 
 
-def _plan_ai(title, sentences, prof, model):
-    import anthropic
-
-    client = anthropic.Anthropic()
-    numbered = "\n".join(f"[{i}] {s}" for i, s in enumerate([title] + sentences))
-    resp = client.beta.messages.create(
-        model=model, max_tokens=32000,
-        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
-        system=SYSTEM,
-        messages=[{"role": "user", "content": f"Channel: {prof.get('display_name', '')}\n\nStory sentences:\n{numbered}"}],
-    )
-    if resp.stop_reason == "refusal":
-        return fallback(title, sentences)
-    data = json.loads(next(b.text for b in resp.content if b.type == "text"))
-    return finish(data, len(sentences) + 1)
+def _pick(val, allowed, default):
+    return val if val in allowed else default
 
 
-def finish(data, n):
-    cast = {}
-    for c in data["cast"]:
-        cid = c.pop("id")
-        cast[cid] = {k: v for k, v in c.items() if v != "None"}
-    data["cast"] = cast
-    return normalize(data, n)
+def _num(val, low, high, default):
+    return min(high, max(low, float(val))) if isinstance(val, (int, float)) else default
+
+
+def _fix_scene(sc, cast):
+    """Macht jede Szene renderbar, auch wenn ein kleines Modell sich nicht ganz an den Baukasten hält."""
+    sc = {**DEFAULTS, **{k: v for k, v in sc.items() if v is not None}}
+    ids, actors = list(cast), []
+    for a in sc.get("actors", [])[:3]:
+        if a.get("id") not in cast or a["id"] in [x["id"] for x in actors]:
+            continue
+        size = _pick(a.get("size"), ("full", "close"), "full")
+        bodies = BODY_FULL if size == "full" else BODY_CLOSE
+        actors.append({"id": a["id"], "x": _num(a.get("x"), -1, 1, 0), "size": size,
+                       "body": _pick(a.get("body"), bodies, bodies[0]), "face": _pick(a.get("face"), FACES, "Calm"),
+                       "face2": _pick(a.get("face2"), FACES, "none"), "anim": _pick(a.get("anim"), ANIMS, "idle"),
+                       "anim2": _pick(a.get("anim2"), ANIMS, "none"), "talk": bool(a.get("talk")),
+                       "flip": bool(a.get("flip")), "enter": _pick(a.get("enter"), ("left", "right"), "none")})
+    if not actors:
+        actors = [{"id": ids[0], "x": 0, "size": "close", "body": "Shirt", "face": "Calm", "face2": "Awe",
+                   "anim": "idle", "anim2": "none", "talk": True, "flip": False, "enter": "none"}]
+    if len(actors) > 1:
+        for a in actors:   # „close“ füllt das ganze Bild und geht nur allein
+            if a["size"] == "close":
+                a.update(size="full", body="ShirtPantsWB")
+        actors.sort(key=lambda a: a["x"])
+        if min(b["x"] - a["x"] for a, b in zip(actors, actors[1:])) < 0.6:
+            for a, x in zip(actors, (-0.8, 0.8) if len(actors) == 2 else (-0.95, 0, 0.95)):
+                a["x"] = x
+    here = [a["id"] for a in actors]
+    sc.update(actors=actors, bg=_pick(sc.get("bg"), BGS, "blue"), setting=_pick(sc.get("setting"), SETTINGS, "none"),
+              setting_label=str(sc["setting_label"])[:4], word=str(sc["word"])[:9], item=_pick(sc["item"], ITEMS, "none"),
+              item_label=str(sc["item_label"])[:18], item_x=_num(sc["item_x"], -1, 1, 0.55),
+              bubble=str(sc["bubble"])[:26], bubble_actor=_pick(sc["bubble_actor"], here, here[0]),
+              particles=_pick(sc["particles"], PARTICLES, "none"),
+              particles_actor=_pick(sc["particles_actor"], here, here[0]), beat=_num(sc["beat"], 0, 1, 0.55),
+              beat_sfx=_pick(sc["beat_sfx"], SFX, "none"), burst=bool(sc["burst"]), punch=bool(sc["punch"]))
+    if not sc["bubble"]:
+        sc["bubble_actor"] = ""
+    return {k: v for k, v in sc.items() if k in SCENE["properties"]}
 
 
 # --- Ersatzplaner ohne KI ---------------------------------------------------------------------------------------
