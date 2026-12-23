@@ -338,10 +338,10 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
         </StyleContext.Provider></StageW.Provider></StoryContext.Provider>
       </div>
       <Audio src={staticFile(p.voice)} />
-      {p.music && <Audio src={staticFile(p.music)} volume={p.musicVolume ?? 0.13} loop />}
+      {p.music && <Audio src={staticFile(style.sounds?.music ?? p.music)} volume={p.musicVolume ?? 0.13} loop />}
       {sfx.map(([t, n, v], i) => (
         <Sequence key={`s${i}`} from={Math.round(t * fps)} layout="none" name={`SFX ${n}`}>
-          <Audio src={staticFile(`sfx_${n}.wav`)} volume={v * 0.55} />
+          <Audio src={staticFile(style.sounds?.[n] ?? `sfx_${n}.wav`)} volume={v * 0.55} />
         </Sequence>
       ))}
     </AbsoluteFill>
