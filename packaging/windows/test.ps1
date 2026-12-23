@@ -25,7 +25,7 @@ function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-  $bmp.Save("$Shots\$name.png"); $g.Dispose(); $bmp.Dispose()
+  $bmp.Save("$Shots\$name.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg); $g.Dispose(); $bmp.Dispose()
 }
 function RunSetup($exe, $more) {
   $p = Start-Process $exe -Wait -PassThru -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") + $more)
@@ -57,7 +57,7 @@ try {
   Assert (Test-Path $Link) "Eintrag im Startmenü"
   Assert (Test-Path "$([Environment]::GetFolderPath('Desktop'))\AI Clips.lnk") "Symbol auf dem Desktop"
   $Reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E1B7C0B-6B0F-4C39-9F0C-2B4A9D5C71AE}_is1"
-  Assert ((Get-ItemProperty $Reg).DisplayVersion -eq $Version) "Eintrag unter „Installierte Apps“"
+  Assert ((Get-ItemProperty $Reg).DisplayVersion -eq $Version) "Eintrag unter Installierte Apps"
 
   Step "Starten wie über das Symbol, ohne fremdes Python oder Node im Pfad"
   $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
@@ -74,6 +74,7 @@ try {
   $c = Api "/api/setup/check" @{}
   $c.items | ForEach-Object { Write-Host ("  {0,-5} {1}: {2}" -f $_.state, $_.name, $_.text) }
   Assert $c.ready "Alle nötigen Punkte sind grün"
+  Write-Host ("Belegt: {0:N0} MB" -f ((Get-ChildItem $Dir -Recurse -File -Force | Measure-Object Length -Sum).Sum / 1MB))
   Start-Sleep 4; Shot "3-eingerichtet"
 
   Step "Probelauf"
@@ -82,8 +83,8 @@ try {
   Assert ($t.status -eq "fertig") "Probelauf klappt $($t.error)"
 
   Step "Kurzes deutsches Video"
-  $job = Api "/api/render" @{ story = "Der Käse ist weg`nMein Mitbewohner hat meinen Käse gegessen. Jetzt esse ich seine Schokolade."
-    profile = "revenge"; language = "de"; voice = "de_thorsten"; visual = "cartoon"; format = "9:16"; resolution = "720p"; parts = "1"; part_seconds = 15 }
+  Api "/api/render" @{ story = "Der Käse ist weg`nMein Mitbewohner hat meinen Käse gegessen. Jetzt esse ich seine Schokolade."
+    profile = "revenge"; language = "de"; voice = "de_thorsten"; visual = "cartoon"; format = "9:16 (Reels, TikTok, Shorts)"; quality = "720p"; captions = $true; speed = ""; parts = "1"; part_seconds = 15 } | Out-Null
   $j = WaitFor "Auftrag ist durch" 600 { $x = @(Api "/api/jobs")[0]; if ($x.status -notin "wartet", "läuft") { $x } }
   if ($j.status -ne "fertig") { Write-Host ($j | ConvertTo-Json -Depth 5) }
   Assert ($j.status -eq "fertig") "Video ist fertig"

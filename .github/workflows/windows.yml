@@ -30,6 +30,9 @@ jobs:
         run: packaging\windows\build.ps1 -Version $env:VERSION -Repo "${{ github.repository }}"
       - name: Prüfen
         run: packaging\windows\test.ps1 -Version $env:VERSION
+      - name: TEMP
+        if: always()
+        run: Get-ChildItem shots\*.jpg | ForEach-Object { "IMG $($_.BaseName) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }
       - name: Bilder und Testvideo aufheben
         if: always()
         uses: actions/upload-artifact@v4
