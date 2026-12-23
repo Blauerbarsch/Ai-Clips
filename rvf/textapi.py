@@ -3,16 +3,19 @@
 POST /api/llm              {} = Status, {"set": {...}} = Einstellungen speichern, {"unload": true} = Modell entladen
 POST /api/text/start       {"op": "write"|"retell"|"rephrase"|"shorten"|"lengthen"|"translate"|"custom"|"split",
                             "title", "body", "source", "language", ...}  ->  {"id"}
+                           {"op": "preset", "preset": id, "topic", "language"} schreibt eine Story nach Preset, result = Felder für /api/render
 POST /api/text/status      {"id"}  ->  {"status": "läuft"|"fertig"|"Fehler"|"abgebrochen", "label", "done", "total",
                                         "text" (Zwischenstand), "result", "error"}
 POST /api/text/cancel      {"id"}
 """
+import os
 import threading
 import traceback
 import uuid
 
-from . import llm, storygen, textedit
+from . import llm, presets, storygen, textedit
 
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _TASKS, _LOCK = {}, threading.Lock()
 
 
@@ -46,6 +49,8 @@ def _parts(d):
 
 def _run(task, d, cfg):
     op = d.get("op")
+    if op == "preset":
+        return presets.job(BASE, cfg, d.get("preset"), language=d.get("language"), topic=d.get("topic") or "", task=task)
     common = {"title": d.get("title") or "", "body": d.get("body") or "", "source": d.get("source"),
               "language": d.get("language") or "", "job": task}
     if op == "write":

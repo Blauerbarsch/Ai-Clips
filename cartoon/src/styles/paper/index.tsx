@@ -2,11 +2,11 @@
 import React from "react";
 import { interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "../../Auto";
-import { fitSize, isRtl, upper } from "../../fonts";
+import { channelTag, fitSize, isRtl, upper } from "../../fonts";
 import { at, circle, Props, star, thing } from "../../furniture";
 import { StageW } from "../../kit";
 import { Pt, shade, snap } from "../../puppet";
-import { isSpace, spaceSet } from "../../space";
+import { isShared, sharedSet } from "../../past";
 import { bits, cleanWord, COMIC, expandRooms, StoryContext, useCaptionGroup, useStage, wrap } from "../../stage";
 import type { Style } from "../types";
 import { box, cut, Grain, paper as b, PEN, ribbon } from "./cut";
@@ -21,7 +21,7 @@ const Set: React.FC<{ bg: string; kind: string; label?: string; t: number; SW: n
   // Kulissen klappen beim Schnitt nacheinander hoch wie im Papiertheater
   const up = (i: number, el: React.ReactElement) => { const k = snap(t - 0.02 - i * 0.05, 2.4, 9); return <g key={i} transform={`translate(0 ${(1 - k) * 330})`}>{el}</g>; };
   const wall = (i: number, el: React.ReactElement) => { const k = snap(t - i * 0.05, 2.2, 9); return <g key={`w${i}`} transform={`translate(0 ${(1 - k) * -420})`}>{el}</g>; };
-  if (isSpace(kind)) return spaceSet(b, b, kind, { SW, floor: FLOOR, t, bg, label });
+  if (isShared(kind)) return sharedSet(b, b, kind, { SW, floor: FLOOR, t, bg, label });
   let w: React.ReactElement[] = [], f: React.ReactElement[] = [];
   switch (kind) {
     case "kitchen": w = [at(cx - 60, 560, P.window(b))]; f = [at(cx - 330, FLOOR + 20, P.counter(b, t)), at(cx + 390, FLOOR + 20, P.fridge(b), 1.1), ...(wide ? [at(cx - far, FLOOR + 20, P.shelf(b)), at(cx + far, FLOOR + 20, P.plant(b, t), 1.3)] : [])]; break;
@@ -159,7 +159,7 @@ const TopBar: NonNullable<Style["TopBar"]> = ({ sub, hideUntil }) => {
   return (
     <div style={{ position: "absolute", left: 60, width: L, top: 66, translate: `0 ${(1 - k) * -260}px` }}>
       <svg width={L} height={26} style={{ overflow: "visible", display: "block" }}>{cut([[0, 0], [L, 2], [L, 22], [0, 24]], "#fffaf0", { j: 2, lift: 0.6 })}{cut(ribbon([[4, 12], [Math.max(14, (L - 6) * (f / durationInFrames)), 12]], 15), "#ff5a5f", { j: 1, lift: 0.2, w: 1 })}</svg>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}><Slip text={`r/${sub || "stories"}`} size={52} bg="#fffaf0" rot={-2} lang={lang} />{story?.partLabel && <Slip text={story.partLabel} size={52} bg="#ffe14d" rot={2} lang={lang} />}</div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}><Slip text={channelTag(sub)} size={52} bg="#fffaf0" rot={-2} lang={lang} />{story?.partLabel && <Slip text={story.partLabel} size={52} bg="#ffe14d" rot={2} lang={lang} />}</div>
     </div>
   );
 };
@@ -175,7 +175,7 @@ const TitleCard: NonNullable<Style["TitleCard"]> = ({ title, sub, part, end, lan
     <svg width={w} height={h} style={{ overflow: "visible", position: "absolute", left: (SW - w) / 2, top: 1330 - h / 2, rotate: `${-1.5 + (1 - k) * -14}deg`, translate: `0 ${(1 - k) * 900 + out * 1100}px` }}>
       {cut([[0, 0], [w / 2, 4], [w, 0], [w + 3, h / 2], ...edge, [-3, h / 2]], "#fffaf0", { j: 3 })}
       {cut([[-70, -26], [70, -22], [66, 26], [-66, 22]], "#f1d98a", { o: [w / 2, 0], rot: 2, lift: 0.3, e: 0.3 })}
-      <g transform="translate(34 40)"><foreignObject width={w - 68} height={110} style={{ overflow: "visible" }}><div style={{ display: "flex", justifyContent: "space-between" }}><Slip text={`r/${sub || "stories"}`} size={44} bg="#ff5a5f" fg="#fffaf0" rot={-2} lang={lang} />{part && <Slip text={part} size={44} bg="#ffe14d" rot={2} lang={lang} />}</div></foreignObject></g>
+      <g transform="translate(34 40)"><foreignObject width={w - 68} height={110} style={{ overflow: "visible" }}><div style={{ display: "flex", justifyContent: "space-between" }}><Slip text={channelTag(sub)} size={44} bg="#ff5a5f" fg="#fffaf0" rot={-2} lang={lang} />{part && <Slip text={part} size={44} bg="#ffe14d" rot={2} lang={lang} />}</div></foreignObject></g>
       {lines.map((l, i) => <text key={i} x={isRtl(lang) ? w - 50 : 50} y={132 + z * 0.86 + i * lh} textAnchor="start" direction={isRtl(lang) ? "rtl" : "ltr"} style={COMIC} fontSize={z} fill={PEN}>{l}</text>)}
     </svg>
   );

@@ -176,6 +176,32 @@ profiles:
       voice: {voice: st_F1, speed: 1.05}
       hashtags: "#fail #peinlich #lustig #storytime #redditgeschichten #missgeschick"
 
+  # Kein Reddit: Der Erzähler spricht die Zuschauer mit „du“ an und erklärt lustig, was passieren würde.
+  whatif:
+    display_name: "What If You"
+    handle_hint: "@what.if.you.stories"
+    subreddits: []
+    subreddit_label: "What if"      # steht im Video oben statt r/…
+    sort: top
+    time_filter: week
+    min_score: 0
+    min_words: 100
+    max_words: 1000
+    max_parts: 4
+    voice: {engine: kokoro, voice: am_puck, speed: 1.1, lang: en-us}
+    accent_color: "#E93D9A"
+    visual: cartoon
+    visual_mode: ai_video
+    image_provider: comfy
+    scene_light: "warm daylight"
+    theme: sunny
+    music: assets/music/chill
+    hashtags: "#whatif #history #science #learnontiktok #storytime #funfacts"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      subreddit_label: "Was wäre, wenn"
+      voice: {voice: st_M1, speed: 1.15}
+      hashtags: "#waswärewenn #wissen #geschichte #wissenschaft #storytime #funfacts"
+
   # Deutscher Account: deutschsprachige Story-Subreddits sind klein, daher Storys
   # per "factory.py add" als Textdatei importieren (z. B. eigene Übersetzungen).
   de_geschichten:

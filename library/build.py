@@ -4,7 +4,8 @@ Deutsch und Englisch. Neue Storys kommen in library/texte/<profil>.txt, danach: 
 
 Aufbau einer Story in library/texte/<profil>.txt:
   == Subreddit | night                 (oder: englisch/deutsch; night = dunkle Hintergründe;
-                                        space = Weltraum: ein Ort gilt weiter, bis ein neuer kommt)
+                                        space = Weltraum: ein Ort gilt weiter, bis ein neuer kommt;
+                                        silent = nur der Erzähler spricht, die Figuren bewegen den Mund nicht)
   @me Bun #ffd54f accessory=GlassAviator species=astronaut   (Figuren: me, them, x; Frisuren usw. siehe rvf/cartoon_plan.py)
   hot: wort, wort | wort, wort         (hervorgehobene Wörter englisch | deutsch)
   wer Gesicht [Gegenstand Ort Effekt] | englischer Satz | deutscher Satz | COMIC / WORT | Sprechblase / deutsch
@@ -12,7 +13,7 @@ Die erste Zeile ist der Titel. Jede Zeile ist genau ein Satz. „-“ oder „no
 
 Die ersten 18 Storys stehen unten im Code, ihre deutsche Fassung in library/texte/deutsch_basis.txt.
 Zeile dort: (Satz, wer, Gesicht, Comic-Wort, Gegenstand, Ort, Effekt[, Sprechblase])
-wer: me | them | both | x (dritte Person) ; Ort: none/kitchen/office/meeting/door:XX/home/outside/party,
+wer: me | them | both | x (dritte Person) ; Ort: none/kitchen/office/meeting/door:XX/home/outside/party/village/market,
 Weltraum: bridge/corridor/engine/planet/space/station, mit Schild z. B. corridor:DECK_9 (englisch/deutsch: station:SCHOOL/SCHULE)"""
 import json
 import os
@@ -33,7 +34,7 @@ FULL = ["ShirtPantsWB", "CrossedArmsWB", "PointingFingerWB", "WalkingWB", "Blaze
 CLOSE = ["Shirt", "Hoodie", "Coffee", "Device", "Explaining", "PointingUp", "ArmsCrossed", "Sweater"]
 
 
-def scene(i, line, night, space=False):
+def scene(i, line, night, space=False, silent=False):
     text, who, face, word, item, setting, fx, *rest = line
     bubble = rest[0] if rest else ""
     setting, _, label = setting.partition(":")
@@ -54,6 +55,9 @@ def scene(i, line, night, space=False):
         actors = [{"id": who, "x": 0, "size": "close", "body": CLOSE[i % 8], "face": "Calm" if face != "Calm" else "Smile",
                    "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me", "flip": False, "enter": "none"}]
         main = who
+    if silent:   # der Erzähler spricht, die Figuren bewegen den Mund nicht
+        for a in actors:
+            a["talk"] = False
     bg = "night" if night and i % 2 == 0 else BGS[i % 8]
     return {"first_sentence": i, "last_sentence": i, "bg": bg, "burst": bool(word) and not night,
             "setting": setting, "setting_label": label, "actors": actors, "word": word, "item": item,
@@ -62,7 +66,7 @@ def scene(i, line, night, space=False):
             "beat_sfx": ({**SFX, **SPACE_SFX} if space else SFX).get(face, "pop") if word else "none"}
 
 
-def story(profile, sub, title, cast, lines, hot, night=False, space=False, lang="en"):
+def story(profile, sub, title, cast, lines, hot, night=False, space=False, lang="en", silent=False):
     k = lang == "de"   # Schild am Ort: corridor:DECK_9 oder englisch/deutsch, corridor:LAW/RECHT
     lines = [(*ln[:5], ln[5].split(":")[0] + (":" + (ln[5].split(":")[1].split("/") * 2)[k].replace("_", " ")
                                               if ":" in ln[5] else ""), *ln[6:]) for ln in lines]
@@ -78,7 +82,7 @@ def story(profile, sub, title, cast, lines, hot, night=False, space=False, lang=
         bad = next((l[0] for l in lines[1:] if len(textproc.sentences(textproc.clean(l[0], True, lang))) != 1), "?")
         raise SystemExit(f"„{title}“: {len(got)} Sätze statt {len(lines) - 1}, Problem bei: {bad}")
     return {"profile": profile, "subreddit": sub, "lang": lang, "title": title, "body": body,
-            "plan": {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night, space) for i, l in enumerate(lines)]}}
+            "plan": {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night, space, silent) for i, l in enumerate(lines)]}}
 
 
 def _check(cond, what, title):
@@ -101,10 +105,11 @@ def read_texts(path, profile):
                 for k, lang in enumerate(("en", "de")):
                     lines = cur["lines"][k]
                     pair.append(story(profile, cur["sub"][min(k, len(cur["sub"]) - 1)], lines[0][0], cur["cast"], lines,
-                                      cur["hot"][k], cur["night"], cur["space"], lang))
+                                      cur["hot"][k], cur["night"], cur["space"], lang, cur["silent"]))
                 out.append(pair)
             head = [x.strip() for x in raw[2:].split("|")]
-            cur = {"sub": head[0].split("/"), "night": "night" in head[1:], "space": "space" in head[1:], 
+            cur = {"sub": head[0].split("/"), "night": "night" in head[1:], "space": "space" in head[1:],
+                   "silent": "silent" in head[1:],
                    "cast": {}, "hot": [[], []], "lines": [[], []]}
         elif raw.startswith("@"):
             cid, hair, color, *extra = raw[1:].split()
@@ -405,7 +410,7 @@ def build():
     texts = os.path.join(HERE, "texte")
     base = [story(*x) for x in S]
     pairs = list(zip(base, german_base(os.path.join(texts, "deutsch_basis.txt"), S)))
-    for profile in ("hfy", "revenge", "drama", "creepy", "worklife", "tifu"):
+    for profile in ("hfy", "revenge", "drama", "creepy", "worklife", "tifu", "whatif"):
         pairs += read_texts(os.path.join(texts, f"{profile}.txt"), profile)
     out, count = [], {}
     for pair in pairs:
