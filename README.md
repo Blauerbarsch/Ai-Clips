@@ -29,6 +29,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 ```
 - Auf **Bazzite/Fedora Atomic** arbeitet das Skript automatisch in der Distrobox `ubuntu` (andere Box: `AICLIPS_BOX=name ./install.sh`).
 - Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
+- Das eigene Fenster braucht GTK 3 und WebKitGTK. `scripts/setup-window.sh` installiert beides (in der Distrobox ohne Passwort, sonst einmal mit `sudo`).
 - Für Low-Poly und Diorama wird zusätzlich `ffmpeg` gebraucht (`sudo apt install ffmpeg` bzw. `sudo dnf install ffmpeg`).
 
 ## Installation unter Windows 10/11 (noch ungetestet)
@@ -41,7 +42,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
    `powershell -ExecutionPolicy Bypass -File install.ps1 -ComfyDir "D:\ComfyUI_windows_portable\ComfyUI"`
 
 ## Benutzen
-- **Symbol „AI Clips“** anklicken: Die Oberfläche startet im Hintergrund und öffnet sich im Browser (http://127.0.0.1:8765).
+- **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
 - **Erstellen:** Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
 - **Aktualisieren** in der Seitenleiste zeigt mit einer Zahl an, wenn es eine neue Version gibt.
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
@@ -108,10 +109,13 @@ Jede Nische hat ihre eigene Lichtstimmung (`scene_light` in `config.yaml`).
 ## Beiträge von Reddit
 Reddit lässt Programme keine Beiträge mehr frei laden: Der Abruf ohne Zugang ist gesperrt, neue Zugänge gibt es
 seit dem 31.10.2026 nicht mehr, und die bestehenden enden im März 2027. AI Clips umgeht das nicht. So geht es trotzdem:
-1. Seite **Reddit** öffnen, Subreddit und Sortierung wählen, „Bei Reddit öffnen“ klicken.
-2. Dort Titel und Text eines Beitrags markieren und kopieren.
-3. In AI Clips einfügen. Titel, Text, Autor und Subreddit werden erkannt und lassen sich ändern.
-4. „In Erstellen übernehmen“ klicken. Lange Texte werden in Parts geteilt.
+1. Seite **Reddit** öffnen, bei Bedarf Subreddit, Sortierung oder Suchwort wählen und „Reddit-Fenster öffnen“ klicken.
+2. Im Reddit-Fenster ganz normal lesen. Eine Anmeldung bleibt gespeichert (`~/.local/share/ai-clips`, unter Windows `%LOCALAPPDATA%\ai-clips`).
+3. Beitrag öffnen und **Beitrag übernehmen** klicken. AI Clips liest nur diesen einen offenen Beitrag und nur auf Klick.
+4. Der Text geht mit Quelle weiter in die Bearbeitung. Lange Texte werden in Parts geteilt.
+
+Ohne eigenes Fenster: Beitrag im Browser kopieren und auf der Reddit-Seite einfügen. Titel, Text, Autor und Subreddit werden erkannt.
+Reddits Regeln erlauben eine gewerbliche Nutzung nur mit schriftlicher Erlaubnis.
 
 Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
 
