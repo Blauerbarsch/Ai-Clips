@@ -2,8 +2,8 @@
 wir die exakte Start-/Endzeit jedes Satzes (Basis für Wort-Untertitel).
 
 kokoro      – lokal, kostenlos, sehr gute englische Stimmen (Standard)
-piper       – lokal, kostenlos, deutsche Stimmen (Thorsten, Kerstin)
-supertonic  – lokal, kostenlos, je fünf Frauen- und Männerstimmen für Deutsch und Englisch
+piper       – lokal, kostenlos, eine Datei pro Stimme: Deutsch und rund 20 Sprachen, die Supertonic nicht kann
+supertonic  – lokal, kostenlos, je fünf Frauen- und Männerstimmen für 31 Sprachen
 elevenlabs  – Cloud, beste Qualität, kostenpflichtig (ELEVENLABS_API_KEY)
 """
 import io
@@ -15,6 +15,8 @@ import wave
 
 import numpy as np
 import soundfile as sf
+
+from . import lang as langs
 
 SR = 24000
 _cache = {}
@@ -81,10 +83,14 @@ class PiperTTS:
 
     def synth(self, text, voice):
         SynthesisConfig = _piper_module().SynthesisConfig
+        conf = SynthesisConfig(speaker_id=voice.get("speaker"), length_scale=1.0 / voice.get("speed", 1.0))
+        if getattr(self.v.config.phoneme_type, "value", self.v.config.phoneme_type) == "pinyin":
+            from . import chinese
+            audio = self.v.phoneme_ids_to_audio(chinese.phoneme_ids(text, self.v.config.phoneme_id_map), conf)
+            return _resample(np.asarray(audio, dtype=np.float32), self.v.config.sample_rate)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
-            self.v.synthesize_wav(text, w, syn_config=SynthesisConfig(
-                speaker_id=voice.get("speaker"), length_scale=1.0 / voice.get("speed", 1.0)))
+            self.v.synthesize_wav(text, w, syn_config=conf)
         buf.seek(0)
         audio, sr = sf.read(buf, dtype="float32")
         return _resample(audio, sr)
@@ -160,11 +166,22 @@ def narrate(segments, voice, models_dir, pauses):
     return (audio / peak * 0.89).astype(np.float32), timeline
 
 
+def package_urls(pkg):
+    """[(Datei im Modell-Ordner, Adresse)] für ein Stimmenpaket aus lang.PACKAGES (Piper oder Supertonic)."""
+    if pkg == "supertonic":
+        from supertonic.config import get_model_repo, get_model_revision
+        root = f"https://huggingface.co/{get_model_repo('supertonic-3')}/resolve/{get_model_revision('supertonic-3')}/"
+        files = [f.removeprefix("supertonic-3/") for f in langs.package_files(pkg)]
+        styles = [f"voice_styles/{s}{n}.json" for s in "FM" for n in range(1, 6)]
+        return [("supertonic-3/" + f, root + f) for f in ["LICENSE", "config.json"] + styles + files]
+    lang, speaker, quality = pkg.split("-")
+    root = f"{PIPER_URL}/{lang[:2]}/{lang}/{speaker}/{quality}/"
+    return [("piper/" + f, root + f) for f in (f"{pkg}.onnx.json", f"{pkg}.onnx")]
+
+
 def download_german(models_dir):
-    """Für install.sh/install.ps1: deutsche Stimmen vorab laden, damit die erste Hörprobe nicht warten muss."""
-    for name in ("de_DE-thorsten-medium", "de_DE-kerstin-medium", "de_DE-thorsten_emotional-medium"):
-        ensure_piper(models_dir, name)
-    SupertonicTTS(models_dir)
+    """Für install.sh/install.ps1: die kleine deutsche Stimme vorab laden. Alles andere lädt man im Programm per Klick."""
+    ensure_piper(models_dir, "de_DE-thorsten-medium")
 
 
 if __name__ == "__main__":   # python -m rvf.tts <models-ordner>

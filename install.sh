@@ -46,7 +46,7 @@ for f in kokoro-v1.0.onnx voices-v1.0.bin; do
     else curl -fL -o "models/$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; fi
   fi
 done
-.venv/bin/python -m rvf.tts models || echo "Hinweis: Deutsche Stimmen konnten nicht geladen werden, das Programm versucht es beim ersten Gebrauch erneut."
+.venv/bin/python -m rvf.tts models || echo "Hinweis: Deutsche Stimmen konnten nicht geladen werden, das Programm lädt sie im Bereich Stile & Sounds per Klick."
 
 log "2D-Comic-Renderer (Remotion) und Low-Poly-Renderer"
 (cd cartoon && npm install --no-audit --no-fund && npx remotion browser ensure)
