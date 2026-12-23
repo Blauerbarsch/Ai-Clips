@@ -23,13 +23,20 @@ def size_for(fmt, quality):
 
 def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Shorts)", quality="1080p",
                parts="auto", part_seconds=85, voice=None, speed=None, captions=True, visual="cartoon",
-               author=None, subreddit=None, log=print):
+               author=None, subreddit=None, plan=None, log=print):
     import factory  # lazy: factory importiert diese Datei nicht
     prof = cfg["profiles"][profile]
     w, h = size_for(fmt, quality)
     sid = "prompt_" + hashlib.sha1((title + body).encode()).hexdigest()[:10]
     row = {"id": sid, "title": title, "body": body, "author": author or "", "subreddit": subreddit or "",
            "score": 0}
+    if plan:  # fertiger Szenenplan (z. B. aus der Story-Sammlung) -> kein KI-Aufruf nötig
+        import json
+        pp = os.path.join(base_dir, "cache", "plans", f"{sid}.cartoon.json")
+        if not os.path.exists(pp):
+            os.makedirs(os.path.dirname(pp), exist_ok=True)
+            with open(pp, "w", encoding="utf-8") as f:
+                json.dump(plan, f)
     outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
             "captions": captions, "visual": visual, "outdir": outdir, "max_parts": 10}

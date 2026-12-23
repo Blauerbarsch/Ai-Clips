@@ -16,7 +16,8 @@ import subprocess  # noqa: E402
 
 from rvf import jobs, storygen  # noqa: E402
 
-VENV_PY = os.path.join(FACTORY_DIR, ".venv", "bin", "python")
+VENV_PY = os.path.join(FACTORY_DIR, ".venv", "Scripts", "python.exe") if os.name == "nt" else \
+    os.path.join(FACTORY_DIR, ".venv", "bin", "python")
 
 
 def _call(fn, **kwargs):

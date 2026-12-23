@@ -1,83 +1,298 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><title>AI Clips</title><link rel="icon" href="/icon.png">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>AI Clips</title>
+<link rel="icon" href="/icon.png"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#111318;--card:#1b1e26;--line:#2c313d;--txt:#e9ecf2;--mut:#98a0b0;--acc:#36d6ff}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--txt)}
-main{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
-h1{grid-column:1/-1;margin:0;font-size:22px}h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-textarea,select,input{width:100%;background:#0d0f14;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
-textarea{resize:vertical}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-button{background:var(--acc);color:#001018;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;margin-top:12px}
-button.sec{background:#2c313d;color:var(--txt)}button:disabled{opacity:.5;cursor:wait}
-.seg{display:flex;gap:6px;margin-top:4px}.seg label{margin:0;flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;color:var(--txt)}
-.seg input{display:none}.seg input:checked+span{color:var(--acc);font-weight:700}
-.job{border-top:1px solid var(--line);padding:12px 0}.job:first-child{border:0}
-.st{font-size:12px;padding:2px 8px;border-radius:99px;background:#2c313d;margin-left:6px}
-.st.fertig{background:#1f5f3a}.st.Fehler{background:#7a2020}.st.läuft{background:#6a5a10}
-pre{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:120px;overflow:auto;margin:6px 0}
-video{width:100%;max-height:420px;border-radius:8px;background:#000;margin-top:6px}.hint{font-size:12px;color:var(--mut)}
-#err{color:#ff7a7a;font-size:13px;margin-top:8px}
-</style></head><body><main>
-<h1 style="display:flex;align-items:center;gap:12px">🎬 AI Clips <span id="ver" class="hint" style="font-weight:400"></span><span style="flex:1"></span><button id="upd" class="sec" style="margin:0">⟳ Aktualisieren</button></h1><div id="updmsg" class="hint" style="grid-column:1/-1;margin-top:-10px"></div>
-<div>
-<section>
- <h2>1 · Prompt</h2>
- <div class="seg">
-  <label><input type="radio" name="mode" value="ai" checked><span>KI schreibt Story aus meinem Prompt</span></label>
-  <label><input type="radio" name="mode" value="own"><span>Ich schreibe die Story selbst</span></label>
+:root{--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Seitenleiste */
+nav{width:220px;flex:none;background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:2px;height:100vh;position:sticky;top:0}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}.brand img{width:36px;height:36px;border-radius:9px}
+.brand b{font-size:18px;display:block;line-height:1.1}.brand small{font-size:12px;color:var(--mut)}
+.grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:14px 10px 6px}
+nav button{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--mut);cursor:pointer}
+nav button:hover{color:var(--ink);background:var(--pan2)}nav button.on{background:var(--pan2);color:var(--ink)}nav button.on svg{color:var(--acc)}
+nav button:focus-visible{outline:2px solid var(--acc)}
+.cnt{margin-left:auto;background:var(--acc);color:#17110b;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px}
+.navfoot{margin-top:auto;padding:10px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--dim);margin-right:7px}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+/* Hauptbereich */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 28px;background:rgba(15,17,21,.82);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;font-weight:650}.sp{flex:1}
+.pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut);display:flex;align-items:center;background:var(--pan)}
+.content{padding:24px 28px 32px;max-width:1180px;width:100%;flex:1}
+section.page{display:none}section.page.on{display:block}
+h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:30px 0 12px}h2:first-child{margin-top:0}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+textarea,select,input[type=text],input[type=number],input[type=password]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:36px}
+textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover{border-color:var(--hov)}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:inherit;font-weight:550;cursor:pointer}
+.btn:hover{border-color:var(--hov)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#17110b}.btn:disabled{opacity:.5;cursor:default}
+.ib{all:unset;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:var(--mut);cursor:pointer}.ib:hover{background:var(--pan2);color:var(--ink)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{all:unset;flex:1;text-align:center;padding:6px 8px;border-radius:7px;color:var(--mut);cursor:pointer;font-size:14px}.seg button.on{background:var(--pan2);color:var(--ink)}
+.hint{font-size:13px;color:var(--mut)}.tiny{font-size:12px;color:var(--dim)}
+.err{color:var(--bad);font-size:13px;margin-top:8px;min-height:1em}
+.actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+/* Look-Auswahl */
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.look{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.look:hover{border-color:var(--hov)}.look.on{border-color:var(--acc)}
+.look video,.look img{width:100%;aspect-ratio:9/12;object-fit:cover;display:block;background:#000}
+.look span{padding:7px 9px;font-size:13px;font-weight:600}.look.on span{color:var(--acc)}
+/* Listen */
+.list{display:flex;flex-direction:column;gap:12px}
+.li{display:flex;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tile{width:40px;height:40px;border-radius:10px;background:var(--tileo);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}.tile.b{background:var(--tileb);color:var(--blue)}
+.li .tx{flex:1;min-width:0}.li b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .hint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--pan2);color:var(--mut);border:1px solid var(--line)}
+.st-fertig{color:var(--ok)}.st-Fehler{color:var(--bad)}.st-läuft{color:var(--warn)}.st-wartet{color:var(--blue)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.chips button{all:unset;cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px;color:var(--mut)}.chips button.on{border-color:var(--acc);color:var(--ink)}
+/* Bibliothek */
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.vid{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.vid video{width:100%;aspect-ratio:9/16;background:#000;display:block;object-fit:contain}
+.vid .m{padding:10px 12px;display:flex;flex-direction:column;gap:6px}.vid .m b{font-size:13px;word-break:break-all}
+/* Stile & Sounds */
+.lookbig{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lookbig .card{padding:0;overflow:hidden}.lookbig video{width:100%;aspect-ratio:9/11;object-fit:cover;display:block;background:#000}.lookbig .card div{padding:14px 16px}
+.sounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+pre{font:12.5px/1.5 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;color:var(--mut);white-space:pre-wrap;margin:0;max-height:260px;overflow:auto}
+/* Laufende Aufgaben unten */
+.bar{position:sticky;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 28px;display:none;align-items:center;gap:12px;z-index:5}
+.bar.on{display:flex}.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite;flex:none}
+@keyframes r{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.bar .last{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:760px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.6)}
+.toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
+@media (max-width:980px){.grid2,.lookbig{grid-template-columns:1fr}}
+@media (max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:8px}.brand,.grp,.navfoot{display:none}.content{padding:16px}.row,.row3,.looks{grid-template-columns:1fr}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></symbol>
+ <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+ <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.6-1.2-.6-2 0-.8.6-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+ <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+ <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+</svg>
+<nav>
+ <div class="brand"><img src="/icon.png" alt=""><div><b>AI Clips</b><small>Story-Videos</small></div></div>
+ <div class="grp">Videos</div>
+ <button data-p="create" class="on"><svg class="i"><use href="#i-plus"/></svg>Erstellen</button>
+ <button data-p="stories"><svg class="i"><use href="#i-book"/></svg>Story-Sammlung</button>
+ <button data-p="jobs"><svg class="i"><use href="#i-list"/></svg>Aufträge<span class="cnt" id="ncnt" hidden></span></button>
+ <button data-p="library"><svg class="i"><use href="#i-film"/></svg>Bibliothek</button>
+ <div class="grp">Werkzeuge</div>
+ <button data-p="looks"><svg class="i"><use href="#i-palette"/></svg>Stile &amp; Sounds</button>
+ <button data-p="settings"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
+ <button data-p="update"><svg class="i"><use href="#i-refresh"/></svg>Aktualisieren<span class="cnt" id="ucnt" hidden></span></button>
+ <div class="navfoot"><div><span class="dot" id="d-srv"></span>Oberfläche verbunden</div><div><span class="dot" id="d-comfy"></span>ComfyUI</div><div><span class="dot" id="d-claude"></span>Claude</div><div class="tiny" id="ver"></div></div>
+</nav>
+<div class="main">
+<header><h1 id="ptitle">Erstellen</h1><div class="sp"></div>
+ <span class="pill" id="p-queue"><span class="dot"></span>Keine Aufträge</span>
+ <span class="pill" id="p-disk">–</span></header>
+<div class="content">
+
+<!-- ERSTELLEN -->
+<section class="page on" id="pg-create">
+ <div class="grid2">
+  <div class="card">
+   <h2>Story</h2>
+   <div class="seg" id="mode"><button data-m="own" class="on">Eigener Text</button><button data-m="lib">Aus der Sammlung</button><button data-m="ai">KI schreibt</button></div>
+   <div id="m-ai" hidden>
+    <label for="prompt">Worum soll es gehen?</label>
+    <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
+    <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
+   </div>
+   <div id="m-lib" hidden><p class="hint">Wähle eine Story unter <a href="#" data-go="stories">Story-Sammlung</a>. Sie hat schon einen fertigen Szenenplan.</p></div>
+   <label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
+   <textarea id="story" rows="13" placeholder="Mein Kollege hat immer mein Essen geklaut&#10;Jeden Tag war mein Mittagessen weg …"></textarea>
+   <div class="tiny" id="stinfo">0 Wörter</div>
+   <div class="err" id="err"></div>
+  </div>
+  <div class="card">
+   <h2>Aussehen</h2>
+   <div class="looks" id="looks"></div>
+   <h2>Einstellungen</h2>
+   <div class="row"><div><label>Kanal / Profil</label><select id="profile"></select></div><div><label>Format</label><select id="format"></select></div></div>
+   <div class="row3"><div><label>Auflösung</label><select id="quality"></select></div>
+    <div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
+    <div><label>Sek. pro Part</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div></div>
+   <div class="row"><div><label>Stimme</label><div style="display:flex;gap:6px"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div></div>
+    <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
+   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><span class="hint" id="est"></span></div>
+  </div>
  </div>
- <label for="prompt">Dein Prompt</label>
- <textarea id="prompt" rows="5" placeholder="z. B. Ein Kunde will im Baumarkt einen Rabatt, weil sein Hund die Tür angeknabbert hat …"></textarea>
- <button id="gen" class="sec">Story schreiben lassen</button>
- <label for="story">Story (erste Zeile = Titel, alles darunter wird vorgelesen; frei bearbeitbar)</label>
- <textarea id="story" rows="12" placeholder="Titel&#10;Text der Story …"></textarea>
- <div id="err"></div>
+</section>
+
+<!-- STORY-SAMMLUNG -->
+<section class="page" id="pg-stories">
+ <p class="hint" style="margin-top:0">Selbst geschriebene Beispiel-Storys im Reddit-Stil, frei erfunden. Jede hat einen fertigen Szenenplan und sieht deshalb auch ohne Claude gut aus.</p>
+ <div class="chips" id="schips"></div>
+ <div class="list" id="slist"></div>
+</section>
+
+<!-- AUFTRÄGE -->
+<section class="page" id="pg-jobs">
+ <div class="actions" style="margin:0 0 14px"><button class="btn" id="clearjobs"><svg class="i"><use href="#i-x"/></svg>Erledigte entfernen</button></div>
+ <div class="list" id="jlist"><p class="hint">Noch keine Aufträge.</p></div>
+</section>
+
+<!-- BIBLIOTHEK -->
+<section class="page" id="pg-library">
+ <div class="chips" id="vchips"></div>
+ <div class="vids" id="vlist"><p class="hint">Noch keine Videos.</p></div>
+</section>
+
+<!-- STILE & SOUNDS -->
+<section class="page" id="pg-looks">
+ <h2>Stile</h2><div class="lookbig" id="lookbig"></div>
+ <h2>Stimmen</h2><p class="hint" style="margin-top:-4px">Die erste Hörprobe einer Stimme dauert ein paar Sekunden, danach ist sie gespeichert.</p><div class="sounds" id="vlist2"></div>
+ <h2>Musik</h2><div class="sounds" id="mlist"></div>
+ <h2>Soundeffekte</h2><p class="hint" style="margin-top:-4px">Setzt der 2D-Comic automatisch bei Schnitten, Comic-Wörtern und Gags.</p><div class="sounds" id="xlist"></div>
+</section>
+
+<!-- EINSTELLUNGEN -->
+<section class="page" id="pg-settings">
+ <h2>Claude</h2>
+ <div class="li"><div class="tile"><svg class="i"><use href="#i-key"/></svg></div><div class="tx"><b>Claude-Schlüssel</b><span class="hint">Für „KI schreibt“ und bessere Szenenpläne bei eigenen Texten. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</span>
+  <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
+ <h2>System</h2>
+ <div class="list" id="syslist"></div>
+ <h2>Eigene Einstellungen</h2>
+ <p class="hint">Profile, Stimmen und Hashtags trägst du in <code>config.local.yaml</code> im Programmordner ein. Diese Datei bleibt beim Aktualisieren erhalten.</p>
+</section>
+
+<!-- AKTUALISIEREN -->
+<section class="page" id="pg-update">
+ <div class="li"><div class="tile b"><svg class="i"><use href="#i-refresh"/></svg></div><div class="tx"><b id="uver">–</b><span class="hint" id="uinfo">Prüfe …</span></div><button class="btn" id="ucheck">Jetzt prüfen</button><button class="btn pri" id="upd">Aktualisieren</button></div>
+ <h2>Neu in der nächsten Version</h2><div class="card"><pre id="ulog">–</pre></div>
+ <p class="hint">Videos, eigene Einstellungen, Stimmen-Modelle und die Story-Datenbank bleiben beim Aktualisieren erhalten.</p>
 </section>
 </div>
-<div>
-<section>
- <h2>2 · Einstellungen</h2>
- <div class="row"><div><label>Profil / Kanal</label><select id="profile"></select></div>
-  <div><label>Look</label><select id="visual"><option value="cartoon">2D-Comic (Sticker-Cartoon)</option><option value="lowpoly">Low-Poly-3D</option><option value="diorama">Diorama (KI-Bilder über ComfyUI)</option></select></div></div>
- <div class="row"><div><label>Format</label><select id="format"></select></div>
-  <div><label>Auflösung</label><select id="quality"></select></div></div>
- <div class="row3"><div><label>Länge pro Part (s)</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div>
-  <div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
-  <div><label>Untertitel</label><select id="captions"><option value="1">an</option><option value="0">aus</option></select></div></div>
- <div class="row"><div><label>Stimme</label><select id="voice"></select></div>
-  <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
- <p class="hint">„auto“ teilt lange Storys selbst auf (max. Länge pro Part wie oben). Bei fester Anzahl wird die Story in genau so viele Parts geschnitten, jeder endet mit „Follow for part …“.</p>
- <button id="render">Video rendern</button>
-</section>
-<section style="margin-top:20px"><h2>3 · Aufträge</h2><div id="jobs"><p class="hint">Noch keine Aufträge.</p></div></section>
+<div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><button class="btn" id="barlog">Protokoll</button></div>
 </div>
-</main>
+<dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
+<audio id="aud"></audio>
 <script>
-const $=id=>document.getElementById(id);let OPT;
-async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(val)sel.value=val}
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
+const TITLES={create:"Erstellen",stories:"Story-Sammlung",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",update:"Aktualisieren"};
+function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings")loadStatus()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
+document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
+function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
+function play(src,btn){const a=$("aud");if(a.dataset.src===src&&!a.paused){a.pause();return}a.src=src;a.dataset.src=src;a.play().catch(e=>alert("Abspielen nicht möglich: "+e.message))}
+
+/* Optionen */
+api("/api/options").then(o=>{OPT=o;
+ fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("voice"),o.voices.map(v=>[v,v]));syncProfile();
+ $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text)}"><video muted loop playsinline preload="none" poster="${l.poster}" src="${l.clip}"></video><span>${esc(l.name)}</span></button>`).join("");
+ document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
+ $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}" src="${l.clip}"></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
+ document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create")});
+ $("vlist2").innerHTML=o.voices.map(v=>`<div class="li"><div class="tile b">${ICON("mic")}</div><div class="tx"><b>${v}</b><span class="tiny">${v[0]==="a"?"amerikanisch":"britisch"}, ${v[1]==="f"?"weiblich":"männlich"}</span></div><button class="ib" data-voice="${v}" title="Anhören">${ICON("play")}</button></div>`).join("");
+ document.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>play(`/api/voice_sample?voice=${b.dataset.voice}&speed=1.15`,b));
+ est();
+});
 function syncProfile(){const p=OPT.profiles[$("profile").value];$("voice").value=p.voice;$("speed").value=p.speed}
-api("/api/options").then(o=>{OPT=o;fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));
- fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("voice"),o.voices.map(v=>[v,v]));syncProfile()});
 $("profile").onchange=syncProfile;
-function ver(){api("/api/version").then(v=>$("ver").textContent="Version "+v.version+(v.date?" vom "+v.date:"")).catch(()=>{})}ver();
-$("upd").onclick=async()=>{$("upd").disabled=true;$("updmsg").textContent="Suche neue Version …";
- try{const r=await api("/api/update",{});$("updmsg").textContent=r.message;
-  if(r.restart){setTimeout(function w(){fetch("/api/version").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500)}else $("upd").disabled=false}
- catch(e){$("updmsg").textContent="Fehler: "+e.message;$("upd").disabled=false}};
-document.querySelectorAll("input[name=mode]").forEach(r=>r.onchange=()=>{const own=r.value==="own"&&r.checked;$("gen").style.display=own?"none":"";$("prompt").parentElement.querySelector("label[for=prompt]").style.display=own?"none":"";$("prompt").style.display=own?"none":""});
-$("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("gen").textContent="Schreibe …";
- try{const s=await api("/api/story",{prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value});$("story").value=s.title+"\n"+s.body}
- catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("gen").textContent="Story schreiben lassen"};
+$("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&speed=${(+$("speed").value||1).toFixed(2)}`);
+$("captions").onclick=e=>e.currentTarget.classList.toggle("on");
+api("/api/sounds").then(s=>{
+ const row=(x,ic)=>`<div class="li"><div class="tile">${ICON(ic)}</div><div class="tx"><b>${esc(x.name)}</b></div><button class="ib" data-snd="${x.id}" title="Anhören">${ICON("play")}</button></div>`;
+ $("mlist").innerHTML=s.music.map(x=>row(x,"music")).join("");$("xlist").innerHTML=s.sfx.map(x=>row(x,"zap")).join("");
+ document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>play("/media/sounds/"+b.dataset.snd))});
+
+/* Modus und Text */
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
+function est(){const w=$("story").value.split(/\s+/).filter(Boolean).length;const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+ $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*(LOOK==="diorama"?25:LOOK==="lowpoly"?2:4)/60))} Min.`:""}
+$("story").oninput=()=>{STORY_ID=null;est()};
+$("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
+ try{const s=await api("/api/story",{prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value});$("story").value=s.title+"\n"+s.body;STORY_ID=null;est()}
+ catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=""};
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,profile:$("profile").value,visual:$("visual").value,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").value==="1",voice:$("voice").value,speed:$("speed").value});poll()}
+ try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
-const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-let shown={};
-async function poll(){const js=await api("/api/jobs");if(!js.length)return;
- $("jobs").innerHTML=js.map(j=>`<div class="job"><b>${esc(j.title)}</b><span class="st ${j.status}">${j.status}</span>
- <pre>${esc(j.log.slice(-6).join("\n"))}</pre>${j.outputs.map(o=>`<video controls preload="metadata" src="/files/${encodeURI(o)}"></video><div class="hint"><a href="/files/${encodeURI(o)}" download style="color:var(--acc)">${esc(o)}</a></div>`).join("")}</div>`).join("")}
-setInterval(()=>{if([...document.querySelectorAll(".st")].some(e=>/wartet|läuft/.test(e.textContent)))poll()},2500);poll();
+
+/* Story-Sammlung */
+let SPROF="alle";
+api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x.profile))];
+ $("schips").innerHTML=profs.map(p=>`<button data-sp="${p}" class="${p===SPROF?"on":""}">${p==="alle"?"Alle":esc(p)}</button>`).join("");
+ document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{SPROF=b.dataset.sp;document.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b));drawStories()});drawStories()});
+function drawStories(){$("slist").innerHTML=STORIES.filter(s=>SPROF==="alle"||s.profile===SPROF).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
+ document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;
+  if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}LOOK="cartoon";document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l==="cartoon"));est();go("create")})}
+
+/* Aufträge */
+async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
+ const act=JOBS.filter(j=>j.status==="läuft"||j.status==="wartet");
+ $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;
+ $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+" Auftrag"+(act.length>1?"e":"")+" aktiv":"Keine Aufträge"}`;
+ const run=JOBS.find(j=>j.status==="läuft");$("bar").classList.toggle("on",!!run);
+ if(run){$("bart").textContent=run.title;$("barl").textContent=(run.log.slice(-1)[0]||"startet …").split("\n")[0];$("barlog").onclick=()=>showLog(run)}
+ if(!JOBS.length){$("jlist").innerHTML='<p class="hint">Noch keine Aufträge.</p>';return}
+ $("jlist").innerHTML=JOBS.map(j=>`<div class="li"><div class="tile ${j.status==="fertig"?"":"b"}">${ICON("film")}</div><div class="tx"><b>${esc(j.title)}</b><span class="hint"><span class="st-${j.status}">${j.status}</span> · ${esc(j.profile||"")} · ${new Date(j.created*1000).toLocaleString("de-DE")}</span>
+  ${j.outputs.map(o=>`<a class="tiny" href="/files/${encodeURI(o)}" target="_blank">${esc(o)}</a>`).join(" ")}</div>
+  ${j.status==="wartet"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
+ document.querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>showLog(JOBS.find(j=>j.id===b.dataset.log)));
+ document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>api("/api/cancel",{id:b.dataset.cancel}).then(poll).catch(e=>alert(e.message)))}
+function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=j.log.join("\n")||"Noch keine Ausgabe.";$("dlg").showModal()}
+$("clearjobs").onclick=()=>api("/api/clear_jobs",{}).then(poll);
+setInterval(()=>{if(JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll()},2500);poll();
+
+/* Bibliothek */
+let VF="alle";
+async function loadLib(){const v=await api("/api/library").catch(()=>[]);if(!v.length){$("vlist").innerHTML='<p class="hint">Noch keine Videos.</p>';$("vchips").innerHTML="";return}
+ const fold=["alle",...new Set(v.map(x=>x.folder.split("/")[0]))];$("vchips").innerHTML=fold.map(f=>`<button data-vf="${esc(f)}" class="${f===VF?"on":""}">${f==="alle"?"Alle":esc(f)}</button>`).join("");
+ document.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{VF=b.dataset.vf;loadLib()});
+ $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="/files/${encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>
+ <div style="display:flex;gap:6px"><a class="btn" href="/files/${encodeURI(x.file)}" download>${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
+ document.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const t=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/"))[+b.dataset.cap].caption;navigator.clipboard?.writeText(t).then(()=>{b.lastChild.textContent="Kopiert"},()=>{$("dlgt").textContent="Beschreibung";$("dlgb").textContent=t;$("dlg").showModal()})})}
+
+/* Status, Einstellungen, Aktualisieren */
+let ST={};
+async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
+ $("d-comfy").className="dot "+(ST.comfy?"ok":"");$("d-claude").className="dot "+(ST.claude?"ok":"warn");
+ $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
+ $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
+ $("keyst").textContent=ST.claude?"gespeichert":"nicht gesetzt";$("keyst").style.color=ST.claude?"var(--ok)":"var(--warn)";
+ const row=(ok,t,d)=>`<div class="li"><span class="dot ${ok===true?"ok":ok===false?"bad":"warn"}"></span><div class="tx"><b>${t}</b><span class="hint">${d}</span></div></div>`;
+ $("syslist").innerHTML=row(ST.comfy?true:null,"ComfyUI",ST.comfy?"Läuft. Nötig nur für den Diorama-Look.":"Läuft nicht. Für 2D-Comic und Low-Poly nicht nötig.")+
+  row(ST.node,"Renderer (Node.js)",ST.node?"Bereit.":"Nicht gefunden. Bitte die Installation erneut starten.")+
+  row(ST.free_gb>20,"Speicherplatz",ST.free_gb+" GB frei im Ausgabeordner")+
+  row(true,"Ordner",`Programm: ${esc(ST.base)}<br>Videos: ${esc(ST.output)}`)}
+$("savekey").onclick=async()=>{$("keyerr").textContent="";try{await api("/api/apikey",{key:$("apikey").value});$("apikey").value="";loadStatus()}catch(e){$("keyerr").textContent=e.message}};
+$("delkey").onclick=async()=>{await api("/api/apikey",{key:""});loadStatus()};
+async function loadUpd(){await loadStatus();$("uver").textContent="Installiert: Version "+ST.version+(ST.date?" vom "+ST.date:"");
+ $("uinfo").textContent=ST.behind?`${ST.behind} neue Version${ST.behind>1?"en":""} verfügbar.`:"Du hast die neueste Version.";$("ulog").textContent=(ST.upd_log||[]).join("\n")||"–"}
+$("ucheck").onclick=async()=>{$("uinfo").textContent="Prüfe …";await api("/api/update_check",{}).catch(e=>$("uinfo").textContent=e.message);loadUpd()};
+$("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade neue Version …";
+ try{const r=await api("/api/update",{});$("uinfo").textContent=r.message;$("ulog").textContent=(r.log||[]).join("\n")||"–";
+  if(r.restart)setTimeout(function w(){fetch("/api/status").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500);else $("upd").disabled=false}
+ catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
+loadStatus();setInterval(loadStatus,30000);
+if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
 </script></body></html>

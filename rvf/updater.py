@@ -23,6 +23,19 @@ def version(base):
         return {"version": "?", "date": str(e)}
 
 
+def check(base):
+    """Wie viele neue Versionen liegen im Repo? (für den Zähler in der Seitenleiste)"""
+    if not os.path.isdir(os.path.join(base, ".git")):
+        return {"behind": 0, "error": "kein Git-Klon"}
+    try:
+        branch = _git(base, "rev-parse", "--abbrev-ref", "HEAD")
+        _git(base, "fetch", "--quiet", "origin", branch)
+        return {"behind": int(_git(base, "rev-list", "--count", "HEAD..FETCH_HEAD") or 0),
+                "log": _git(base, "log", "--format=%s", "HEAD..FETCH_HEAD").splitlines()[:10]}
+    except Exception as e:
+        return {"behind": 0, "error": str(e)[:200]}
+
+
 def _run(cmd, cwd, log):
     log.append("$ " + " ".join(cmd))
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)

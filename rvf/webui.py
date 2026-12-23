@@ -1,47 +1,121 @@
-"""Kleine Browser-Oberfläche: python factory.py ui  ->  http://127.0.0.1:8765"""
+"""Browser-Oberfläche „AI Clips“: python factory.py ui  ->  http://127.0.0.1:8765"""
+import glob
 import json
 import os
 import queue
+import shutil
 import threading
 import time
 import traceback
+import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from . import jobs, storygen, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
+LOCK = threading.Lock()
+KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
+SAMPLE_TEXT = "Hi! This is how I sound when I tell your story. Ready when you are."
+LOOK_INFO = {
+    "cartoon": ("2D-Comic", "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte."),
+    "lowpoly": ("Low-Poly-3D", "Einfache 3D-Figuren mit festen Bewegungen in kleinen Kulissen. Rendert ohne Grafikkarte."),
+    "diorama": ("Diorama", "KI-Bilder einer Miniaturwelt mit Bewegung aus ComfyUI. Braucht ComfyUI und die Grafikkarte, deutlich langsamer."),
+}
+SFX_NAMES = {"whoosh": "Wusch (Schnitt)", "pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
+             "scratch": "Plattenkratzer", "sizzle": "Zischen", "ding": "Ding", "boom": "Bumm", "wahwah": "Wah-wah (traurig)",
+             "tada": "Tada (Jubel)"}
 
 
-def _worker(base, cfg):
+def _save_jobs(base):
+    p = os.path.join(base, "cache", "jobs.json")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with LOCK:
+        data = [{**JOBS[j], "id": j} for j in ORDER[-200:]]
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(p + ".tmp", p)
+
+
+def _load_jobs(base):
+    p = os.path.join(base, "cache", "jobs.json")
+    if not os.path.exists(p):
+        return
+    try:
+        for j in json.load(open(p, encoding="utf-8")):
+            jid = j.pop("id")
+            if j["status"] in ("wartet", "läuft"):
+                j["status"] = "abgebrochen"
+                j["log"].append("Oberfläche wurde neu gestartet.")
+            JOBS[jid] = j
+            ORDER.append(jid)
+    except Exception:
+        pass
+
+
+def _worker(base, cfg, stories):
     while True:
         jid = Q.get()
         j = JOBS[jid]
+        if j["status"] != "wartet":
+            continue
         j["status"] = "läuft"
         j["started"] = time.time()
+        _save_jobs(base)
 
         def log(msg):
             j["log"].append(str(msg))
 
         try:
             p = j["params"]
+            st = stories.get(p.get("story_id") or "")
+            plan = st["plan"] if st and st["title"].strip() == p["title"].strip() else None
             outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
                                    p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
                                    float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
-                                   p.get("visual", "cartoon"), log=log)
+                                   p.get("visual", "cartoon"), subreddit=(st or {}).get("subreddit"), plan=plan,
+                                   log=log)
             j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
             j["status"] = "fertig"
         except Exception as e:
             j["status"] = "Fehler"
             log(f"{e}\n{traceback.format_exc(limit=3)}")
         j["finished"] = time.time()
+        _save_jobs(base)
+
+
+def _comfy_ok():
+    url = os.environ.get("COMFY_URL", "http://127.0.0.1:8188")
+    try:
+        urllib.request.urlopen(url + "/system_stats", timeout=0.6)
+        return True
+    except Exception:
+        return False
 
 
 def serve(base, cfg, host="127.0.0.1", port=8765):
     out_root = os.path.realpath(cfg["global"]["output_dir"])
-    html = open(os.path.join(os.path.dirname(__file__), "webui.html"), encoding="utf-8").read()
-    threading.Thread(target=_worker, args=(base, cfg), daemon=True).start()
+    html_path = os.path.join(os.path.dirname(__file__), "webui.html")
+    if os.path.exists(KEY_FILE) and not os.environ.get("ANTHROPIC_API_KEY"):
+        os.environ["ANTHROPIC_API_KEY"] = open(KEY_FILE).read().strip()
+    lib_path = os.path.join(base, "library", "stories.json")
+    stories = {}
+    if os.path.exists(lib_path):
+        for i, s in enumerate(json.load(open(lib_path, encoding="utf-8"))):
+            stories[f"s{i}"] = s
+    _load_jobs(base)
+    threading.Thread(target=_worker, args=(base, cfg, stories), daemon=True).start()
+    media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
+    sample_dir = os.path.join(base, "cache", "samples")
+    upd = {"behind": 0, "checked": 0}
+
+    def check_updates():
+        while True:
+            upd.update(updater.check(base), checked=time.time())
+            time.sleep(1800)
+
+    threading.Thread(target=check_updates, daemon=True).start()
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -52,33 +126,120 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(b)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(b)
 
+        def _file(self, f):
+            """Datei mit Range-Unterstützung (Spulen in Videos)."""
+            ctype = {".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".png": "image/png",
+                     ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(f)[1].lower(), "application/octet-stream")
+            size = os.path.getsize(f)
+            rng = self.headers.get("Range")
+            start, end = 0, size - 1
+            if rng and rng.startswith("bytes="):
+                a, _, b = rng[6:].partition("-")
+                start = int(a) if a else max(0, size - int(b))
+                end = int(b) if a and b else end
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            with open(f, "rb") as fh:
+                fh.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = fh.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    try:
+                        self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        return
+                    left -= len(chunk)
+
+        def _safe(self, root, rel):
+            root = os.path.realpath(root)
+            f = os.path.realpath(os.path.join(root, unquote(rel)))
+            return f if f.startswith(root + os.sep) and os.path.isfile(f) else None
+
         def do_GET(self):
-            path = urlparse(self.path).path
+            u = urlparse(self.path)
+            path, qs = u.path, parse_qs(u.query)
             if path == "/":
-                return self._send(200, html, "text/html; charset=utf-8")
+                return self._send(200, open(html_path, encoding="utf-8").read(), "text/html; charset=utf-8")
+            if path == "/icon.png":
+                return self._file(os.path.join(base, "assets", "icon.png"))
             if path == "/api/options":
                 return self._send(200, {
                     "profiles": {k: {"name": v.get("display_name", k), "voice": v["voice"].get("voice"),
-                                     "speed": v["voice"].get("speed", 1.0)}
+                                     "speed": v["voice"].get("speed", 1.0), "visual": v.get("visual", "cartoon")}
                                  for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False},
-                    "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES})
-            if path == "/icon.png":
-                with open(os.path.join(base, "assets", "icon.png"), "rb") as fh:
-                    return self._send(200, fh.read(), "image/png")
-            if path == "/api/version":
-                return self._send(200, updater.version(base))
+                    "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
+                    "looks": [{"id": k, "name": n, "text": t, "clip": f"/media/previews/{k}.mp4",
+                               "poster": f"/media/previews/{k}.jpg"} for k, (n, t) in LOOK_INFO.items()]})
+            if path == "/api/status":
+                free = shutil.disk_usage(out_root if os.path.isdir(out_root) else base).free
+                with LOCK:
+                    active = sum(1 for j in JOBS.values() if j["status"] in ("wartet", "läuft"))
+                return self._send(200, {**updater.version(base), "comfy": _comfy_ok(),
+                                        "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
+                                        "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
+                                        "free_gb": round(free / 1e9, 1), "active": active,
+                                        "behind": upd.get("behind", 0), "upd_log": upd.get("log", []),
+                                        "base": base, "output": out_root})
             if path == "/api/jobs":
-                return self._send(200, [{k: v for k, v in JOBS[j].items() if k != "params"} | {
-                    "title": JOBS[j]["params"]["title"], "id": j} for j in reversed(ORDER)])
+                with LOCK:
+                    return self._send(200, [{k: v for k, v in JOBS[j].items() if k != "params"} | {
+                        "title": JOBS[j]["params"]["title"], "id": j, "profile": JOBS[j]["params"].get("profile")}
+                        for j in reversed(ORDER)])
+            if path == "/api/library":
+                vids = []
+                for f in glob.glob(os.path.join(out_root, "**", "*.mp4"), recursive=True):
+                    rel = os.path.relpath(f, out_root)
+                    txt = os.path.splitext(f)[0] + ".txt"
+                    vids.append({"file": rel, "folder": os.path.dirname(rel), "mtime": os.path.getmtime(f),
+                                 "mb": round(os.path.getsize(f) / 1e6, 1),
+                                 "caption": open(txt, encoding="utf-8").read() if os.path.exists(txt) else ""})
+                vids.sort(key=lambda v: -v["mtime"])
+                return self._send(200, vids[:300])
+            if path == "/api/stories":
+                return self._send(200, [{"id": k, "profile": s["profile"], "subreddit": s["subreddit"],
+                                         "title": s["title"], "body": s["body"],
+                                         "words": len(s["body"].split())} for k, s in stories.items()])
+            if path == "/api/sounds":
+                return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
+                                        "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
+                                                if os.path.exists(os.path.join(media_roots["sounds"], f"sfx_{k}.wav"))]})
+            if path == "/api/voice_sample":
+                voice = (qs.get("voice") or ["am_michael"])[0]
+                speed = float((qs.get("speed") or ["1.0"])[0])
+                if voice not in jobs.VOICES:
+                    return self._send(400, {"error": "unbekannte Stimme"})
+                os.makedirs(sample_dir, exist_ok=True)
+                f = os.path.join(sample_dir, f"{voice}_{speed:.2f}.wav")
+                if not os.path.exists(f):
+                    try:
+                        import soundfile as sf
+                        from . import tts
+                        v = {"engine": "kokoro", "voice": voice, "speed": speed,
+                             "lang": "en-gb" if voice.startswith("b") else "en-us"}
+                        audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(SAMPLE_TEXT, v))
+                        sf.write(f, audio, tts.SR)
+                    except Exception as e:
+                        return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})
+                return self._file(f)
+            if path.startswith("/media/"):
+                kind, _, rel = path[7:].partition("/")
+                f = self._safe(media_roots.get(kind, "/nonexistent"), rel)
+                return self._file(f) if f else self._send(404, {"error": "nicht gefunden"})
             if path.startswith("/files/"):
-                f = os.path.realpath(os.path.join(out_root, unquote(path[7:])))
-                if not f.startswith(out_root + os.sep) or not os.path.isfile(f):
-                    return self._send(404, {"error": "nicht gefunden"})
-                with open(f, "rb") as fh:
-                    return self._send(200, fh.read(), "video/mp4" if f.endswith(".mp4") else "text/plain; charset=utf-8")
+                f = self._safe(out_root, path[7:])
+                return self._file(f) if f else self._send(404, {"error": "nicht gefunden"})
             return self._send(404, {"error": "nicht gefunden"})
 
         def do_POST(self):
@@ -87,13 +248,54 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             path = urlparse(self.path).path
             try:
                 if path == "/api/story":
-                    parts = int(data["parts"]) if str(data.get("parts", "1")).isdigit() else 1
                     if not os.environ.get("ANTHROPIC_API_KEY"):
-                        raise RuntimeError("Für „KI schreibt Story“ fehlt der Anthropic-API-Schlüssel (siehe README). "
-                                           "Eigenen Text kannst du trotzdem rendern.")
+                        raise RuntimeError("Für „KI schreibt Story“ fehlt der Claude-Schlüssel (Einstellungen). "
+                                           "Eigene Texte und die Story-Sammlung gehen trotzdem.")
+                    parts = int(data["parts"]) if str(data.get("parts", "1")).isdigit() else 1
                     title, body = storygen.write_story(data["prompt"], float(data["part_seconds"]) * parts, parts,
                                                        channel=cfg["profiles"][data["profile"]].get("display_name", ""))
                     return self._send(200, {"title": title, "body": body})
+                if path == "/api/render":
+                    title, body = storygen.parse_own_text(data["story"])
+                    if not body.strip():
+                        raise RuntimeError("Die Story ist leer. Erste Zeile = Titel, darunter der Text.")
+                    jid = uuid.uuid4().hex[:8]
+                    with LOCK:
+                        JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(),
+                                     "params": {**data, "title": title, "body": body}}
+                        ORDER.append(jid)
+                    Q.put(jid)
+                    _save_jobs(base)
+                    return self._send(200, {"id": jid})
+                if path == "/api/cancel":
+                    j = JOBS.get(data.get("id"))
+                    if not j or j["status"] != "wartet":
+                        raise RuntimeError("Nur wartende Aufträge lassen sich abbrechen.")
+                    j["status"] = "abgebrochen"
+                    _save_jobs(base)
+                    return self._send(200, {"ok": True})
+                if path == "/api/clear_jobs":
+                    with LOCK:
+                        for jid in [j for j in ORDER if JOBS[j]["status"] in ("fertig", "Fehler", "abgebrochen")]:
+                            ORDER.remove(jid)
+                            JOBS.pop(jid)
+                    _save_jobs(base)
+                    return self._send(200, {"ok": True})
+                if path == "/api/apikey":
+                    key = (data.get("key") or "").strip()
+                    os.makedirs(os.path.dirname(KEY_FILE), exist_ok=True)
+                    if key:
+                        if not key.startswith("sk-"):
+                            raise RuntimeError("Das sieht nicht wie ein Anthropic-Schlüssel aus (beginnt mit sk-).")
+                        with open(KEY_FILE, "w") as f:
+                            f.write(key)
+                        os.chmod(KEY_FILE, 0o600)
+                        os.environ["ANTHROPIC_API_KEY"] = key
+                    else:
+                        if os.path.exists(KEY_FILE):
+                            os.remove(KEY_FILE)
+                        os.environ.pop("ANTHROPIC_API_KEY", None)
+                    return self._send(200, {"ok": True, "claude": bool(key)})
                 if path == "/api/update":
                     if any(JOBS[j]["status"] in ("wartet", "läuft") for j in ORDER):
                         return self._send(409, {"error": "Es läuft noch ein Video. Bitte erst warten."})
@@ -101,17 +303,12 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     if res.get("restart"):
                         threading.Timer(1.0, updater.restart).start()
                     return self._send(200, res)
-                if path == "/api/render":
-                    title, body = storygen.parse_own_text(data["story"])
-                    jid = uuid.uuid4().hex[:8]
-                    JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(),
-                                 "params": {**data, "title": title, "body": body}}
-                    ORDER.append(jid)
-                    Q.put(jid)
-                    return self._send(200, {"id": jid})
+                if path == "/api/update_check":
+                    upd.update(updater.check(base), checked=time.time())
+                    return self._send(200, upd)
             except Exception as e:
                 return self._send(400, {"error": str(e)})
             return self._send(404, {"error": "nicht gefunden"})
 
-    print(f"Oberfläche läuft: http://{host}:{port}  (Strg+C beendet)")
+    print(f"AI Clips läuft: http://{host}:{port}  (Strg+C beendet)")
     ThreadingHTTPServer((host, port), H).serve_forever()
