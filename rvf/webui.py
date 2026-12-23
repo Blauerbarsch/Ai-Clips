@@ -592,6 +592,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             return self._send(404, {"error": "nicht gefunden"})
 
     import atexit
+    llm.service.adopt()
+    atexit.register(llm.stop_service)
     atexit.register(comfy.stop)  # ein von AI Clips gestartetes ComfyUI nicht verwaist zurücklassen
     print(f"AI Clips läuft: http://{host}:{port}  (Strg+C beendet)")
     ThreadingHTTPServer((host, port), H).serve_forever()

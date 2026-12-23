@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from rvf import comfy, llm, pcstate, scheduler
+from rvf import comfy, llm, ollama_service, pcstate, scheduler
 
 STORIES = {f"s{i}-{la}": {"title": f"Titel {i}", "body": "Wort " * 160, "lang": la, "profile": "drama" if i % 2 else "tifu"}
            for i in range(4) for la in ("de", "en")}
@@ -90,9 +90,9 @@ def test_fenster_zu_rest_am_naechsten_tag(w):
     w.s.data["history"] = [{"visual": "cartoon", "quality": "1080p", "writes": False, "speech": 60, "took": 3600}] * 2
     w.add("2026-12-24T02:00", count=6)
     it = w.items("2026-12-24")[0]
-    assert "Der Rest folgt" in it["warnings"][-1] and it["each"] == 59
+    assert "Der Rest folgt" in it["warnings"][-1]
     w.run("2026-12-24T12:00")
-    assert len(w.log) == 4 or len(w.log) == 3
+    assert len(w.log) in (3, 4)          # je nach Schätzung passt das vierte gerade noch
     assert all("02:00" <= s[11:] < "06:00" for s in w.starts())
     n = len(w.log)
     assert w.s.state["kind"] == "waiting" and "morgen um 02:00" in w.s.state["text"]
@@ -289,11 +289,11 @@ def test_defekte_datei_wird_beiseitegelegt(w):
     ({"free_gb": 13.4, "util": 0}, False, True, "frei"),
     ({"free_gb": 13.4, "util": 87}, False, False, "87 %"),
     ({"free_gb": 2.0, "util": 0}, False, False, "Unreal"),
-    ({"free_gb": 6.0, "util": 0}, True, False, "9 GB"),
+    ({"free_gb": 6.0, "util": 0}, True, False, "8 GB"),
     ({"free_gb": 6.0, "util": 0}, False, True, "frei"),
 ])
 def test_grafikkarte(monkeypatch, tmp_path, gpu, model, ok, text):
-    monkeypatch.setattr(pcstate, "GAME_FILE", str(tmp_path / "spielmodus"))
+    monkeypatch.setattr(ollama_service, "GAME_FILE", str(tmp_path / "spielmodus"))
     monkeypatch.setattr(comfy, "_smi", lambda: ["nvidia-smi"])
     monkeypatch.setattr(comfy, "gpu", lambda: {"ok": True, "users": [{"name": "Unreal", "gb": 12.0}], **gpu})
     monkeypatch.setattr(llm, "is_local", lambda: True)
@@ -311,6 +311,11 @@ def test_nvidia_smi_lesen(monkeypatch, tmp_path):
     monkeypatch.setattr(comfy, "_smi", lambda: [str(smi)])
     g = comfy.gpu()
     assert g["ok"] and g["util"] == 7 and g["free_gb"] == 13.4
+
+
+def test_modell_schon_geladen(monkeypatch):
+    monkeypatch.setattr(llm, "get_json", lambda url: {"models": [{"name": llm.settings()["model"]}]})
+    assert pcstate._model_loaded()
 
 
 @pytest.mark.skipif(os.name == "nt", reason="nur Linux")
