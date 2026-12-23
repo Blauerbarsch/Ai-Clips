@@ -1,0 +1,16 @@
+﻿AI Clips macht aus Geschichten fertige Videos für Reels, TikTok und Shorts. Alles läuft auf deinem PC.
+
+So geht es weiter:
+1. Auf „Weiter“ und „Installieren“ klicken.
+2. AI Clips startet. Beim ersten Start lädt es fehlende Teile selbst nach, zusammen etwa 750 MB. Das dauert je nach Internet ein paar Minuten. Du siehst den Fortschritt.
+3. Fertig.
+
+Beim ersten Start werden geladen:
+- Remotion (zeichnet die Videos). Kostenlos für Einzelpersonen und Firmen mit bis zu 3 Leuten, auch wenn du mit den Videos Geld verdienst. Größere Firmen brauchen eine eigene Lizenz: https://www.remotion.dev/docs/license
+- Chrome Headless Shell (Render-Browser), Chromium-Lizenz (BSD)
+- Kokoro (englische Stimmen), Apache 2.0
+- Thorsten (deutsche Stimme), CC0
+
+Fertige Videos liegen in deinem Ordner „Videos\AI Clips“. Sie bleiben auch erhalten, wenn du das Programm entfernst.
+
+Enthaltene freie Programme und ihre Lizenzen stehen nach der Installation in der Datei LIZENZEN.md.

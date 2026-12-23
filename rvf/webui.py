@@ -259,7 +259,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
                                         "llm": llm.status(),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
-                                        "free_gb": round(free / 1e9, 1), "active": active,
+                                        "free_gb": round(free / 1e9, 1), "active": active, "setup": setup.busy(), "upd_error": upd.get("error", ""),
                                         "behind": upd.get("behind", 0), "upd_log": upd.get("log", []),
                                         "base": base, "output": out_root})
             if path == "/api/jobs":
@@ -465,10 +465,19 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 if path == "/api/update":
                     if BUSY["job"]:
                         return self._send(409, {"error": "Es wird gerade ein Video gerendert. Bitte warten oder den Auftrag abbrechen."})
+                    if updater.release(base):      # Windows-Setup: mit Fortschritt im Hintergrund laden
+                        return self._send(200, {**setup.start(base, cfg, ["update"]), "background": True})
                     res = updater.update(base)
                     if res.get("restart"):
                         threading.Timer(1.0, lambda: (comfy.stop(cfg), updater.restart())).start()
                     return self._send(200, res)
+                if path == "/api/quit":     # Fenster ist zu (launch.py): nur beenden, wenn nichts mehr läuft
+                    with LOCK:
+                        active = any(j["status"] in ("wartet", "läuft") for j in JOBS.values())
+                    if not self._storage_allowed() or active or setup.busy():
+                        return self._send(409, {"error": "Es läuft noch etwas."})
+                    threading.Timer(0.3, lambda: (comfy.stop(cfg), os._exit(0))).start()
+                    return self._send(200, {"ok": True})
                 if path == "/api/update_check":
                     upd.update(updater.check(base), checked=time.time())
                     return self._send(200, upd)
