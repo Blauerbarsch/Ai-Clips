@@ -32,7 +32,7 @@ export type ToonProps = {
   crop?: boolean; // nur Oberkörper
 };
 
-export type MotionProps = Pick<ToonProps, "x" | "face" | "talkFace" | "talk" | "faces" | "anim" | "anims" | "enter" | "moveX">;
+export type MotionProps = Pick<ToonProps, "x" | "face" | "talk" | "faces" | "anim" | "anims" | "enter" | "moveX">;
 
 // Bewegung einer Figur im aktuellen Bild (Mimikwechsel, Hüpfen, Zittern, Hereinlaufen), gemeinsam für alle Stile
 export const useMotion = (p: MotionProps) => {
@@ -44,7 +44,6 @@ export const useMotion = (p: MotionProps) => {
   let anim: Anim = p.anim ?? "idle";
   for (const [ts, a] of p.anims ?? []) if (t >= ts) anim = a;
   const talking = (p.talk ?? []).some(([a, b]) => t >= a && t < b);
-  if (talking && p.talkFace && Math.floor(f / 4) % 2 === 1) face = p.talkFace;
 
   const enter = p.enter ?? 0;
   const pop = spring({ frame: f - enter * fps, fps, config: { damping: 9, stiffness: 160 } });
@@ -90,7 +89,8 @@ export const useMotion = (p: MotionProps) => {
 };
 
 export const Toon: React.FC<ToonProps> = (p) => {
-  const { face, x, dx, dy, rot, sx, sy, pop } = useMotion(p);
+  const { f, face: mood, talking, x, dx, dy, rot, sx, sy, pop } = useMotion(p);
+  const face = talking && p.talkFace && Math.floor(f / 4) % 2 === 1 ? p.talkFace : mood;
   const W = p.h * 0.56;
   const vb = p.crop
     ? { x: "0", y: "0", width: "850", height: "1200" }
