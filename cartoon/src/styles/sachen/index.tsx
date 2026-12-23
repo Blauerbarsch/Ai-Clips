@@ -3,7 +3,7 @@ import React from "react";
 import fig from "../../../public/sachen/kit.json";
 import raum from "../../../public/raum3d/kit.json";
 import { HELD, RAGE } from "../../puppet";
-import { FigureProps, flatKit, Head, makeStyle3D, Part, Sprite } from "../../sprite3d";
+import { ALIENS, FigureProps, flatKit, Head, makeStyle3D, Part, Sprite } from "../../sprite3d";
 
 const RAD = Math.PI / 180;
 // Schulter: seitlich, über dem Tisch (wie FIGUREN[...]["schulter"] in blender/sachen.py)
@@ -42,8 +42,8 @@ export default makeStyle3D({
   kit, Figure: Thing, ledge: "table", height: 0, headTop: 1.15,
   units: { solo: 660, one: 480, two: 395, three: 300 },
   figures: [
-    { name: "toaster", hair: ["short", "beanie", "cap", "bald"] }, { name: "milch", hair: ["long", "bob", "hijab", "short"] }, { name: "kanne", hair: ["bun", "buns", "rim"] },
-    { name: "wecker", hair: ["rim", "curly", "bald"] }, { name: "kaktus", hair: ["spiky", "mohawk", "curly"] }, { name: "senf", hair: ["short", "bob", "cap", "beanie"] },
+    { name: "toaster", hair: ["short", "beanie", "cap", "bald"] }, { name: "milch", hair: ["long", "bob", "hijab", "short"] }, { name: "kanne", hair: ["bun", "buns", "rim"], species: ALIENS },
+    { name: "wecker", hair: ["rim", "curly", "bald"] }, { name: "kaktus", hair: ["spiky", "mohawk", "curly"], species: ALIENS }, { name: "senf", hair: ["short", "bob", "cap", "beanie"] },
   ],
   build: { shoulder: [0.5, 0.5], arm: 0.3, fore: 0.3, neck: 0 },
 });

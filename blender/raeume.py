@@ -300,5 +300,5 @@ RAEUME = {"kitchen": kitchen, "office": office, "meeting": meeting, "door": door
 
 def fang(S):
     """Durchsichtige Wand, die nur Schatten auffaengt."""
-    o = box((9, .02, 6), S("#ffffff"), None, (0, 1.6, 4), bev=0)
+    o = box((9, .02, 6), S("#ffffff"), None, (0, 1.6, 5.9), bev=0)   # endet am Boden
     o.is_shadow_catcher = True
