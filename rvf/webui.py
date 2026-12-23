@@ -1,5 +1,6 @@
 """Browser-Oberfläche „AI Clips“: python factory.py ui  ->  http://127.0.0.1:8765"""
 import glob
+import datetime as dt
 import json
 import os
 import queue
@@ -13,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textapi, textproc, updater
+from . import comfy, jobs, llm, pcstate, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -59,7 +60,23 @@ def _load_jobs(base):
         pass
 
 
-def _worker(base, cfg, stories):
+class _Making:
+    """Fortschritt und Abbruch für rvf/presets.py, dieselben Methoden wie storygen.NullJob."""
+
+    def __init__(self, job, progress):
+        self.job, self.progress = job, progress
+
+    def step(self, label, done=0, total=0):
+        self.progress("Story: " + label, 2)
+
+    def show(self, text):
+        pass
+
+    def cancelled(self):
+        return bool(self.job.get("cancel"))
+
+
+def _worker(base, cfg, stories, plan):
     """Arbeitet die Warteschlange ab. Kein Fehler darf diesen Thread beenden."""
     import factory
     while True:
@@ -76,6 +93,10 @@ def _worker(base, cfg, stories):
         finally:
             BUSY["job"] = None
             _save_jobs(base)
+            try:
+                plan.finished(jid, JOBS.get(jid) or {"status": "abgebrochen"})
+            except Exception:
+                print(f"Planer: {traceback.format_exc()}", flush=True)
 
 
 def _run_job(base, cfg, stories, jid, factory):
@@ -98,6 +119,14 @@ def _run_job(base, cfg, stories, jid, factory):
 
     try:
         p = j["params"]
+        if p.get("make"):       # geplantes Preset: die Story entsteht erst jetzt
+            from . import presets
+            m = p["make"]
+            made = presets.job(base, cfg, m["preset"], language=m["language"] or None, topic=m["topic"], log=log,
+                               task=_Making(j, progress))
+            title, body = storygen.parse_own_text(made["story"])
+            p = j["params"] = {**p, **made, "title": title, "body": body}
+            _save_jobs(base)
         st = stories.get(p.get("story_id") or "")
         plan = st["plan"] if st and (st["title"], st["body"]) == (p["title"].strip(), p["body"].strip()) else None
         src = p.get("source") or {}  # Quelle, z. B. von der Reddit-Seite
@@ -106,13 +135,13 @@ def _run_job(base, cfg, stories, jid, factory):
                                float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
                                p.get("visual", "cartoon"), author=src.get("author"),
                                subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
-                               log=log, progress=progress, language=p.get("language"), fiction=bool(plan))
+                               log=log, progress=progress, language=p.get("language"), fiction=bool(plan or p.get("fiction")))
         j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
         # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
         j["step"] = "kopiert an den Speicherort"
         storage.Store(base, cfg["global"]["output_dir"]).deliver(outs, log=j["log"].append)
         j.update(status="fertig", step="fertig", pct=100)
-    except factory.Cancelled:
+    except (factory.Cancelled, llm.Cancelled):
         j.update(status="abgebrochen", step="abgebrochen")
         j["log"].append("Vom Nutzer abgebrochen.")
     except Exception as e:
@@ -146,7 +175,61 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
     _load_jobs(base)
     store = storage.Store(base, out_root)
     store.start_retry_loop()
-    threading.Thread(target=_worker, args=(base, cfg, stories), daemon=True).start()
+
+    def check_render(data):
+        """Prüft die Felder eines Auftrags und trennt Titel und Text."""
+        title, body = storygen.parse_own_text(data["story"])
+        if not body.strip():
+            raise RuntimeError("Die Story ist leer. Erste Zeile = Titel, darunter der Text.")
+        pkg = langs.VOICES.get(data.get("voice"), {}).get("package")
+        if pkg and not langs.installed(cfg["global"]["models_dir"], pkg):
+            raise RuntimeError("Die gewählte Stimme ist noch nicht geladen. Klick unter der Stimme auf „Laden“.")
+        return {**data, "title": title, "body": body}
+
+    def submit(params):
+        jid = uuid.uuid4().hex[:8]
+        with LOCK:
+            JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(), "params": params}
+            ORDER.append(jid)
+        _save_jobs(base)
+        Q.put(jid)
+        return jid
+
+    def rendering():
+        with LOCK:
+            return any(j["status"] in ("wartet", "läuft") for j in JOBS.values())
+
+    def not_now():
+        if setup.blocks_render():
+            return "Die Einrichtung lädt gerade noch nötige Teile."
+        if shutil.disk_usage(out_root if os.path.isdir(out_root) else base).free < 2e9:
+            return "Weniger als 2 GB Speicherplatz frei."
+        return ""
+
+    def preset_list():
+        try:
+            from . import presets
+        except ImportError:
+            return []
+        return presets.catalog(base)
+
+    def check_own(params):
+        check_render(params)
+        return params
+
+    def has_voice(lang):
+        return any(langs.installed(cfg["global"]["models_dir"], v["package"]) for v in langs.VOICES.values() if lang in v["langs"])
+
+    plan = scheduler.Scheduler(os.path.join(base, "stories", "planer.json"), stories, preset_list,
+                               lambda p: submit(p if p.get("make") else check_render(p)), rendering, not_now, check_own,
+                               has_voice)
+    threading.Thread(target=_worker, args=(base, cfg, stories, plan), daemon=True).start()
+    plan.start(JOBS)
+
+    def plan_view(first, days):
+        v = plan.view(first, days)
+        return {**v, "presets": [{"id": p["id"], "name": p["name"]} for p in preset_list()], "windows_os": os.name == "nt",
+                "autostart": pcstate.autostart()}
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
     reddit_store = reddit.Store(os.path.join(base, "stories", "reddit.json"))
@@ -260,7 +343,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
                                         "llm": llm.status(),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
-                                        "free_gb": round(free / 1e9, 1), "active": active, "setup": setup.busy(), "upd_error": upd.get("error", ""),
+                                        "free_gb": round(free / 1e9, 1), "active": active, "planned": plan.upcoming(), "setup": setup.busy(), "upd_error": upd.get("error", ""),
                                         "behind": upd.get("behind", 0), "upd_log": upd.get("log", []),
                                         "base": base, "output": out_root})
             if path == "/api/jobs":
@@ -341,6 +424,16 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/comfy":
                 return self._send(200, {**comfy.status(cfg), "error": comfy_msg.get("error", ""),
                                         "busy_action": comfy_msg.get("busy", "")})
+            if path == "/planer.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "scheduler_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
+            if path == "/api/plan":
+                try:
+                    first = dt.date.fromisoformat((qs.get("from") or [str(dt.date.today())])[0])
+                    days = min(31, max(1, int((qs.get("days") or ["7"])[0])))
+                except ValueError:
+                    return self._send(400, {"error": "Ungültiges Datum."})
+                return self._send(200, plan_view(first, days))
             if path == "/api/storage":
                 return self._send(200, store.state())
             if path.startswith("/stored/") and path[8:].removesuffix(".mp4").isdigit():
@@ -406,20 +499,28 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     raise RuntimeError("Die Einrichtung lädt gerade noch nötige Teile. Bitte kurz warten." if path == "/api/render"
                                        else "Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
-                    title, body = storygen.parse_own_text(data["story"])
-                    if not body.strip():
-                        raise RuntimeError("Die Story ist leer. Erste Zeile = Titel, darunter der Text.")
-                    pkg = langs.VOICES.get(data.get("voice"), {}).get("package")
-                    if pkg and not langs.installed(cfg["global"]["models_dir"], pkg):
-                        raise RuntimeError("Die gewählte Stimme ist noch nicht geladen. Klick unter der Stimme auf „Laden“.")
-                    jid = uuid.uuid4().hex[:8]
-                    with LOCK:
-                        JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(),
-                                     "params": {**data, "title": title, "body": body}}
-                        ORDER.append(jid)
-                    _save_jobs(base)
-                    Q.put(jid)
-                    return self._send(200, {"id": jid})
+                    return self._send(200, {"id": submit(check_render(data))})
+                if path.startswith("/api/plan/"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    act = path[10:]
+                    if act == "preview":
+                        return self._send(200, plan.preview(data))
+                    if act == "autostart":
+                        pcstate.set_autostart(base, bool(data.get("on")))
+                    elif act in ("save", "set"):
+                        getattr(plan, act)(data)
+                    elif act in ("skip", "resume"):
+                        getattr(plan, act)(data.get("key"))
+                    elif act == "move":
+                        plan.move(data.get("key"), data.get("at"))
+                    elif act == "delete":
+                        plan.delete(data.get("id"))
+                    elif act == "pause":
+                        plan.pause(data.get("id"), data.get("on"))
+                    else:
+                        return self._send(404, {"error": "nicht gefunden"})
+                    return self._send(200, {"ok": True})
                 if path == "/api/detect":      # Sprache eines Textes erkennen
                     return self._send(200, {"lang": langs.detect(str(data.get("text") or ""))})
                 if path == "/api/reddit/parse":
@@ -479,7 +580,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 if path == "/api/quit":     # Fenster ist zu (launch.py): nur beenden, wenn nichts mehr läuft
                     with LOCK:
                         active = any(j["status"] in ("wartet", "läuft") for j in JOBS.values())
-                    if not self._storage_allowed() or active or setup.busy():
+                    if not self._storage_allowed() or active or setup.busy() or plan.upcoming():
                         return self._send(409, {"error": "Es läuft noch etwas."})
                     threading.Timer(0.3, lambda: (comfy.stop(cfg), os._exit(0))).start()
                     return self._send(200, {"ok": True})

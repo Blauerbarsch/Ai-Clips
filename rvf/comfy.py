@@ -59,15 +59,17 @@ def _smi():
 
 def gpu():
     """Grafikspeicher und wer ihn gerade nutzt (nvidia-smi und geladene Ollama-Modelle). Nie ein Fehler."""
-    info = {"ok": False, "total_gb": None, "used_gb": None, "free_gb": None, "users": []}
+    info = {"ok": False, "total_gb": None, "used_gb": None, "free_gb": None, "util": None, "users": []}
     smi = _smi()
     if smi:
         try:
-            out = subprocess.run(smi + ["--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
+            out = subprocess.run(smi + ["--query-gpu=memory.used,memory.total,utilization.gpu", "--format=csv,noheader,nounits"],
                                  capture_output=True, text=True, timeout=8,
                                  stdin=subprocess.DEVNULL).stdout.strip().splitlines()[0]
-            used, total = (float(x) / 1024 for x in out.split(","))
-            info.update(ok=True, used_gb=round(used, 1), total_gb=round(total, 1), free_gb=round(total - used, 1))
+            used, total, util = (x.strip() for x in out.split(","))
+            used, total = float(used) / 1024, float(total) / 1024
+            info.update(ok=True, used_gb=round(used, 1), total_gb=round(total, 1), free_gb=round(total - used, 1),
+                        util=int(util) if util.isdigit() else None)
             apps = subprocess.run(smi + ["--query-compute-apps=pid,process_name,used_memory",
                                          "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=8,
                                   stdin=subprocess.DEVNULL).stdout

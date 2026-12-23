@@ -280,7 +280,11 @@
     btn.onkeydown = e => { if (M && M.btn === btn) keys(e); };
   }
 
-  document.querySelectorAll("select").forEach(dress);
-  document.querySelectorAll("input[type=number]").forEach(number);
-  document.querySelectorAll("input[list]").forEach(suggest);
+  /* Felder, die ein Skript später einfügt: danach window.dressFields(bereich) aufrufen. Schon umgebaute bleiben, wie sie sind. */
+  window.dressFields = root => {
+    root.querySelectorAll("select").forEach(x => x.closest(".sel") || dress(x));
+    root.querySelectorAll("input[type=number]").forEach(x => x.closest(".num") || number(x));
+    root.querySelectorAll("input[list]").forEach(suggest);
+  };
+  window.dressFields(document);
 })();
