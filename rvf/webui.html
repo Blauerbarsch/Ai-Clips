@@ -299,7 +299,7 @@ function play(src,btn){const a=$("aud");if(a.dataset.src===src&&!a.paused){a.pau
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
- fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),Object.entries(o.languages),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
+ fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),Object.entries(o.languages),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text)}"><video muted loop playsinline preload="none" poster="${l.poster}" src="${l.clip}"></video><span>${esc(l.name)}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}" src="${l.clip}"></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
