@@ -2,6 +2,9 @@ kokoro-onnx>=0.4
 piper-tts>=1.5
 supertonic>=1.3
 soundfile
+py3langid>=0.3     # Sprache eines Textes erkennen (BSD)
+budoux>=0.7        # Untertitel für Japanisch und Chinesisch sinnvoll teilen (Apache 2.0)
+pypinyin>=0.53     # Aussprache für die chinesische Stimme (MIT)
 numpy
 pillow
 pyyaml

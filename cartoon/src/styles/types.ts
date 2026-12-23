@@ -13,8 +13,8 @@ export type Style = {
   Item?: React.FC<{ kind: string; label?: string }>;
   Scene?: React.FC<SceneProps>; // ersetzt die ganze Szene (Figuren, Hintergrund, Wörter)
   Overlay?: React.FC; // liegt über allen Szenen, unter Untertiteln und Titelkarte (Korn, Papier, Vignette)
-  Captions?: React.FC<{ words: AutoProps["words"]; from: number; hot?: RegExp | null }>;
-  TitleCard?: React.FC<{ title: string; sub: string; part?: string; end: number }>;
+  Captions?: React.FC<{ words: AutoProps["words"]; from: number; hot?: RegExp | null; lang: string }>;
+  TitleCard?: React.FC<{ title: string; sub: string; part?: string; end: number; lang: string }>;
   TopBar?: React.FC<{ sub: string; hideUntil: number }>;
   flash?: boolean; // false = kein weißer Blitz beim Schnitt
   expand?: (scenes: Scene[]) => Scene[]; // eigene Schnittfolge

@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textapi, updater
+from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textapi, textproc, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -130,6 +130,9 @@ def _comfy_ok():
 
 def serve(base, cfg, host="127.0.0.1", port=8765):
     out_root = os.path.realpath(cfg["global"]["output_dir"])
+
+    def packages():
+        return {k: {**p, "installed": langs.installed(cfg["global"]["models_dir"], k)} for k, p in langs.PACKAGES.items()}
     html_path = os.path.join(os.path.dirname(__file__), "webui.html")
     if os.path.exists(KEY_FILE) and not os.environ.get("ANTHROPIC_API_KEY"):
         os.environ["ANTHROPIC_API_KEY"] = open(KEY_FILE).read().strip()
@@ -237,12 +240,13 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     "profiles": {k: {"name": v.get("display_name", k), "voice": v["voice"].get("voice"),
                                      "speed": v["voice"].get("speed", 1.0), "visual": jobs.visual_or_default(v.get("visual", "cartoon")),
                                      "voices": {la: {"voice": pv["voice"], "speed": pv.get("speed", 1.0)}
-                                                for la in langs.LANGS for pv in [langs.profile_voice(v, la)]}}
+                                                for la in langs.LANGS for pv in [langs.profile_voice(v, la, cfg["global"]["models_dir"])]}}
                                  for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False},
                     "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
-                    "languages": langs.LANGS, "lang_words": {k: sorted(v) for k, v in langs.WORDS.items()},
-                    "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note")}
+                    "languages": langs.LANGS, "native": langs.NATIVE, "quality_notes": langs.QUALITY,
+                    "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note", "package")}
                                    for k, v in langs.VOICES.items()},
+                    "packages": packages(),
                     "looks": styles.looks(media_roots["previews"])})
             if path == "/api/version":
                 return self._send(200, updater.version(base))
@@ -276,7 +280,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/stories":
                 return self._send(200, [{"id": k, "profile": s["profile"], "subreddit": s["subreddit"],
                                          "title": s["title"], "body": s["body"], "lang": s.get("lang", "en"),
-                                         "words": len(s["body"].split())} for k, s in stories.items()])
+                                         "words": textproc.count_words(s["body"])} for k, s in stories.items()])
             if path == "/api/reddit":
                 return self._send(200, {**reddit_store.all(), "profiles": {
                     k: v.get("subreddits") or [] for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False}})
@@ -284,6 +288,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
                                         "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
                                                 if os.path.exists(os.path.join(media_roots["sounds"], f"sfx_{k}.wav"))]})
+            if path == "/api/voices":      # welche Stimmenpakete sind schon geladen
+                return self._send(200, packages())
             if path == "/api/voice_sample":
                 voice = (qs.get("voice") or ["am_michael"])[0]
                 speed = float((qs.get("speed") or ["1.0"])[0])
@@ -293,6 +299,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 lang = (qs.get("lang") or [info["langs"][0]])[0]
                 if lang not in info["langs"]:
                     return self._send(400, {"error": "Diese Stimme spricht die gewählte Sprache nicht."})
+                if not langs.installed(cfg["global"]["models_dir"], info["package"]):
+                    return self._send(400, {"error": "Diese Stimme ist noch nicht geladen."})
                 os.makedirs(sample_dir, exist_ok=True)
                 f = os.path.join(sample_dir, f"{voice}_{lang}_{speed:.2f}.wav")
                 if not os.path.exists(f):
@@ -308,6 +316,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._file(f)
             if path == "/text.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "text_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
+            if path == "/voices.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "voices_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
             if path == "/setup.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "setup_ui.js"), encoding="utf-8").read(),
@@ -388,6 +399,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     title, body = storygen.parse_own_text(data["story"])
                     if not body.strip():
                         raise RuntimeError("Die Story ist leer. Erste Zeile = Titel, darunter der Text.")
+                    pkg = langs.VOICES.get(data.get("voice"), {}).get("package")
+                    if pkg and not langs.installed(cfg["global"]["models_dir"], pkg):
+                        raise RuntimeError("Die gewählte Stimme ist noch nicht geladen. Klick unter der Stimme auf „Laden“.")
                     jid = uuid.uuid4().hex[:8]
                     with LOCK:
                         JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(),
@@ -396,6 +410,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     _save_jobs(base)
                     Q.put(jid)
                     return self._send(200, {"id": jid})
+                if path == "/api/detect":      # Sprache eines Textes erkennen
+                    return self._send(200, {"lang": langs.detect(str(data.get("text") or ""))})
                 if path == "/api/reddit/parse":
                     link = reddit.parse_url(data.get("url"))
                     post = reddit.parse_paste(data.get("text"))

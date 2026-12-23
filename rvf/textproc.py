@@ -86,6 +86,8 @@ AGE_GENDER = re.compile(r"\(\s*(\d{1,2})\s*([MFWmfw])\s*\)|\(\s*([MFWmfw])\s*(\d
 def _age_gender(m, lang="en"):
     age = m.group(1) or m.group(4)
     g = (m.group(2) or m.group(3)).upper()
+    if lang not in ("de", "en"):      # in anderen Sprachen nur das Alter vorlesen
+        return f", {age},"
     male, female = ("männlich", "weiblich") if lang == "de" else ("male", "female")
     return f", {age}, {male if g == 'M' else female},"
 
@@ -101,10 +103,10 @@ def clean(text, soften=True, lang=None):
     t = re.sub(r"&amp;", "&", t)
     t = re.sub(r"&[a-z]+;", " ", t)
     t = AGE_GENDER.sub(lambda m: _age_gender(m, lang), t)
-    for pat, rep in (ACRONYMS_DE if lang == "de" else ACRONYMS).items():
+    for pat, rep in {"de": ACRONYMS_DE, "en": ACRONYMS}.get(lang, {}).items():
         t = re.sub(pat, rep, t)
     if soften:
-        for pat, rep in (SOFTEN_DE if lang == "de" else SOFTEN).items():
+        for pat, rep in {"de": SOFTEN_DE, "en": SOFTEN}.get(lang, {}).items():
             t = re.sub(pat, rep, t, flags=re.IGNORECASE)
     t = re.sub(r"\s*,\s*,", ",", t)
     t = re.sub(r",\s*([.!?])", r"\1", t)
@@ -119,32 +121,65 @@ ORDINAL_DE = re.compile(r"\b(\d{1,2})\. (?=(?:Januar|Februar|März|April|Mai|Jun
                         r"Dezember|Stock|Etage|Klasse|Platz|Geburtstag|Mal|Tag|Versuch|Woche|Monat)\b)")
 
 
+CJK = r"\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"   # Schriften ohne Leerzeichen (Japanisch, Chinesisch)
+_END = re.compile(r"""[.!?…؟۔।॥]+["“”’»)\]]?[^\S\u00a0]+   # Satzzeichen, dann Leerraum
+                      |[。！？]+[」』”’）]*\s*""", re.X)              # ostasiatische Satzzeichen brauchen keinen Leerraum
+
+
+def split_sentences(para):
+    """Teilt einen Absatz in allen Schriften in Sätze. Geht es klein weiter („3. května“), ist der Satz nicht zu Ende."""
+    out, a = [], 0
+    for m in _END.finditer(para):
+        nxt = re.match(r"(?:[–—]\s?)?[\"“‘„«»(¿¡]*(\w)", para[m.end():])
+        if m.group()[0] in "。！？" or nxt and not nxt.group(1).islower():
+            out.append(para[a:m.end()].strip())
+            a = m.end()
+    return [s for s in out + [para[a:].strip()] if s]
+
+
+def count_words(text):
+    """Wörter zählen. Japanisch und Chinesisch haben keine Leerzeichen, dort nach Sprechdauer umgerechnet."""
+    n = len(re.findall(f"[{CJK}]", text))
+    if not n:
+        return len(text.split())
+    per = 2.6 if re.search(r"[\u3040-\u30ff]", text) else 1.7
+    return len([w for w in re.sub(f"[{CJK}]", " ", text).split() if re.search(r"\w", w)]) + max(1, round(n / per))
+
+
+def pieces(text, size):
+    """Schneidet Text ohne Satzzeichen in Stücke von etwa size Wörtern."""
+    if re.search(f"[{CJK}]", text):
+        step = max(1, len(text) * size // max(1, count_words(text)))
+        return [text[i:i + step] for i in range(0, len(text), step)]
+    words = text.split()
+    return [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
+
+
+def tail(text, n):
+    """Etwa die letzten n Wörter."""
+    return text[-2 * n:] if re.search(f"[{CJK}]", text) else " ".join(text.split()[-n:])
+
+
 def sentences(text):
     text = ORDINAL_DE.sub("\\1.\u00a0", text)
     out = []
     for para in re.split(r"\n+", text):
-        para = para.strip()
-        if not para:
-            continue
-        parts = re.split(r"(?:(?<=[.!?…])|(?<=[.!?…][\"“”’«)]))[^\S\u00a0]+(?=[\"“‘„»(A-ZÄÖÜ0-9])", para)
-        for s in parts:
-            s = s.strip().replace("\u00a0", " ")
-            if not s:
-                continue
+        for s in split_sentences(para.strip()):
+            s = s.replace("\u00a0", " ")
             # sehr lange Sätze an Kommas/Semikolons teilen (natürlichere TTS-Pausen)
-            while len(s.split()) > 40:
-                idx = max(s.rfind(", ", 0, len(s) // 2 + 40), s.rfind("; ", 0, len(s) // 2 + 40))
-                if idx < 20:
+            while count_words(s) > 40:
+                cut = max((m.end() for m in re.finditer(r"[,;،؛]\s|[，、；]", s) if m.end() <= len(s) // 2 + 40), default=0)
+                if cut < 20:
                     break
-                out.append(s[: idx + 1])
-                s = s[idx + 2:]
+                out.append(s[:cut].strip())
+                s = s[cut:]
             out.append(s)
     return [s for s in out if re.search(r"\w", s)]
 
 
 def split_parts(sents, words_per_part, max_parts):
     """Teilt Sätze in Parts von ca. words_per_part Wörtern (möglichst gleich groß)."""
-    total = sum(len(s.split()) for s in sents)
+    total = sum(count_words(s) for s in sents)
     n = max(1, round(total / words_per_part + 0.25))
     if n > max_parts:
         return None
@@ -152,7 +187,7 @@ def split_parts(sents, words_per_part, max_parts):
     parts, cur, cnt = [], [], 0
     for s in sents:
         cur.append(s)
-        cnt += len(s.split())
+        cnt += count_words(s)
         if cnt >= target and len(parts) < n - 1:
             parts.append(cur)
             cur, cnt = [], 0

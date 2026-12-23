@@ -13,6 +13,8 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
 - Was ein Stil weglässt, kommt aus dem 2D-Comic. Oft reicht `Actor`. `Scene` ersetzt die ganze Szene.
 - `useMotion` (kit.tsx) liefert Mimikwechsel, Hüpfen, Zittern und Hereinlaufen. `rig.tsx` liefert Gesichter und Gelenke
   für Figuren aus Formen: `faceOf`, `poseOf`, `Face`.
+- Schrift: überall `fontFamily: "var(--comic)"` statt „Luckiest“, sonst fehlen Buchstaben in vielen der 50 Sprachen.
+  `fonts.ts` hat dazu `upper`, `fitSize` und `isRtl` (Arabisch, Persisch von rechts nach links).
 - Bilder und Töne eines Stils liegen in `cartoon/public/<id>/`. Nur eigene oder frei nutzbare Bausteine, Quelle dazuschreiben.
 
 Prüfen mit Standbildern, ohne Video und ohne Stimme:

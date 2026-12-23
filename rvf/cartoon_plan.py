@@ -94,7 +94,10 @@ Rules:
 def plan(title, sentences, prof, log=print, tick=None):
     """Szenenplan vom Sprachmodell; ohne Modell der einfache Ersatzplan (Merker "fallback")."""
     simple = fallback(title, sentences)
-    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, simple, log, tick)
+    lang = langs.detect(" ".join([title] + sentences))
+    system = SYSTEM + (f"\n- The story is in {langs.LLM_NAMES[lang]}. Write bubble, word, item_label, setting_label and "
+                       f"hot_words in {langs.LLM_NAMES[lang]} too." if lang != "en" else "")
+    return planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick)
 
 
 def _pick(val, allowed, default):
@@ -198,11 +201,18 @@ IDLE_BEATS_DE = [("Awe", "idle", "WAS?!", "scratch"), ("Suspicious", "idle", "HM
                  ("Cheeky", "idle", "", "pop"), ("Concerned", "idle", "OH OH", "boing")]
 
 
+# Andere Sprachen: keine Stichwörter, nur Comic-Zeichen, die überall verständlich sind
+IDLE_BEATS_ANY = [("Awe", "idle", "?!", "scratch"), ("Suspicious", "idle", "?", "none"), ("Cheeky", "idle", "", "pop"),
+                  ("Concerned", "idle", "!!!", "boing"), ("SmileLol", "laugh", "", "none")]
+
+
 def fallback(title, sentences):
     """Ohne KI: Stimmung, Gegenstand, Ort und Sprechblasen per Stichwort. Schlichter als der KI-Plan."""
-    de = langs.detect(" ".join([title] + sentences)) == "de"
-    moods, item_words, set_words, idle_beats = ((MOODS_DE, ITEM_WORDS_DE, SET_WORDS_DE, IDLE_BEATS_DE) if de
-                                                else (MOODS, ITEM_WORDS, SET_WORDS, IDLE_BEATS))
+    lang = langs.detect(" ".join([title] + sentences))
+    de, known = lang == "de", lang in ("de", "en")
+    moods, item_words, set_words, idle_beats = ((MOODS_DE, ITEM_WORDS_DE, SET_WORDS_DE, IDLE_BEATS_DE) if de else
+                                                (MOODS, ITEM_WORDS, SET_WORDS, IDLE_BEATS) if known else
+                                                ([], {}, [], IDLE_BEATS_ANY))
     they_re, me_re = ((r"\b(er|sie|ihm|ihn|ihr|ihnen|sein|seine)\b", r"\b(ich|mir|mich|mein|meine|meinen|wir)\b") if de
                       else (r"\b(he|she|they|his|her|him|them)\b", r"\b(i|me|my|we)\b"))
     rnd = random.Random(len(title) * 31 + len(sentences))
@@ -227,12 +237,15 @@ def fallback(title, sentences):
         item = next((v for k, v in item_words.items() if re.search(r"\b" + re.escape(k), low)), "none")
         them = bool(re.search(they_re, low))
         me = bool(re.search(me_re, low))
+        if not known:      # ohne Stichwörter: Figuren und Orte abwechseln
+            them, me = i % 3 > 0, i % 3 < 2
+            setting = ("home", "outside", "office", "kitchen")[i // 4 % 4]
         who = "them" if them and not me else "me"
-        quote = re.search(r'["“„]([^"“”]{2,60})["“”]', s)
+        quote = re.search(r'["“„«»「]([^"“”«»「」]{2,60})["“”«»」]', s)
         bubble = ""
         if quote:
             q = quote.group(1).strip()
-            bubble = q if len(q) <= 26 else q[:24].rsplit(" ", 1)[0] + "…"
+            bubble = _short(q, 26)
         two = them and me
         if two:
             actors = [{"id": "me", "x": -0.8, "size": "full", "body": rnd.choice(BODY_FULL[:5]),
