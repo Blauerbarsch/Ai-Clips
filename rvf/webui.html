@@ -335,7 +335,7 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
  finally{if(LOADING===src)LOADING=null;if(btn){btn.disabled=false;btn.title=old;btn.style.opacity=""}}}
 
 /* Optionen */
-api("/api/options").then(o=>{OPT=o;
+api("/api/options").then(o=>{OPT=o;setTimeout(restoreDraft,0);
  fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
@@ -485,7 +485,16 @@ async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/co
  if(a==="start"&&st&&st.enough_vram===false){if(!await ask("Wenig Grafikspeicher frei",`Es sind nur ${st.gpu.free_gb} GB frei. Andere Programme könnten langsamer werden oder abstürzen.`,"Trotzdem starten"))return;force=true}
  try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
 $("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
+/* Wurde AI Clips im Hintergrund aktualisiert (anderer Versionsstand), lädt sich die Seite selbst neu,
+   damit neue Stile und Funktionen sichtbar werden. Getippte Texte und die offene Seite bleiben erhalten. */
+let VER0=null;
+function saveDraft(){const d={};document.querySelectorAll("textarea[id],input[id]:not([type=password]):not([type=file]):not([type=checkbox]):not([type=radio])").forEach(e=>{if(e.value)d[e.id]=e.value});
+ sessionStorage.draft=JSON.stringify({d,page:location.hash})}
+function restoreDraft(){if(!sessionStorage.draft)return;let x;try{x=JSON.parse(sessionStorage.draft)}catch(e){}delete sessionStorage.draft;if(!x)return;
+ for(const[k,v]of Object.entries(x.d||{})){const e=$(k);if(e&&!e.value){e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}}
+ toast("AI Clips wurde aktualisiert","Die Oberfläche hat sich neu geladen. Deine Texte sind noch da.")}
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
+ if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
