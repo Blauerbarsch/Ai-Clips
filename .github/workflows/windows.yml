@@ -44,6 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $pre = if ($env:VERSION -match '-') { @("--prerelease") } else { @() }
-          gh release create "v$env:VERSION" "dist\AI-Clips-Setup-$env:VERSION.exe" --target "${{ github.sha }}" --title "AI Clips $env:VERSION" --notes-file packaging\release-text.md @pre
+          $a = @("release", "create", "v$env:VERSION", "dist\AI-Clips-Setup-$env:VERSION.exe", "--target", "${{ github.sha }}",
+                 "--title", "AI Clips $env:VERSION", "--notes-file", "packaging\release-text.md")
+          if ($env:VERSION -match '-') { $a += "--prerelease" }
+          gh @a
           if ($LASTEXITCODE) { exit 1 }

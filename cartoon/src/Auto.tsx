@@ -2,12 +2,13 @@
 import React from "react";
 import { AbsoluteFill, CalculateMetadataFunction, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, interpolate, random } from "remotion";
 import { Audio } from "@remotion/media";
-import { comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts } from "./fonts";
+import { channelTag, comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts } from "./fonts";
 import { ComicActor } from "./aliens";
 import { Backdrop, Bubble, Comic, comic, INK, Particles, Pop, Punch, StageW } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
-import { isSpace, needsDome, spaceSet } from "./space";
+import { isShared, sharedSet } from "./past";
+import { needsDome } from "./space";
 import { getStyle, StyleContext } from "./styles";
 import { StoryContext } from "./stage";
 
@@ -57,7 +58,7 @@ export const Setting: React.FC<{ bg: string; kind: string; label?: string; floor
   const SW = React.useContext(StageW);
   const cx = SW / 2;
   const t = useCurrentFrame() / 30;
-  if (isSpace(kind)) return <svg width={SW} height={1920} style={{ position: "absolute", inset: 0, overflow: "visible" }}>{spaceSet(comic, comic, kind, { SW, floor: floorY, t, bg, label })}</svg>;
+  if (isShared(kind)) return <svg width={SW} height={1920} style={{ position: "absolute", inset: 0, overflow: "visible" }}>{sharedSet(comic, comic, kind, { SW, floor: floorY, t, bg, label })}</svg>;
   switch (kind) {
     case "kitchen":
       return (<><Plant x={cx - 480} y={1150} /><Fridge x={cx + 60} y={740} /></>);
@@ -226,7 +227,7 @@ const TitleCard: React.FC<{ title: string; sub: string; part?: string; end: numb
     <div style={{ position: "absolute", left: SW / 2, top: 760, translate: "-50% -50%", width: w, scale: `${inn * out}`, rotate: "-2deg", background: "#fff", border: `10px solid ${INK}`, borderRadius: 36, padding: "34px 40px 40px", boxShadow: "16px 18px 0 rgba(0,0,0,0.3)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 18 }}>
         <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#ff4500", border: `7px solid ${INK}` }} />
-        <span style={{ fontFamily: "var(--comic)", fontSize: 46, color: INK }}>r/{sub || "stories"}</span>
+        <span style={{ fontFamily: "var(--comic)", fontSize: 46, color: INK }}>{channelTag(sub)}</span>
         {part && <span style={{ marginLeft: "auto", fontFamily: "var(--comic)", fontSize: 40, color: "#fff", background: "#ff4500", border: `6px solid ${INK}`, borderRadius: 20, padding: "6px 16px 2px" }}>{part}</span>}
       </div>
       <div style={{ fontFamily: titleFont(lang), fontWeight: 900, direction: isRtl(lang) ? "rtl" : "ltr", fontSize: title.length > 90 ? 50 : 60, lineHeight: 1.12, color: INK }}>{title}</div>
@@ -246,7 +247,7 @@ const TopBar: React.FC<{ sub: string; hideUntil: number }> = ({ sub, hideUntil }
       </div>
       <div style={{ position: "absolute", left: 60, top: 110, scale: `${show}`, transformOrigin: "0 50%", display: "flex", alignItems: "center", gap: 18, padding: "14px 30px 10px", background: "#fff", border: `8px solid ${INK}`, borderRadius: 60, boxShadow: "8px 10px 0 rgba(0,0,0,0.25)", rotate: "-2deg" }}>
         <div style={{ width: 46, height: 46, borderRadius: "50%", background: "#ff4500", border: `6px solid ${INK}` }} />
-        <span style={{ fontFamily: "var(--comic)", fontSize: 48, color: INK, letterSpacing: 1 }}>r/{sub || "stories"}</span>
+        <span style={{ fontFamily: "var(--comic)", fontSize: 48, color: INK, letterSpacing: 1 }}>{channelTag(sub)}</span>
       </div>
     </>
   );

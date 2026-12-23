@@ -19,7 +19,7 @@ function drawVoices() {
   const ids = [...new Set(voicesFor(l).map(v => OPT.voice_info[v].package))];
   $("vlist2").innerHTML = ids.map(id => `<div class="li" style="grid-column:1/-1">${packageBox({ id, ...OPT.packages[id] })}</div>` +
     voicesFor(l).filter(v => OPT.voice_info[v].package === id).map(v => { const x = OPT.voice_info[v]; return `<div class="li" title="Lizenz: ${esc(x.license)}"><div class="tile b">${ICON("mic")}</div><div class="tx"><b>${esc(x.name)}</b><span class="tiny">${x.gender === "f" ? "weiblich" : "männlich"}${x.note ? ", " + esc(x.note) : ""}</span></div><button class="ib" data-voice="${v}" title="${OPT.packages[id].installed ? "Anhören" : "Erst laden"}"${OPT.packages[id].installed ? "" : " disabled"}>${ICON("play")}</button></div>`; }).join("")).join("");
-  $("vlist2").querySelectorAll("[data-voice]").forEach(b => b.onclick = () => play(`/api/voice_sample?voice=${b.dataset.voice}&lang=${l}&speed=1.15`, b));
+  $("vlist2").querySelectorAll("[data-voice]").forEach(b => b.onclick = () => play(`/api/voice_sample?voice=${b.dataset.voice}&lang=${l}&speed=1.05`, b));
 }
 
 /* Hinweis unter der Stimmenauswahl in „Erstellen“ */

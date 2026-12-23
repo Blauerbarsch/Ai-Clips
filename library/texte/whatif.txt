@@ -1,0 +1,126 @@
+# Format: siehe library/build.py. „Was wäre, wenn“: Der Erzähler spricht die Zuschauer mit du an, die Figuren reden nicht.
+# Aufbau: Frage, trockener Witz, Ort und Zeit, was alles fehlt, erster Versuch, zweiter Versuch, Haken, offene Frage.
+# Die Sachangaben sollen stimmen, die Handlung ist ausgedacht.
+
+== What if/Was wäre, wenn | silent
+@me ShortMessy #ff8a80
+@them GrayShort #aed581 facialHair=Full
+@x Bangs #90caf9
+hot: pizza, 1200, tomatoes, cheese, yeast, beer, oven, onions, baker, delivery | pizza, 1200, tomaten, käse, hefe, bier, ofen, zwiebeln, bäcker, lieferung
+me Awe pizza | What if you had to make a pizza in the year 1200? | Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest? | PIZZA?!
+me Suspicious phone | No delivery, no freezer, and no instructions on the back of the box. | Kein Lieferdienst, kein Tiefkühlfach und keine Anleitung auf der Schachtel. | NOPE! / NIX DA!
+me Tired | You have eaten about a thousand pizzas in your life. | Du hast in deinem Leben ungefähr tausend Pizzen gegessen. | 1000!
+me Concerned | Sadly, you have never really watched one being made. | Leider hast du nie richtig zugesehen, wie eine entsteht. | OOPS! / UPS!
+me Awe - village | You wake up in a small village, and it smells of smoke and wet sheep. | Du wachst in einem kleinen Dorf auf, und es riecht nach Rauch und nassem Schaf. | SNIFF! / SCHNÜFF!
+me Cheeky - village | But you know something that nobody here knows. | Aber du weißt etwas, das hier niemand weiß.
+me LoveGrin pizza village | You know that bread gets better when you melt cheese on it. | Du weißt, dass Brot besser wird, wenn man Käse darauf schmilzt. | GENIUS! / GENIAL!
+me Driven food market | So you start with the easy part, which is flour. | Also fängst du mit dem Einfachen an, dem Mehl. | EASY! / LEICHT!
+me Concerned food market crumbs | The flour here is brown and coarse, and some of it is stone from the mill. | Das Mehl hier ist braun und grob, und ein Teil davon ist Stein aus der Mühle. | CRUNCH! / KNIRSCH!
+me Suspicious | Now you need yeast, and there are no little packets. | Jetzt brauchst du Hefe, und die gibt es nicht im Tütchen. | HMM...
+me Awe - village | Then you remember that yeast makes beer foam. | Dann fällt dir ein, dass Hefe das Bier zum Schäumen bringt. | AHA!
+them Contempt - village | So you ask the brewer for the foam from his beer barrel. | Also bittest du den Brauer um den Schaum aus seinem Bierfass. | HUH? / HÄ?
+them Suspicious - village | He has sold many things, but never the foam. | Er hat schon vieles verkauft, aber noch nie den Schaum. | DEAL!
+me SmileBig food village confetti | And it works, because your dough gets bigger. | Und es klappt, denn dein Teig geht auf. | PUFF! / PUFFF!
+me Driven - market | Next you go to the market and look for tomatoes. | Als Nächstes suchst du auf dem Markt nach Tomaten. | TOMATOES! / TOMATEN!
+x Blank - market | The woman at the stall has never heard that word. | Die Frau am Stand hat das Wort noch nie gehört. | WHAT?! / WAS?!
+me Serious - market | You describe it as a red, round fruit that is somehow a vegetable. | Du beschreibst sie als rote, runde Frucht, die irgendwie ein Gemüse ist. | RED! / ROT!
+x Concerned - market | She slowly moves the knives to the other side. | Sie räumt langsam die Messer auf die andere Seite. | UH OH / OH OH
+me ConcernedFear planet none sweat | Tomatoes only grow in America, and America is not on any map here. | Tomaten wachsen nur in Amerika, und Amerika steht hier auf keiner Karte. | OH NO! / OH NEIN!
+me Hectic pizza none tears | So how do you make a pizza without tomatoes? | Wie macht man also eine Pizza ohne Tomaten? | HELP! / HILFE!
+me Suspicious - market | You look at what the market really has. | Du schaust, was der Markt wirklich hergibt. | HMM...
+me Calm food market | There are onions, garlic, cabbage, and more cabbage. | Es gibt Zwiebeln, Knoblauch, Kohl und noch mehr Kohl. | CABBAGE! / KOHL!
+me Driven food village steam | You cook the onions slowly until they are brown and sweet. | Du brätst die Zwiebeln ganz langsam, bis sie braun und süß sind. | SIZZLE! / BRUTZEL!
+me Smile food market | The cheese is the best news of the day. | Der Käse ist die beste Nachricht des Tages. | CHEESE! / KÄSE!
+x Smile food market | People here have made good cheese for a very long time. | Guten Käse macht man hier schon sehr lange. | YUM! / LECKER!
+me Concerned - village | Now you only need an oven, and you do not have one. | Jetzt fehlt nur noch ein Ofen, und du hast keinen. | DAMN! / MIST!
+them Serious - village | The whole village shares one big oven, and the baker guards it. | Das ganze Dorf teilt sich einen großen Ofen, und der Bäcker bewacht ihn. | STOP! / HALT!
+them VeryAngry food village steam | He sees your flat dough and thinks that you ruined it. | Er sieht deinen flachen Teig und denkt, du hast ihn ruiniert. | FLAT?! / FLACH?!
+me Cheeky - village | It costs you one coin and your left shoe. | Es kostet dich eine Münze und deinen linken Schuh. | MY SHOE! / MEIN SCHUH!
+me Concerned - village sweat | The oven has no temperature, only hot and very hot. | Der Ofen hat keine Gradzahl, nur heiß und sehr heiß. | HOT! / HEISS!
+me Awe pizza village steam | A few minutes later you pull out something round. | Ein paar Minuten später ziehst du etwas Rundes heraus. | TADA!
+me Suspicious pizza village | One half is black, and the other half is perfect. | Die eine Hälfte ist schwarz, die andere ist perfekt. | 50/50
+them Suspicious pizza village | The baker takes a bite and says nothing for a long time. | Der Bäcker beißt hinein und sagt lange nichts. | ...
+them LoveGrin pizza village | Then he takes your other shoe as well, for a second slice. | Dann nimmt er auch deinen anderen Schuh, für ein zweites Stück. | MORE! / MEHR!
+me SmileBig trophy village confetti | Congratulations, you invented the onion pizza. | Glückwunsch, du hast die Zwiebelpizza erfunden. | YES! / JA!
+them Driven - market | By next week the whole village sells it, and nobody remembers your name. | Nächste Woche verkauft sie das ganze Dorf, und keiner kennt mehr deinen Namen. | SOLD OUT! / AUSVERKAUFT
+me Tired - village | You are barefoot, and you smell like onions. | Du bist barfuß und riechst nach Zwiebeln. | GREAT... / TOLL...
+me Cheeky pizza | So which food would you miss the most? | Welches Essen würde dir am meisten fehlen? | TELL ME! / SAG MAL!
+
+== What if/Was wäre, wenn | space | silent
+@me Short #ffab40 species=astronaut
+@x Bald #80deea species=robot
+hot: mars, helmet, cold, air, water, potatoes, soil, earth, minutes, sunset | mars, helm, kalt, luft, wasser, kartoffeln, boden, erde, minuten, sonnenuntergang
+me Awe planet planet | What if you woke up on Mars tomorrow? | Was wäre, wenn du morgen auf dem Mars aufwachst? | MARS?!
+me Cheeky helmet planet | Good news first, because somebody put a helmet on you. | Zuerst die gute Nachricht: Jemand hat dir einen Helm aufgesetzt. | PHEW! / PUH!
+me ConcernedFear helmet planet sweat | Without it, you would pass out in about fifteen seconds. | Ohne ihn wärst du nach etwa fünfzehn Sekunden ohnmächtig. | 15 SEC! / 15 SEK!
+me Suspicious - planet | You look around and see red dust, red rocks, and more red dust. | Du schaust dich um und siehst roten Staub, rote Steine und noch mehr roten Staub. | RED! / ROT!
+me Hectic - planet sweat | On average it is about minus sixty degrees here. | Im Schnitt hat es hier etwa minus sechzig Grad. | BRRR!
+me SmileBig - planet | At least you weigh only a bit more than a third of your normal weight. | Immerhin wiegst du nur ein gutes Drittel von dem, was du zu Hause wiegst. | WHEEE! / HUIII!
+me SmileLol - planet | It is the best diet of your life. | Das ist die beste Diät deines Lebens. | HA HA!
+x Serious console bridge | You find an old station with a small robot and a radio. | Du findest eine alte Station mit einem kleinen Roboter und einem Funkgerät. | BEEP! / PIEP!
+me Driven console bridge | So you call Earth and ask for help. | Also funkst du die Erde an und bittest um Hilfe. | HELLO?! / HALLO?!
+me Tired console bridge | Your message needs up to twenty-two minutes to get there. | Deine Nachricht braucht bis zu zweiundzwanzig Minuten dorthin. | 22 MIN!
+me Blank console bridge | The answer needs just as long to come back. | Die Antwort braucht genauso lange zurück. | ...
+x Suspicious letter bridge | After forty-four minutes they ask if you can repeat that. | Nach vierundvierzig Minuten fragen sie, ob du das wiederholen kannst. | WHAT?! / WAS?!
+me Concerned food bridge | You are hungry, and you remember a movie with potatoes. | Du hast Hunger und erinnerst dich an einen Film mit Kartoffeln. | GRRRL! / KNURR!
+me Driven food engine | The robot actually has three old potatoes. | Der Roboter hat tatsächlich drei alte Kartoffeln. | 3!
+me Suspicious skull planet | But the soil on Mars is full of salts that are bad for you. | Aber der Boden auf dem Mars ist voller Salze, die dir nicht guttun. | YUCK! / IGITT!
+x Driven console engine | You have to wash the dirt first, and for that you need water. | Du musst die Erde erst waschen, und dafür brauchst du Wasser. | WATER! / WASSER!
+me SmileBig - planet confetti | Luckily there is ice under the ground. | Zum Glück liegt Eis unter dem Boden. | ICE! / EIS!
+me Tired tape engine sweat | You dig, you melt, you wash, and you wait. | Du gräbst, du schmilzt, du wäschst, und du wartest. | PUFF! / UFF!
+me Awe planet planet | In the evening the sun goes down, and the sunset is blue. | Am Abend geht die Sonne unter, und der Sonnenuntergang ist blau. | WOW!
+me Calm - planet | For one minute you forget that you are the only human here. | Eine Minute lang vergisst du, dass du hier der einzige Mensch bist.
+x Awe console corridor | Then somebody knocks on the door from outside. | Dann klopft jemand von außen an die Tür. | KNOCK! / KLOPF!
+me ConcernedFear - corridor sweat | Would you open it? | Würdest du aufmachen? | ?!
+
+== What if/Was wäre, wenn | silent
+@me Medium #ffd54f
+@them Bald #b39ddb facialHair=Full
+@x Hijab #80deea
+hot: 1240, future, phone, battery, light, witch, eclipse, moon, soap, hands | 1240, zukunft, handy, akku, licht, hexe, sonnenfinsternis, mond, seife, hände
+me Concerned - village | What if you had to prove in 1240 that you come from the future? | Was wäre, wenn du im Jahr 1240 beweisen müsstest, dass du aus der Zukunft kommst? | PROVE IT! / BEWEIS ES!
+me Cheeky phone village | Easy, because you still have your phone. | Kein Problem, denn du hast ja noch dein Handy. | EASY! / LEICHT!
+me Tired phone village | It has nine percent battery and no signal for the next seven hundred years. | Es hat neun Prozent Akku und in den nächsten siebenhundert Jahren kein Netz. | 9%!
+them Suspicious - market | First you try to talk to the people at the market. | Zuerst versuchst du, mit den Leuten auf dem Markt zu reden. | HELLO! / HALLO!
+them Blank - market | They speak an old version of your language, and you understand about four words. | Sie sprechen eine alte Form deiner Sprache, und du verstehst ungefähr vier Wörter. | HUH? / HÄ?
+me SmileBig phone market | So you turn on the flashlight. | Also machst du die Taschenlampe an. | CLICK! / KLICK!
+them Fear - market sweat | Everybody takes one big step back. | Alle gehen einen großen Schritt zurück. | AAAH!
+x Awe bomb market | A little candle that never burns down looks like magic to them. | Eine kleine Kerze, die nie herunterbrennt, sieht für sie nach Zauberei aus. | MAGIC! / ZAUBEREI!
+me ConcernedFear phone village sweat | That is not the kind of fame that you wanted. | Diese Art von Ruhm wolltest du eigentlich nicht. | UH OH / OH OH
+me Driven - village | You need something better, so you try to predict the future. | Du brauchst etwas Besseres, also sagst du die Zukunft voraus. | LISTEN! / HÖRT ZU!
+me Concerned - village | Sadly, you slept through most of your history lessons. | Leider hast du den Geschichtsunterricht größtenteils verschlafen. | ZZZ...
+me Awe planet village | But you remember that there will be a solar eclipse next year. | Aber dir fällt ein, dass es nächstes Jahr eine Sonnenfinsternis gibt. | AHA!
+them Contempt - village | The mayor asks you for the exact day. | Der Dorfvorsteher fragt dich nach dem genauen Tag. | WHEN? / WANN?
+me Blank - village | You say that it is probably a weekday. | Du sagst, dass es wahrscheinlich unter der Woche ist. | UMM... / ÄHM...
+them SmileLol - village | Now they no longer think that you are dangerous. | Jetzt halten sie dich nicht mehr für gefährlich. | HA HA!
+me Tired - village | They just think that you are a bit strange. | Sie halten dich nur noch für ein bisschen seltsam. | THANKS... / DANKE...
+me Serious - village | So you give them the most useful thing that you know. | Also gibst du ihnen das Nützlichste, was du weißt. | OKAY!
+me Driven gift market | Wash your hands with soap before you touch a wound. | Wascht euch die Hände mit Seife, bevor ihr eine Wunde anfasst. | SOAP! / SEIFE!
+them SmileLol - market | Everybody laughs, and the phone goes dark for good. | Alle lachen, und das Handy geht für immer aus. | HA HA!
+x Serious letter market | Only the midwife writes it down. | Nur die Hebamme schreibt es sich auf. | ...
+me Awe - village | Maybe one sentence is enough to change everything. | Vielleicht reicht ein einziger Satz, um alles zu verändern. | WOW!
+me Cheeky | Which sentence would you tell them? | Welchen Satz würdest du ihnen sagen? | TELL ME! / SAG MAL!
+
+== What if/Was wäre, wenn | silent
+@me ShortCurly #69f0ae
+hot: alone, power, days, water, supermarket, freezer, petrol, dogs, quiet, voice | allein, strom, tage, wasser, supermarkt, tiefkühlpizza, benzin, hunde, still, stimme
+me Awe - outside | What if you were the last human on Earth tomorrow? | Was wäre, wenn du morgen der letzte Mensch auf der Erde wärst? | HELLO?! / HALLO?!
+me Smile coffee home | The first morning is actually really nice. | Der erste Morgen ist eigentlich richtig schön. | AHHH!
+me SmileBig car outside | There is no traffic, no alarm clock, and no boss. | Kein Stau, kein Wecker und kein Chef. | FREE! / FREI!
+me Cheeky money outside | You park right in front of the supermarket, across four spaces. | Du parkst direkt vor dem Supermarkt, quer über vier Plätze. | PERFECT! / PERFEKT!
+me LoveGrin cake kitchen crumbs | For breakfast you have cake, because who is going to stop you? | Zum Frühstück gibt es Torte, denn wer soll dich aufhalten? | YUM! / LECKER!
+me Awe phone home | Then the lights go out, and that happens within a few hours or days. | Dann geht das Licht aus, und das passiert nach wenigen Stunden oder Tagen. | CLICK! / KLICK!
+me Concerned laptop home | Power plants need people, and those people are gone. | Kraftwerke brauchen Menschen, und die sind weg. | OH...
+me ConcernedFear food kitchen sweat | Now the race against the freezer begins. | Jetzt beginnt das Rennen gegen die Tiefkühltruhe. | HURRY! / SCHNELL!
+me Tired pizza kitchen | You eat eleven frozen pizzas in two days. | Du isst elf Tiefkühlpizzen in zwei Tagen. | BURP! / RÜLPS!
+me Suspicious coffee kitchen | Soon after that, no more water comes out of the tap. | Kurz danach kommt kein Wasser mehr aus dem Hahn. | DRIP... / TROPF...
+me Smile gift home | But bottles and cans will last you for years. | Aber Flaschen und Dosen reichen dir für viele Jahre. | LUCKY! / GLÜCK!
+me Driven car outside | So you take a sports car and drive to the sea. | Also nimmst du dir einen Sportwagen und fährst ans Meer. | VROOM! / BRUMMM!
+me Concerned car outside | Do it soon, because petrol goes bad after some months. | Mach das bald, denn Benzin wird nach einigen Monaten schlecht. | PFFT!
+me Suspicious - outside | After a while, grass grows through the road. | Nach einer Weile wächst Gras durch die Straße. | RUSTLE! / RASCHEL!
+me SmileBig heart outside confetti | A dog starts to follow you, and you call him Boss. | Ein Hund läuft dir hinterher, und du nennst ihn Chef. | WOOF! / WUFF!
+me SmileLol heart home | Now you have a boss again. | Jetzt hast du wieder einen Chef. | HA HA!
+me Calm - home | The hardest part is not the food, it is the quiet. | Das Schwerste ist nicht das Essen, sondern die Stille. | ...
+me Tired phone home | You listen to old voice messages, just to hear somebody. | Du hörst alte Sprachnachrichten an, nur um jemanden zu hören.
+me Blank phone home | And then your phone rings. | Und dann klingelt dein Handy. | RING! / KLINGEL!
+me Awe phone home | Who do you hope it is? | Wer soll dran sein? | ?!

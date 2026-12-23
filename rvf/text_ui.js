@@ -30,7 +30,7 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
   if(op==="translate")$("tx-lang").value=de()?"en":"de";suggest()}
  function suggest(){const n=words();$("tx-words").value=n?Math.max(20,Math.round(n*({shorten:.5,lengthen:1.6}[OP]||1)/10)*10):""}
  function info(){const n=words();$("tx-info").textContent=`${n} Wörter, etwa ${Math.round(n/wps(LANG||(de()?"de":"")))} Sekunden gesprochen`;try{localStorage.setItem("aiclips_text",JSON.stringify({title:$("tx-title").value,body:$("tx-body").value,source:SRC,language:LANG}))}catch(e){}}
- function source(){$("tx-src").hidden=!SRC;if(!SRC)return;const u=/^https:\/\//.test(SRC.url||"")?SRC.url:"";$("tx-src").innerHTML=`Fremder Beitrag${SRC.author?" von u/"+esc(SRC.author):""}${SRC.subreddit?" aus r/"+esc(SRC.subreddit):""}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Original ansehen</a>`:""}<br>Der Text gehört dem Autor. Bitte nicht wörtlich verwenden.`}
+ function source(){const foreign=SRC&&SRC.kind!=="preset";$("tx-src").hidden=!foreign;if(!foreign)return;const u=/^https:\/\//.test(SRC.url||"")?SRC.url:"";$("tx-src").innerHTML=`Fremder Beitrag${SRC.author?" von u/"+esc(SRC.author):""}${SRC.subreddit?" aus r/"+esc(SRC.subreddit):""}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Original ansehen</a>`:""}<br>Der Text gehört dem Autor. Bitte nicht wörtlich verwenden.`}
  function put(d){$("tx-title").value=d.title||"";$("tx-body").value=d.body||"";SRC=d.source||null;LANG=d.language||"";source();info();suggest();parts([])}
  const cur=()=>({title:$("tx-title").value.trim(),body:$("tx-body").value.trim(),source:SRC,language:LANG});
  function push(){HIST.push(cur());HIST=HIST.slice(-30);$("tx-undo").disabled=false}
@@ -40,7 +40,7 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
  function use(s){if(!s.body){$("tx-err").textContent="Der Text ist noch leer.";return}if(typeof window.useStory==="function")return window.useStory(s);$("story").value=s.title+"\n"+s.body;STORY_ID=null;est();go("create")}
  function busy(on){BUSY=on;$("tx-go").disabled=on;$("tx-use").disabled=on;$("tx-clear").disabled=on;$("tx-undo").disabled=on||!HIST.length;$("tx-stop").hidden=!on;$("tx-prog").hidden=!on;$("tx-body").readOnly=on;$("tx-title").readOnly=on;if(!on){$("tx-label").textContent="";TASK=null}else $("tx-prog").firstElementChild.style.width="0"}
  window.editText=(item,opts={})=>{go("text");if(BUSY){$("tx-err").textContent="Es wird gerade noch ein Text bearbeitet. Bitte kurz warten oder abbrechen.";return false}
-  if($("tx-body").value.trim())push();put(item);$("tx-lang").value="";$("tx-style").value=opts.style||"";$("tx-wish").value=opts.wish||"";setOp(opts.op||(item.source?"retell":"rephrase"));
+  if($("tx-body").value.trim())push();put(item);$("tx-lang").value="";$("tx-style").value=opts.style||"";$("tx-wish").value=opts.wish||"";setOp(opts.op||(item.source&&item.source.kind!=="preset"?"retell":"rephrase"));
   if(opts.language)$("tx-lang").value=opts.language;if(opts.target_words)$("tx-words").value=opts.target_words;$("tx-err").textContent="";if(opts.start)run(opts.use);return true};
  $("tx-ops").onclick=e=>{const b=e.target.closest("[data-op]");if(b&&!BUSY)setOp(b.dataset.op)};
  // Ganzen Reddit-Beitrag eingefügt: Titel, Text und Autor heraussuchen
@@ -60,7 +60,7 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
   catch(e){back();$("tx-err").textContent=e.message}busy(false);info()}
  $("toedit").onclick=()=>{const [t,...b]=$("story").value.trim().split("\n");window.editText({title:t||"",body:b.join("\n").trim(),source:SOURCE})};
  try{put(JSON.parse(localStorage.getItem("aiclips_text"))||{})}catch(e){}
- setOp(SRC?"retell":"rephrase");
+ setOp(SRC&&SRC.kind!=="preset"?"retell":"rephrase");
 
  /* Einstellungen: Sprachmodell */
  let PROV="local",TOUCHED=false;
