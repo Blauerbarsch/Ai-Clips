@@ -57,7 +57,8 @@ SCENE = {"type": "object", "properties": {
     "item_x": {"type": "number"}, "bubble_actor": {"type": "string"}, "bubble": {"type": "string"},
     "particles": {"type": "string", "enum": PARTICLES}, "particles_actor": {"type": "string"},
     "punch": {"type": "boolean"}, "beat": {"type": "number"}, "beat_sfx": {"type": "string", "enum": SFX}},
-    "required": ["first_sentence", "last_sentence", "bg", "setting", "actors", "word", "beat_sfx"],
+    "required": ["first_sentence", "last_sentence", "bg", "burst", "setting", "actors", "word", "item", "bubble",
+                 "bubble_actor", "particles", "beat_sfx"],
     "additionalProperties": False}
 DEFAULTS = {"burst": False, "setting_label": "", "word": "", "item": "none", "item_label": "", "item_x": 0.55,
             "bubble_actor": "", "bubble": "", "particles": "none", "particles_actor": "", "punch": False, "beat": 0.55,
@@ -84,6 +85,8 @@ Rules:
   one). Scenes are only 2 to 4 seconds long, so cuts are fast.
 - 1 to 3 characters per scene; x from -1 (left) to 1 (right). A single "close" character fits x=0. Put the item where no
   character stands (item_x). Never cover faces with items.
+- When a sentence mentions a thing from the item list (cake, phone, money ...), show that item. When someone speaks, put
+  the core of the line in a bubble. Use particles for strong emotions.
 - Consecutive scenes should change bg colour. Exaggerate emotions. Keep text very short and readable on a phone.
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
@@ -100,6 +103,12 @@ def _pick(val, allowed, default):
 
 def _num(val, low, high, default):
     return min(high, max(low, float(val))) if isinstance(val, (int, float)) else default
+
+
+def _short(text, n):
+    """Kürzt an einer Wortgrenze, damit in der Sprechblase kein halbes Wort steht."""
+    text = text.strip()
+    return text if len(text) <= n else text[:n - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 
 def _fix_scene(sc, cast):
@@ -130,8 +139,8 @@ def _fix_scene(sc, cast):
     here = [a["id"] for a in actors]
     sc.update(actors=actors, bg=_pick(sc.get("bg"), BGS, "blue"), setting=_pick(sc.get("setting"), SETTINGS, "none"),
               setting_label=str(sc["setting_label"])[:4], word=str(sc["word"])[:9], item=_pick(sc["item"], ITEMS, "none"),
-              item_label=str(sc["item_label"])[:18], item_x=_num(sc["item_x"], -1, 1, 0.55),
-              bubble=str(sc["bubble"])[:26], bubble_actor=_pick(sc["bubble_actor"], here, here[0]),
+              item_label=_short(str(sc["item_label"]), 18), item_x=_num(sc["item_x"], -1, 1, 0.55),
+              bubble=_short(str(sc["bubble"]), 26), bubble_actor=_pick(sc["bubble_actor"], here, here[0]),
               particles=_pick(sc["particles"], PARTICLES, "none"),
               particles_actor=_pick(sc["particles_actor"], here, here[0]), beat=_num(sc["beat"], 0, 1, 0.55),
               beat_sfx=_pick(sc["beat_sfx"], SFX, "none"), burst=bool(sc["burst"]), punch=bool(sc["punch"]))

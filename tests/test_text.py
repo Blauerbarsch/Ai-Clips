@@ -194,6 +194,10 @@ class Plan(Base):
             self.covered(p)
         self.covered(scenes.plan_scenes("Titel", self.S, "", lambda m: None))
 
+    def test_bubble_is_cut_between_words(self):
+        self.assertEqual(cartoon_plan._short("My roommate ate my birthday cake", 26), "My roommate ate my…")
+        self.assertEqual(cartoon_plan._short("Nope!", 26), "Nope!")
+
     def test_sloppy_model_still_gives_valid_scenes(self):
         def reply(d):
             if "cast" in d["format"]["properties"]:
