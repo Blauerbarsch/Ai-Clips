@@ -46,11 +46,11 @@ export type FaceProps = {
   face: string; talking?: boolean; f: number; seed?: number; // f = Bildnummer
   ink?: string; skin?: string; // skin = Farbe der Lider
   gap?: number; r?: number; sw?: number; // Augenabstand, Augengröße, Strichstärke
-  brow?: string; mouthY?: number; white?: string; lashes?: boolean; glasses?: string; blush?: string;
+  brow?: string; mouthY?: number; white?: string; lashes?: boolean; glasses?: string; blush?: string; mouthScale?: number;
 };
 let uid = 0;
 // Zeichnet um den Punkt zwischen den Augen (0,0), etwa 200 breit. Blinzelt und spricht von selbst.
-export const Face: React.FC<FaceProps> = ({ face, talking, f, seed = 0, ink = "#1b1b1b", skin = "#fff", gap = 50, r = 42, sw = 8, brow, mouthY = 92, white = "#fff", lashes, glasses, blush = "#ff8a80" }) => {
+export const Face: React.FC<FaceProps> = ({ face, talking, f, seed = 0, ink = "#1b1b1b", skin = "#fff", gap = 50, r = 42, sw = 8, brow, mouthY = 92, white = "#fff", lashes, glasses, blush = "#ff8a80", mouthScale = 1 }) => {
   const [id] = React.useState(() => `face${uid++}`);
   const x = faceOf(face);
   const blink = (f + seed * 37) % 83 < 4 && x.extra !== "shut";
@@ -88,16 +88,18 @@ export const Face: React.FC<FaceProps> = ({ face, talking, f, seed = 0, ink = "#
           </>
         )}
         {lashes && <path d={`M${cx + s * r * 0.72} ${-ry * 0.72} l${s * 14} -12 M${cx + s * r * 0.95} ${-ry * 0.35} l${s * 17} -6`} {...line} strokeWidth={sw * 0.8} />}
-        <path d={`M${cx - s * r * 0.75} ${-ry - 16 - x.brow[0] - x.brow[1] * 0.42} Q ${cx} ${-ry - 26 - x.brow[0]} ${cx + s * r * 0.8} ${-ry - 14 - x.brow[0] + x.brow[1] * 0.42 - (x.skew && s > 0 ? x.skew : 0)}`}
-          {...line} stroke={brow ?? ink} strokeWidth={sw * 1.7} />
         {x.extra === "bags" && <path d={`M${cx - r * 0.6} ${ry + 9} Q ${cx} ${ry + 20} ${cx + r * 0.6} ${ry + 9}`} {...line} strokeWidth={sw * 0.6} />}
         {x.extra === "blush" && <ellipse cx={cx + s * r * 0.75} cy={ry + 16} rx={22} ry={12} fill={blush} opacity={0.75} />}
         {x.extra === "stars" && <path transform={`translate(${cx - r * 0.35} ${-r * 0.4}) scale(${0.8 + Math.sin(f / 5) * 0.2})`} d="M0 -13 L4 -4 L13 0 L4 4 L0 13 L-4 4 L-13 0 L-4 -4Z" fill="#fff" />}
       </g>
     );
   });
+  const brows = [-1, 1].map((s) => {
+    const cx = s * gap, y = -ry - 17 - x.brow[0], k = x.brow[1] * 0.85;
+    return <path key={s} d={`M${cx - s * r * 0.8} ${y - k} Q ${cx} ${y - 11 - Math.abs(k) * 0.15} ${cx + s * r * 0.85} ${y + k - (x.skew && s > 0 ? x.skew : 0)}`} {...line} stroke={brow ?? ink} strokeWidth={sw * 1.9} />;
+  });
   // Mund: beim Sprechen geht er auf und zu, die Stimmung (Biegung, Zähne) bleibt
-  const [w, open, bend] = x.mouth;
+  const [w, open, bend] = x.mouth.map((v) => v * mouthScale);
   const beat = [1, 0.25, 0.7, 0.1, 0.85, 0.45][Math.floor(f / 3 + seed) % 6];
   const h = talking ? Math.max(open, 30) * beat : open;
   const sk = x.skew ?? 0;
@@ -123,8 +125,9 @@ export const Face: React.FC<FaceProps> = ({ face, talking, f, seed = 0, ink = "#
     <g>
       {eyes}
       {mouth}
-      {x.extra === "vein" && <path transform={`translate(${gap + r + 6} ${-ry - 34}) scale(${1 + Math.sin(f / 2) * 0.12})`} d="M-14 -4 Q-4 -4 -4 -14 M4 -14 Q4 -4 14 -4 M14 4 Q4 4 4 14 M-4 14 Q-4 4 -14 4" {...line} stroke="#e5203a" />}
+      {x.extra === "vein" && <path transform={`translate(${gap + r + 6} ${-ry - 34}) scale(${1.6 + Math.sin(f / 2) * 0.16})`} d="M-14 -4 Q-4 -4 -4 -14 M4 -14 Q4 -4 14 -4 M14 4 Q4 4 4 14 M-4 14 Q-4 4 -14 4" {...line} stroke="#e5203a" />}
       {glasses && glasses !== "None" && <Glasses kind={glasses} gap={gap} r={r} ink={ink} sw={sw} />}
+      {brows}
     </g>
   );
 };
