@@ -56,7 +56,7 @@ profiles:
     music: assets/music/epic
     hashtags: "#hfy #humanityfyeah #scifi #redditstories #scifistory #storytime #reddit"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: st_M4, speed: 1.2}
+      voice: {voice: st_M4, speed: 1.05}
       hashtags: "#hfy #scifi #geschichten #menschheit #storytime #redditgeschichten"
     skip_flairs: [Meta, Announcement]
 
@@ -80,7 +80,7 @@ profiles:
     music: assets/music/tension
     hashtags: "#revenge #prorevenge #maliciouscompliance #redditstories #storytime #karma"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: de_thorsten, speed: 1.12}
+      voice: {voice: de_thorsten, speed: 1.0}
       hashtags: "#rache #karma #geschichten #storytime #redditgeschichten #genugtuung"
 
   drama:
@@ -103,7 +103,7 @@ profiles:
     music: assets/music/chill
     hashtags: "#aita #amitheasshole #redditstories #relationships #drama #storytime"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: st_F2, speed: 1.2}
+      voice: {voice: st_F2, speed: 1.05}
       hashtags: "#bida #drama #beziehung #storytime #redditgeschichten #familie"
     skip_flairs: [META, "Open Forum"]
 
@@ -127,7 +127,7 @@ profiles:
     music: assets/music/dark
     hashtags: "#creepy #scarystories #truescarystories #letsnotmeet #reddit #horrorstory"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: st_M2, speed: 1.1}
+      voice: {voice: st_M2, speed: 1.05}
       hashtags: "#gruselig #horrorgeschichten #storytime #redditgeschichten #creepy #gänsehaut"
 
   worklife:
@@ -150,7 +150,7 @@ profiles:
     music: assets/music/chill
     hashtags: "#customerservice #retail #techsupport #entitledparents #redditstories #storytime"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: st_M1, speed: 1.2}
+      voice: {voice: st_M1, speed: 1.05}
       hashtags: "#arbeit #kundenservice #büroalltag #storytime #redditgeschichten #chef"
 
   tifu:
@@ -173,7 +173,7 @@ profiles:
     music: assets/music/chill
     hashtags: "#tifu #funnystories #redditstories #storytime #confession #fail"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
-      voice: {voice: st_F1, speed: 1.2}
+      voice: {voice: st_F1, speed: 1.05}
       hashtags: "#fail #peinlich #lustig #storytime #redditgeschichten #missgeschick"
 
   # Deutscher Account: deutschsprachige Story-Subreddits sind klein, daher Storys
@@ -190,7 +190,7 @@ profiles:
     min_words: 120
     max_words: 1000
     max_parts: 3
-    voice: {voice: de_thorsten, speed: 1.1}
+    voice: {voice: de_thorsten, speed: 1.0}
     accent_color: "#FFCC00"
     visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
