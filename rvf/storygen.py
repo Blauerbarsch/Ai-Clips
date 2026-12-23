@@ -1,36 +1,111 @@
-"""Schreibt aus deinem eigenen Prompt eine fertige Story (Titel + Text) in passender Länge."""
-import json
+"""Schreibt aus deinem eigenen Prompt eine fertige Story (Titel + Text) in passender Länge.
+Benutzt das eingestellte Sprachmodell (rvf/llm.py), normalerweise lokal. Lange Storys entstehen Abschnitt für Abschnitt,
+weil lokale Modelle in einem Rutsch zu kurz schreiben."""
+import re
+
+from . import llm
 
 WORDS_PER_SECOND = 2.7   # Kokoro bei Tempo ~1.15
+LANGUAGES = {"de": "German", "en": "English"}
 
-SCHEMA = {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
-          "required": ["title", "body"], "additionalProperties": False}
+STYLE = ("You write gripping first-person stories in the style of popular Reddit story posts, to be read aloud by a "
+         "narrator in a short video. Plain spoken language, short sentences, concrete details, dialogue in quotes, a "
+         "strong hook in the first sentence and a satisfying ending. Paragraphs of 2 to 4 sentences. "
+         "No markdown, no headings, no hashtags, no emojis, no comments about your work. "
+         "In German: natural everyday German as people really speak it, never word-for-word English phrasing.")
+
+OUTLINE = {"type": "object", "properties": {
+    "title": {"type": "string"}, "people_and_places": {"type": "string"},
+    "beats": {"type": "array", "items": {"type": "string"}}},
+    "required": ["title", "people_and_places", "beats"], "additionalProperties": False}
 
 
-def write_story(prompt, seconds_total, parts=1, language="English", channel="", model="claude-opus-5-5"):
-    import anthropic
+class NullJob:
+    """Fortschritt/Abbruch. Die Oberfläche übergibt ihren eigenen Auftrag mit denselben Methoden."""
+    def step(self, label, done=0, total=0): pass
+    def show(self, text): pass
+    def cancelled(self): return False
 
-    words = int(seconds_total * WORDS_PER_SECOND)
-    client = anthropic.Anthropic()
+
+def lang_code(language, default="en"):
+    l = str(language or "").strip().lower()
+    return "de" if l.startswith(("de", "ger")) else "en" if l.startswith("en") else default
+
+
+def ask(job, system, user, words, prefix="", temperature=1.0):
+    """Fließtext vom Modell, mit Live-Anzeige. words = erwartete Länge (begrenzt Endlosschleifen)."""
+    return tidy(llm.chat(system, user, max_tokens=int(words * 4 + 400), temperature=temperature,
+                         on_text=lambda t: job.show(prefix + t), cancelled=job.cancelled,
+                         on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist")))
+
+
+def ask_json(job, system, user, schema, check=None, max_tokens=4000, temperature=0.9):
+    return llm.chat_json(system, user, schema, check=check, max_tokens=max_tokens, temperature=temperature,
+                         cancelled=job.cancelled,
+                         on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist"))
+
+
+def tidy(t):
+    """Entfernt, was Modelle gern drumherum schreiben (Codeblöcke, Vorreden, Markdown)."""
+    t = re.sub(r"^```\w*\n|\n```$", "", t.strip())
+    t = re.sub(r"\A(?:here(?:'s| is| are)|hier (?:ist|sind|kommt)|sure|gerne|natürlich|okay|ok)\b[^\n]{0,120}:\s*\n+", "", t,
+               flags=re.I)
+    t = re.sub(r"\*\*|__|^#+\s*|^\s*---+\s*$", "", t, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def split_title(text):
+    """Antwort im Format „Titel, Leerzeile, Story“."""
+    first, _, rest = tidy(text).partition("\n")
+    if not rest.strip():
+        raise llm.LLMError("Das Modell hat keine vollständige Story geliefert. Bitte noch einmal versuchen.")
+    return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
+
+
+def write_long(job, outline, words, language, extra=""):
+    """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan."""
+    beats, body = outline["beats"], ""
+    per = max(80, round(words / len(beats)))
+    plan = "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats))
+    for i, beat in enumerate(beats):
+        job.step(f"Schreibe Abschnitt {i + 1} von {len(beats)}", i, len(beats))
+        last = i == len(beats) - 1
+        user = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
+                f"People and places: {outline['people_and_places']}\n{extra}\n\nOutline of the whole story:\n{plan}\n\n")
+        if body:
+            user += f"The story so far ends like this:\n...{' '.join(body.split()[-130:])}\n\n"
+        user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
+                 + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ")
+                 + ("Bring the story to a satisfying end." if last else "Stop after this section, do not end the story yet."))
+        body = (body + "\n\n" + ask(job, STYLE, user, per, prefix=body + "\n\n" if body else "")).strip()
+        job.show(body)
+    return body
+
+
+def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None):
+    job = job or NullJob()
+    language = lang_code(language)
+    words = max(60, int(seconds_total * WORDS_PER_SECOND))
     part_hint = (f"It will be cut into {parts} parts, so build a cliffhanger near every 1/{parts} of the text."
                  if parts and parts > 1 else "")
-    system = ("You write gripping first-person stories in the style of popular Reddit story posts, "
-              "to be read aloud by a narrator in a short video. Plain spoken language, short sentences, "
-              "concrete details, dialogue in quotes, a strong hook in the first sentence and a satisfying ending. "
-              "No markdown, no hashtags, no emojis. The title is a Reddit-style post title.")
-    resp = client.beta.messages.create(
-        model=model, max_tokens=16000,
-        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
-        system=system,
-        messages=[{"role": "user", "content":
-                   f"Channel: {channel}\nLanguage: {language}\nLength: about {words} words.\n{part_hint}\n\n"
-                   f"Story idea from the creator:\n{prompt}"}],
-    )
-    if resp.stop_reason == "refusal":
-        raise RuntimeError("Die KI hat diesen Prompt abgelehnt")
-    data = json.loads(next(b.text for b in resp.content if b.type == "text"))
-    return data["title"].strip(), data["body"].strip()
+    idea = (f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n"
+            f"{part_hint}\n\nStory idea from the creator:\n{prompt}")
+    if words <= (700 if llm.is_local() else 4000):
+        job.step("Schreibe Story")
+        return split_title(ask(job, STYLE + "\nAnswer format: the Reddit-style post title on the first line, then an "
+                                            "empty line, then the story.", idea, words))
+    n = max(2, round(words / (420 if llm.is_local() else 1500)))
+    job.step("Plane den Ablauf", 0, n)
+    outline = ask_json(job, STYLE, f"{idea}\n\nDo not write the story yet. Plan it: a Reddit-style title, the people "
+                       f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
+                       "what happens, with rising tension and the resolution only in the last beat.", OUTLINE,
+                       check=_need_beats)
+    return outline["title"].strip(), write_long(job, outline, words, language, part_hint)
+
+
+def _need_beats(d):
+    if not [b for b in d["beats"] if isinstance(b, str) and b.strip()]:
+        raise ValueError("kein Ablauf")
 
 
 def parse_own_text(text):
