@@ -1,0 +1,19 @@
+# Bilder für die 3D-Stile
+
+Hier entstehen die fertigen Bildteile für die Stile Handpuppen, Sprechende Sachen, Comic in 3D und Ballonfiguren.
+Zum Benutzen von AI Clips braucht man diesen Ordner **nicht**: Die Bilder liegen fertig in `cartoon/public/`.
+Nur wer Figuren ändern oder neue bauen will, braucht Blender als Python-Modul (kostenlos, GPL; die Bilder daraus sind frei nutzbar):
+
+    pip install -r requirements.txt                              # Python 3.13
+    python puppen.py --out ../cartoon/public/puppen --scale .75  # rechnet nur, was noch fehlt (--neu: alles)
+    python puppen.py --out /tmp/test --figur mia --stimmung froh --scale .3      # schneller Test
+    python kulisse.py --stil puppen --out ../cartoon/public/raum3d               # Räume, Theken, Gegenstände
+
+- `form.py`: weiche Körper aus Distanzfeldern (zusammendrücken, eindrücken, bemalen), aus dem Knete-Stil
+- `bau.py`: Materialien, Augen, Lider, Fell, Licht
+- `stimmung.py`: 12 Stimmungen und die Mundformen, je Mund drei Stufen (zu, halb, offen)
+- `teile.py`: rechnet ein Teil freigestellt und schreibt Größe und Drehpunkt in `kit.json`
+- `raeume.py`, `dinge.py`: Kulissen und Gegenstände, die sich die Stile teilen
+- `luckiest.ttf`: Luckiest Guy (Apache-Lizenz 2.0)
+
+Zusammengesetzt und bewegt wird alles in `cartoon/src/sprite3d.tsx`.
