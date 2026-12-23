@@ -6,7 +6,7 @@
 - 2D-Comic-Videos gehen, sobald die nötigen Teile da sind. Die freiwilligen laden daneben weiter.
 - Weitere Teile melden sich in einem eigenen Modul an, siehe PARTS.
 - Vorhandene Installationen (ComfyUI, Modelle, Stimmen) werden erkannt und mitbenutzt, nie überschrieben.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt. Gestartet wird es bei Bedarf (rvf/ollama_service.py).
+- Das Sprachmodell richtet rvf/setup_llm.py ein. Gestartet wird es nur bei Bedarf (rvf/ollama_service.py).
 
 POST /api/setup/check   {}                 -> Zustand
 POST /api/setup/run     {"ids": [...]}     -> startet die Schritte
@@ -364,7 +364,7 @@ def check_voices(base, cfg):
 
 def _voice_action(d, pkg):
     p = lang.PACKAGES[pkg]
-    return _action("voice:" + pkg, "Laden", p["name"], p["mb"], 0, d, p["license"], p["url"],
+    return _action("voice:" + pkg, "Laden", p["name"], p["mb"], 13000 if pkg == "qwen" else 0, d, p["license"], p["url"],
                    auto=pkg == "de_DE-thorsten-medium", missing=not lang.installed(d, pkg))
 
 
@@ -895,7 +895,26 @@ def do_voice(task, base, cfg, pkg):
     for rel, url in tts.package_urls(pkg):
         dest = os.path.join(d, *rel.split("/"))
         if not os.path.isfile(dest):
-            done += _download(task, url, dest, done=done, total=total)
+            done += _download(task, url, dest, sha=tts.QWEN_SHA.get(rel), done=done, total=total)
+    if pkg == "qwen":
+        _qwen_env(task, d)
+
+
+def _qwen_env(task, d):
+    """Eigene Python-Umgebung mit PyTorch für die Qwen-Stimme. Die Merkdatei entsteht erst nach der Prüfung."""
+    ready = os.path.join(d, *lang.QWEN_READY.split("/"))
+    if os.path.isfile(ready):
+        return
+    uv, py, env = _get_uv(task), tts.qwen_python(d), os.path.join(d, "qwen-env")
+    task.label, task.pct = "PyTorch für die Qwen-Stimme wird geladen", None
+    if not os.path.isfile(py):
+        _run(task, [uv, "venv", "--python", "3.12", env])
+    _run(task, [uv, "pip", "install", "--python", py, "torch>=2.6,<2.17", "torchaudio", "--extra-index-url", TORCH_INDEX])
+    _run(task, [uv, "pip", "install", "--python", py, "qwen-tts==0.1.1", "soundfile"])
+    task.label = "Qwen-Stimme wird geprüft"
+    _run(task, [py, "-c", "import torch, qwen_tts; print(torch.__version__, torch.cuda.is_available())"])
+    with open(ready, "w", encoding="utf-8") as f:
+        f.write("vollständig\n")
 
 
 def do_window(task, base, cfg):

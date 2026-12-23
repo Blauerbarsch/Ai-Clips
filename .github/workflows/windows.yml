@@ -33,6 +33,7 @@ jobs:
       - name: Bilder und Testvideo aufheben
         if: always()
         uses: actions/upload-artifact@v4
+        continue-on-error: true      # nur zum Ansehen: ein voller Speicher bei GitHub darf den Release nicht verhindern
         with:
           name: pruefung
           path: shots
@@ -43,6 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $pre = if ($env:VERSION -match '-') { @("--prerelease") } else { @() }
-          gh release create "v$env:VERSION" "dist\AI-Clips-Setup-$env:VERSION.exe" --target "${{ github.sha }}" --title "AI Clips $env:VERSION" --notes-file packaging\release-text.md @pre
+          $a = @("release", "create", "v$env:VERSION", "dist\AI-Clips-Setup-$env:VERSION.exe", "--target", "${{ github.sha }}",
+                 "--title", "AI Clips $env:VERSION", "--notes-file", "packaging\release-text.md")
+          if ($env:VERSION -match '-') { $a += "--prerelease" }
+          gh @a
           if ($LASTEXITCODE) { exit 1 }

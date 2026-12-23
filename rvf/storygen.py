@@ -156,8 +156,8 @@ def _sized(job, user, words, before, style=STYLE):
 
 
 PROOF = ("You are a careful proofreader and native speaker. Correct spelling, grammar, wrong or invented words, stray "
-         "letters from other alphabets, literally translated phrases and sentences that say the opposite of what is meant. "
-         "Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
+         "letters from other alphabets and sentences that say the opposite of what is meant. If nobody would say a phrase "
+         "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
          "Answer only with the corrected text.")
 # Kyrillische Buchstaben, die lokale Modelle manchmal mitten in ein lateinisches Wort mischen
 _LOOKALIKE = str.maketrans("авекмнопрстухдиіАВЕКМНОРСТХ", "abekmnoprctyxdiiABEKMHOPCTX")
@@ -189,6 +189,13 @@ def proofread(job, text, language):
         labels = [re.findall(r"(?m)^(EDIT|UPDATE): ", t) for t in (old, new)]
         out.append(new if 0.85 * words <= count_words(new) <= 1.15 * words and labels[0] == labels[1] else old)
     return latin("\n\n".join(out), language)
+
+
+def without_title(title, body):
+    """Der Titel wird schon vorgelesen. Wiederholt ihn der erste Satz, fällt der Satz weg."""
+    plain = lambda t: re.sub(r"\W+", " ", t).strip().lower()     # noqa: E731
+    first = re.match(r"\s*(.+?[.!?…]+[\"”“’»)]*)\s+(?=\S)", body, re.S)
+    return body[first.end():] if first and plain(first[1]) == plain(title) else body
 
 
 def _with_labels(text):
@@ -267,7 +274,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
         if language == "de" and _AITA.search(wish):
             title = _aita_de(title)
             body = re.sub(r"\b(?:die|der|das) Arschlose\b", "das Arschloch", body)
-        body = _without_title(body, title)
+        body = without_title(title, body)
         # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
         if llm.is_local() and language != "en":
             body = proofread(job, body, language)
@@ -296,13 +303,6 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
 def _aita_de(title):
     """„Bin ich die Arschlose, weil …“ und ähnliche Erfindungen des Modells: feste Frage davor."""
     return re.sub(r"^\W*bin ich (?:hier )?(?:das|die|der)?\s*[\w-]+(?: [\w-]+)?,? (weil|wenn|dass)\b", r"Bin ich das Arschloch, \1", title.strip(), flags=re.I)
-
-
-def _without_title(body, title):
-    """Das Modell wiederholt gern den Titel am Anfang, dann würde er zweimal vorgelesen."""
-    words = re.findall(r"\w+", title)
-    m = re.match(r"\W*" + r"\W+".join(map(re.escape, words)) + r"(?:[^\w\s]*[.!?…][^\w\s]*\s+|[^\w\s]*\n\s*)(?=\S)", body, re.I) if words else None
-    return body[m.end():].strip() if m else body
 
 
 def _need_beats(d):

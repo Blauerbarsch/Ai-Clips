@@ -223,7 +223,7 @@ class Service(Base):
     def test_start_fails_with_help(self):
         self.systemctl = None
         with mock.patch.object(ollama_service, "_run", lambda c, timeout=0: (1, "nein")):
-            with self.assertRaisesRegex(llm.Unavailable, "in deiner Zentrale"):
+            with self.assertRaisesRegex(llm.Unavailable, "von Hand"):
                 llm.chat("s", "u")
 
 
@@ -258,6 +258,12 @@ class Wish(Base):
         spoken = textproc.clean(r["body"], lang="de")
         self.assertIn("Edit: sie rief an.", spoken)
         self.assertIn("Update: Danach", spoken)
+
+    def test_title_is_not_told_twice(self):
+        t = "Bin ich das Arschloch, weil ich ging?"
+        self.assertEqual(storygen.without_title(t, f"„{t}“ Ich bin 26.\n\nMehr."), "Ich bin 26.\n\nMehr.")
+        for body in ("Ich bin 26. Mehr.", t, "Bin ich das Arschloch? Ja."):
+            self.assertEqual(storygen.without_title(t, body), body)
 
     def test_length_fits_the_voice(self):
         self.assertAlmostEqual(storygen.words_per_second("de", 1.2), 3.78, 1)     # deutsche Stimmen sprechen schneller

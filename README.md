@@ -41,6 +41,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Planer mit Kalender:** viele Videos Tage im Voraus einplanen, auch als Serie, mit Uhrzeit und erlaubten Zeitfenstern. Ist die Grafikkarte belegt, wartet der Planer, siehe [Videos planen](#videos-planen)
 - **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
 - **Aktualisieren-Knopf:** holt die neueste Version (Windows: aus den Releases, Linux: aus diesem Repo); Videos und eigene Einstellungen bleiben erhalten
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
@@ -56,7 +57,9 @@ Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
   ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
   KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt. AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
+- **Das Sprachmodell** ist ein normaler Haken in der Liste: Ollama und ein Gemma-4-Modell passend zur Grafikkarte (ab 12 GB das große, darunter ein kleineres).
+  Das geht ohne Administratorrechte. Ein vorhandenes Ollama wird erkannt und mitbenutzt. Ohne Nvidia-Karte ist der Haken nicht vorausgewählt, weil es dann langsam ist.
+  AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
 
 Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
@@ -81,6 +84,21 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
 
+### Videos planen
+Seite **Planer**, oder „Einplanen“ neben „Video rendern“ für den Text, der gerade in „Erstellen“ steht.
+- **Neu planen:** Quelle (Story-Sammlung, eigener Text oder Preset), Tag, Uhrzeit, Anzahl und Wiederholung wählen, zum Beispiel
+  „10 Videos ab 2 Uhr, täglich“. Im Kalender lassen sich Termine mit der Maus verschieben.
+- **Zeitfenster:** Außerhalb davon beginnt kein geplantes Video, auch keines, das voraussichtlich nicht mehr fertig würde. Der Rest wartet
+  auf das nächste Fenster. „Video rendern“ von Hand geht immer. Die Dauer schätzt AI Clips aus deinen früheren Videos.
+- **Grafikkarte:** Vor jedem Video prüft der Planer Auslastung und freien Speicher (nur Nvidia) und einen Spielmodus, falls es auf dem PC
+  einen gibt. Ist etwas belegt, wartet er und zeigt den Grund. Andere Programme beendet er nie.
+- **Der PC muss an sein.** Das Fenster darf zu sein: Unter Windows läuft AI Clips dann unsichtbar weiter, solange etwas geplant ist.
+  Nach einem Neustart geht es erst weiter, wenn AI Clips offen ist oder „Nach dem Anmelden mitstarten“ eingeschaltet ist.
+- **Ruhezustand:** Während ein geplantes Video entsteht, schläft der PC nicht von selbst ein. „PC aus dem Ruhezustand wecken“ ist freiwillig
+  und klappt nicht auf jedem PC.
+- **Verpasst:** War der PC aus, fragt der Planer, ob er nachholen oder überspringen soll (einstellbar).
+- Nach zwei Fehlern hintereinander hält ein Termin an, statt die ganze Nacht weiterzuprobieren.
+
 ### Speicherort und NAS (SMB)
 Unter **Einstellungen → Speicherort** wählst du, wohin fertige Videos kopiert werden:
 - **Ordner wählen:** jeder Ordner auf dem PC, auch USB-Laufwerke und schon eingebundene Freigaben. Unter Bazzite sieht
@@ -101,7 +119,7 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 - **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
   ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
   wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
-- Unter Windows und ohne diesen Dienst muss Ollama laufen. AI Clips sagt dann, was zu tun ist.
+- Gibt es diesen Dienst nicht (auch unter Windows), startet AI Clips das installierte oder das selbst eingerichtete Ollama.
 - Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
   „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
@@ -195,7 +213,7 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Alter Grafik-Look** ohne KI-Bilder: `visual` im Profil entfernen (dann gilt `theme`)
 - **Musik**: mp3s in den `music:`-Ordner des Profils legen (Lautstärke `music_volume`)
 - **ElevenLabs-Stimme**: `voice: {engine: elevenlabs, voice: <voice_id>}` + `ELEVENLABS_API_KEY`
-- **Deutsch pro Profil**: Stimme und Hashtags stehen unter `de:` im Profil, z. B. `de: {voice: {voice: st_F1, speed: 1.2}}`
+- **Deutsch pro Profil**: Stimme und Hashtags stehen unter `de:` im Profil, z. B. `de: {voice: {voice: st_F1, speed: 1.05}}`
 - **Eigene Storys in die Sammlung**: in `library/texte/<profil>.txt` eintragen (Aufbau steht in `library/build.py`), dann `python library/build.py`
 
 ## Stimmen und Lizenzen
@@ -207,10 +225,15 @@ Stimme beim ersten Gebrauch geladen.
 |---|---|---|---|
 | Kokoro (14 Stimmen) | Englisch | 354 MB | Apache 2.0 |
 | Supertonic 3 (Frau 1-5, Mann 1-5) | 31 Sprachen in einem Paket: Arabisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Hindi, Indonesisch, Italienisch, Japanisch, Koreanisch, Kroatisch, Lettisch, Litauisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch, Vietnamesisch | 400 MB | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
+| Qwen3-TTS (Jonas, Lena) | Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Russisch, Japanisch, Koreanisch, Chinesisch | etwa 7,6 GB Download, 13 GB auf der Platte (mit PyTorch) | Apache 2.0. Gedacht für Nvidia-Karten, ohne Karte sehr langsam |
 | Piper: Thorsten (neutral oder mit Gefühl), Kerstin | Deutsch | je 63-77 MB | CC0 (Kerstin: Basismodell mit Hi-Fi TTS, CC BY 4.0) |
 | Piper: Chaowen, Edon, Ganji, Chitwan, Talesyntese, Nationalbibliothek | Chinesisch, Albanisch, Persisch, Nepalesisch, Norwegisch | je 63-77 MB | CC0 |
 | Piper: Universität Bangor, Maider, Antton, Talrómur, ISSAI | Walisisch, Baskisch, Isländisch, Kasachisch | je 63-128 MB | CC BY 4.0 |
 | Piper: Google-Stimmen, Ona | Afrikaans, Bengalisch, Gujarati, Kannada, Malayalam, Marathi, Nepalesisch, Singhalesisch, Tamil, Telugu, Katalanisch | je 63-77 MB | CC BY-SA |
+
+Jonas und Lena sind erfundene Stimmen: Die kurzen Vorlagen in `rvf/stimmen/` hat Qwen3-TTS nur aus einer Beschreibung
+erzeugt, es wird keine echte Person nachgeahmt. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
+Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab etwa 1.2 wirkt es gehetzt.
 
 Bei CC BY und CC BY-SA steht die Namensnennung automatisch in der Beschreibung zum Video.
 
