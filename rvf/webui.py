@@ -12,10 +12,12 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import jobs, storage, storygen, updater
+from . import jobs, reddit, storage, storygen, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
-LOCK = threading.Lock()
+LOCK = threading.RLock()
+SAVE_LOCK = threading.Lock()
+BUSY = {"job": None}  # Auftrag, den der Arbeits-Thread gerade wirklich rechnet
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
 SAMPLE_TEXT = "Hi! This is how I sound when I tell your story. Ready when you are."
 LOOK_INFO = {
@@ -32,10 +34,16 @@ def _save_jobs(base):
     p = os.path.join(base, "cache", "jobs.json")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with LOCK:
-        data = [{**JOBS[j], "id": j} for j in ORDER[-200:]]
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(p + ".tmp", p)
+        data = [{**{k: v for k, v in JOBS[j].items() if k != "cancel"}, "id": j} for j in ORDER[-200:]]
+    # Eine Sperre für Schreiben + Umbenennen: Oberfläche und Arbeits-Thread speichern oft gleichzeitig.
+    with SAVE_LOCK:
+        tmp = f"{p}.{threading.get_ident()}.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            os.replace(tmp, p)
+        except OSError as e:
+            print(f"Aufträge konnten nicht gespeichert werden: {e}", flush=True)
 
 
 def _load_jobs(base):
@@ -55,35 +63,65 @@ def _load_jobs(base):
 
 
 def _worker(base, cfg, stories):
+    """Arbeitet die Warteschlange ab. Kein Fehler darf diesen Thread beenden."""
+    import factory
     while True:
         jid = Q.get()
-        j = JOBS[jid]
-        if j["status"] != "wartet":
-            continue
-        j["status"] = "läuft"
-        j["started"] = time.time()
-        _save_jobs(base)
-
-        def log(msg):
-            j["log"].append(str(msg))
-
         try:
-            p = j["params"]
-            st = stories.get(p.get("story_id") or "")
-            plan = st["plan"] if st and st["title"].strip() == p["title"].strip() else None
-            outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
-                                   p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
-                                   float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
-                                   p.get("visual", "cartoon"), subreddit=(st or {}).get("subreddit"), plan=plan,
-                                   log=log)
-            j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
-            storage.Store(base, cfg["global"]["output_dir"]).deliver(outs, log=log)
-            j["status"] = "fertig"
-        except Exception as e:
-            j["status"] = "Fehler"
-            log(f"{e}\n{traceback.format_exc(limit=3)}")
-        j["finished"] = time.time()
-        _save_jobs(base)
+            _run_job(base, cfg, stories, jid, factory)
+        except Exception:
+            print(f"Interner Fehler bei Auftrag {jid}:\n{traceback.format_exc()}", flush=True)
+            j = JOBS.get(jid)
+            if j and j["status"] == "läuft":
+                j["status"] = "Fehler"
+                j["error"] = "Interner Fehler, Details im Protokoll."
+                j["log"].append(traceback.format_exc(limit=5))
+        finally:
+            BUSY["job"] = None
+            _save_jobs(base)
+
+
+def _run_job(base, cfg, stories, jid, factory):
+    j = JOBS.get(jid)
+    if not j or j["status"] != "wartet":
+        return
+    BUSY["job"] = jid
+    j.update(status="läuft", started=time.time(), step="startet", pct=0, error="")
+    _save_jobs(base)
+
+    def log(msg):
+        j["log"].append(str(msg))
+        if j.get("cancel"):
+            raise factory.Cancelled()
+
+    def progress(step, pct):
+        j["step"], j["pct"] = step, round(max(j.get("pct", 0), min(100.0, pct)), 1)
+        if j.get("cancel"):
+            raise factory.Cancelled()
+
+    try:
+        p = j["params"]
+        st = stories.get(p.get("story_id") or "")
+        plan = st["plan"] if st and st["title"].strip() == p["title"].strip() else None
+        src = p.get("source") or {}  # Quelle, z. B. von der Reddit-Seite
+        outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
+                               p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
+                               float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
+                               p.get("visual", "cartoon"), author=src.get("author"),
+                               subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
+                               log=log, progress=progress)
+        j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
+        # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
+        j["step"] = "kopiert an den Speicherort"
+        storage.Store(base, cfg["global"]["output_dir"]).deliver(outs, log=j["log"].append)
+        j.update(status="fertig", step="fertig", pct=100)
+    except factory.Cancelled:
+        j.update(status="abgebrochen", step="abgebrochen")
+        j["log"].append("Vom Nutzer abgebrochen.")
+    except Exception as e:
+        j.update(status="Fehler", step="Fehler", error=str(e).split("\n")[0][:300])
+        j["log"].append(f"FEHLER: {e}\n\n{traceback.format_exc(limit=4)}")
+    j["finished"] = time.time()
 
 
 def _comfy_ok():
@@ -111,6 +149,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
     threading.Thread(target=_worker, args=(base, cfg, stories), daemon=True).start()
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
+    reddit_store = reddit.Store(os.path.join(base, "stories", "reddit.json"))
     upd = {"behind": 0, "checked": 0}
 
     def check_updates():
@@ -211,7 +250,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 free = shutil.disk_usage(out_root if os.path.isdir(out_root) else base).free
                 with LOCK:
                     active = sum(1 for j in JOBS.values() if j["status"] in ("wartet", "läuft"))
-                return self._send(200, {**updater.version(base), "comfy": _comfy_ok(),
+                return self._send(200, {**updater.version(base), "comfy": _comfy_ok(), "busy": BUSY["job"],
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
                                         "free_gb": round(free / 1e9, 1), "active": active,
@@ -219,7 +258,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                         "base": base, "output": out_root})
             if path == "/api/jobs":
                 with LOCK:
-                    return self._send(200, [{k: v for k, v in JOBS[j].items() if k != "params"} | {
+                    return self._send(200, [{k: v for k, v in JOBS[j].items() if k not in ("params", "cancel")} | {
                         "title": JOBS[j]["params"]["title"], "id": j, "profile": JOBS[j]["params"].get("profile")}
                         for j in reversed(ORDER)])
             if path == "/api/library":
@@ -237,6 +276,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, [{"id": k, "profile": s["profile"], "subreddit": s["subreddit"],
                                          "title": s["title"], "body": s["body"],
                                          "words": len(s["body"].split())} for k, s in stories.items()])
+            if path == "/api/reddit":
+                return self._send(200, {**reddit_store.all(), "profiles": {
+                    k: v.get("subreddits") or [] for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False}})
             if path == "/api/sounds":
                 return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
                                         "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
@@ -304,14 +346,30 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                         JOBS[jid] = {"status": "wartet", "log": [], "outputs": [], "created": time.time(),
                                      "params": {**data, "title": title, "body": body}}
                         ORDER.append(jid)
-                    Q.put(jid)
                     _save_jobs(base)
+                    Q.put(jid)
                     return self._send(200, {"id": jid})
+                if path == "/api/reddit/parse":
+                    link = reddit.parse_url(data.get("url"))
+                    post = reddit.parse_paste(data.get("text"))
+                    return self._send(200, {**post, "subreddit": link["subreddit"] or post["subreddit"], "url": link["url"]})
+                if path == "/api/reddit/save":
+                    return self._send(200, reddit_store.save(data))
+                if path == "/api/reddit/delete":
+                    reddit_store.delete(data.get("id"))
+                    return self._send(200, {"ok": True})
+                if path == "/api/reddit/sub":
+                    return self._send(200, {"subs": reddit_store.set_sub(data.get("name"), bool(data.get("remove")))})
                 if path == "/api/cancel":
-                    j = JOBS.get(data.get("id"))
-                    if not j or j["status"] != "wartet":
-                        raise RuntimeError("Nur wartende Aufträge lassen sich abbrechen.")
-                    j["status"] = "abgebrochen"
+                    jid = data.get("id")
+                    j = JOBS.get(jid)
+                    if not j or j["status"] not in ("wartet", "läuft"):
+                        raise RuntimeError("Dieser Auftrag läuft nicht mehr.")
+                    if j["status"] == "wartet" or BUSY["job"] != jid:
+                        j.update(status="abgebrochen", step="abgebrochen")  # wartet oder hängt ohne Arbeits-Thread
+                    else:
+                        j["cancel"] = True
+                        j["step"] = "wird abgebrochen …"
                     _save_jobs(base)
                     return self._send(200, {"ok": True})
                 if path == "/api/clear_jobs":
@@ -337,8 +395,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                         os.environ.pop("ANTHROPIC_API_KEY", None)
                     return self._send(200, {"ok": True, "claude": bool(key)})
                 if path == "/api/update":
-                    if any(JOBS[j]["status"] in ("wartet", "läuft") for j in ORDER):
-                        return self._send(409, {"error": "Es läuft noch ein Video. Bitte erst warten."})
+                    if BUSY["job"]:
+                        return self._send(409, {"error": "Es wird gerade ein Video gerendert. Bitte warten oder den Auftrag abbrechen."})
                     res = updater.update(base)
                     if res.get("restart"):
                         threading.Timer(1.0, updater.restart).start()
