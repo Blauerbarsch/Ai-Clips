@@ -322,15 +322,16 @@ function mediaError(e,what){const n=(e&&e.name)||"";
 document.addEventListener("error",e=>{const v=e.target;if(v.tagName!=="VIDEO"||!v.error)return;
  const n=v.error.code===4?"NotSupportedError":"";toast("Video lässt sich nicht abspielen",mediaError({name:n,message:v.error.message},"das Video"),"bad")},true);
 /* Ton erst vollständig laden, dann abspielen: Hörproben werden beim ersten Mal erst erzeugt und dauern ein paar Sekunden */
-let PLAYING=null;
-async function play(src,btn){const a=$("aud");if(PLAYING===src&&!a.paused){a.pause();return}PLAYING=src;
- if(btn)btn.disabled=true;
+let PLAYING=null,LOADING=null;
+async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // lädt schon: weitere Klicks ignorieren
+ if(PLAYING===src&&!a.paused){a.pause();return}PLAYING=src;LOADING=src;
+ const old=btn&&btn.title;if(btn){btn.disabled=true;btn.title="Wird erzeugt …";btn.style.opacity=.5}
  try{const r=await fetch(src);if(!r.ok){let m="";try{m=(await r.json()).error}catch(_){}throw Object.assign(new Error(m||("Fehler "+r.status)),{name:"Server"})}
   const blob=await r.blob();if(PLAYING!==src)return;if(a.dataset.url)URL.revokeObjectURL(a.dataset.url);
   a.dataset.url=URL.createObjectURL(blob);a.src=a.dataset.url;
-  try{await a.play()}catch(e){if(e.name!=="AbortError")throw e;await new Promise(ok=>setTimeout(ok,150));await a.play()}}
- catch(e){if(PLAYING===src)toast("Abspielen nicht möglich",e.name==="Server"?e.message:mediaError(e,"den Ton"),"bad")}
- finally{if(btn)btn.disabled=false}}
+  LOADING=null;await a.play()}
+ catch(e){if(e.name!=="AbortError"&&PLAYING===src)toast("Abspielen nicht möglich",e.name==="Server"?e.message:mediaError(e,"den Ton"),"bad")}  // AbortError = gewollter Wechsel
+ finally{if(LOADING===src)LOADING=null;if(btn){btn.disabled=false;btn.title=old;btn.style.opacity=""}}}
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
