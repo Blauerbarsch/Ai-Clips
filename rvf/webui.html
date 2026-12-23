@@ -116,6 +116,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <div class="grp">Werkzeuge</div>
  <button data-p="looks"><svg class="i"><use href="#i-palette"/></svg>Stile &amp; Sounds</button>
  <button data-p="settings"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
+ <button data-p="setup"><svg class="i"><use href="#i-zap"/></svg>Einrichtung<span class="cnt" id="scnt" hidden></span></button>
  <button data-p="update"><svg class="i"><use href="#i-refresh"/></svg>Aktualisieren<span class="cnt" id="ucnt" hidden></span></button>
  <div class="navfoot"><div><span class="dot" id="d-srv"></span>Oberfläche verbunden</div><div><span class="dot" id="d-comfy"></span>ComfyUI</div><div><span class="dot" id="d-llm"></span><span id="n-llm">Sprachmodell</span></div><div class="tiny" id="ver"></div></div>
 </nav>
@@ -268,10 +269,14 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <h2>ComfyUI</h2>
  <div class="li"><div class="tile b"><svg class="i"><use href="#i-zap"/></svg></div><div class="tx"><b id="cfst">–</b><span class="hint" id="cfinfo" style="display:block">Wird für den 2D-Comic nicht gebraucht und bleibt deshalb aus. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</span><span class="hint" id="cfgpu" style="display:block"></span><div class="err" id="cferr"></div></div><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
  <h2>System</h2>
+ <div class="actions" style="margin:0 0 12px"><button class="btn" data-go="setup"><svg class="i"><use href="#i-zap"/></svg>Alles prüfen und einrichten</button></div>
  <div class="list" id="syslist"></div>
  <h2>Eigene Einstellungen</h2>
  <p class="hint">Profile, Stimmen und Hashtags trägst du in <code>config.local.yaml</code> im Programmordner ein. Diese Datei bleibt beim Aktualisieren erhalten.</p>
 </section>
+
+<!-- EINRICHTUNG (Inhalt: rvf/setup_ui.js) -->
+<section class="page" id="pg-setup"></section>
 
 <!-- AKTUALISIEREN -->
 <section class="page" id="pg-update">
@@ -289,9 +294,9 @@ const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
-const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",update:"Aktualisieren"};
+const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="setup")window.loadSetup?.()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
@@ -465,4 +470,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script><script src="/storage.js"></script><script src="/text.js"></script></body></html>
+</script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
