@@ -68,8 +68,11 @@ try {
   Start-Process $Link
   WaitFor "Oberfläche antwortet" 90 { Api "/api/status" } | Out-Null
   WaitFor "Eigenes Fenster ist offen" 60 { Mine | Where-Object { $_.MainWindowTitle -eq "AI Clips" } } | Out-Null
-  WaitFor "Einrichtung startet von selbst" 60 { (Api "/api/setup/status" @{}).status -eq "läuft" } | Out-Null
-  Start-Sleep 5; Shot "2-erster-start"
+  WaitFor "Seite Einrichtung hat sich geöffnet" 60 { (Api "/api/setup/check" @{}).seen } | Out-Null
+  $want = @((Api "/api/setup/check" @{}).items | ForEach-Object { $i = $_; $_.actions | Where-Object { $_.missing -and ($i.need -or $_.auto) } } | ForEach-Object id)
+  Write-Host "Vorausgewählt: $($want -join ', ')"
+  Start-Sleep 3; Shot "2-erster-start"
+  Api "/api/setup/run" @{ ids = $want } | Out-Null      # derselbe Aufruf wie der Knopf „Installieren“
   $t = WaitFor "Einrichtung ist durch" 900 { $r = Api "/api/setup/status" @{}; if ($r.status -ne "läuft") { $r } }
   Write-Host ($t.log -split "`n" | Select-Object -Last 15 | Out-String)
   Assert ($t.status -eq "fertig") "Einrichtung ohne Fehler $($t.error)"
