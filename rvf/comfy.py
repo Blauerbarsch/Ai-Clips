@@ -73,9 +73,10 @@ def gpu():
                                   stdin=subprocess.DEVNULL).stdout
             for line in apps.strip().splitlines():
                 parts = [x.strip() for x in line.split(",")]
-                if len(parts) == 3 and parts[2].replace(".", "").isdigit():
-                    info["users"].append({"name": os.path.basename(parts[1]) or parts[1],
-                                          "gb": round(float(parts[2]) / 1024, 1)})
+                if len(parts) >= 3 and parts[-1].replace(".", "").isdigit():
+                    name = ",".join(parts[1:-1]).split(" --")[0].strip()   # Startoptionen weg
+                    name = os.path.basename(name) or name
+                    info["users"].append({"name": name[:40], "gb": round(float(parts[-1]) / 1024, 1)})
         except Exception:
             pass
     try:  # Ollama (z. B. vom Projekt „lokale ki“): geladene Modelle belegen auch Grafikspeicher
