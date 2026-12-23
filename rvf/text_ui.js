@@ -29,12 +29,12 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
   $("tx-o-split").style.display=op==="split"?"":"none";
   if(op==="translate")$("tx-lang").value=de()?"en":"de";suggest()}
  function suggest(){const n=words();$("tx-words").value=n?Math.max(20,Math.round(n*({shorten:.5,lengthen:1.6}[OP]||1)/10)*10):""}
- function info(){const n=words();$("tx-info").textContent=`${n} Wörter, etwa ${Math.round(n/2.7)} Sekunden gesprochen`;try{localStorage.setItem("aiclips_text",JSON.stringify({title:$("tx-title").value,body:$("tx-body").value,source:SRC,language:LANG}))}catch(e){}}
+ function info(){const n=words();$("tx-info").textContent=`${n} Wörter, etwa ${Math.round(n/wps(LANG||(de()?"de":"")))} Sekunden gesprochen`;try{localStorage.setItem("aiclips_text",JSON.stringify({title:$("tx-title").value,body:$("tx-body").value,source:SRC,language:LANG}))}catch(e){}}
  function source(){$("tx-src").hidden=!SRC;if(!SRC)return;const u=/^https:\/\//.test(SRC.url||"")?SRC.url:"";$("tx-src").innerHTML=`Fremder Beitrag${SRC.author?" von u/"+esc(SRC.author):""}${SRC.subreddit?" aus r/"+esc(SRC.subreddit):""}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Original ansehen</a>`:""}<br>Der Text gehört dem Autor. Bitte nicht wörtlich verwenden.`}
  function put(d){$("tx-title").value=d.title||"";$("tx-body").value=d.body||"";SRC=d.source||null;LANG=d.language||"";source();info();suggest();parts([])}
  const cur=()=>({title:$("tx-title").value.trim(),body:$("tx-body").value.trim(),source:SRC,language:LANG});
  function push(){HIST.push(cur());HIST=HIST.slice(-30);$("tx-undo").disabled=false}
- function parts(p){PARTS=p;$("tx-partsbox").hidden=!p.length;$("tx-partlist").innerHTML=p.map((x,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b style="flex:1">${esc(x.title)}</b><span class="tiny">${x.words} Wörter · etwa ${Math.round(x.words/2.7)} s</span><button class="btn" data-tp="${i}">In „Erstellen“ übernehmen</button></div><textarea rows="7" data-tb="${i}">${esc(x.body)}</textarea></div>`).join("");
+ function parts(p){PARTS=p;$("tx-partsbox").hidden=!p.length;$("tx-partlist").innerHTML=p.map((x,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b style="flex:1">${esc(x.title)}</b><span class="tiny">${x.words} Wörter · etwa ${Math.round(x.words/wps(LANG||(de()?"de":"")))} s</span><button class="btn" data-tp="${i}">In „Erstellen“ übernehmen</button></div><textarea rows="7" data-tb="${i}">${esc(x.body)}</textarea></div>`).join("");
   document.querySelectorAll("[data-tb]").forEach(t=>t.oninput=()=>PARTS[+t.dataset.tb].body=t.value);
   document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>use({...cur(),title:PARTS[+b.dataset.tp].title,body:PARTS[+b.dataset.tp].body}))}
  function use(s){if(!s.body){$("tx-err").textContent="Der Text ist noch leer.";return}if(typeof window.useStory==="function")return window.useStory(s);$("story").value=s.title+"\n"+s.body;STORY_ID=null;est();go("create")}
@@ -65,8 +65,9 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
  /* Einstellungen: Sprachmodell */
  let PROV="local",TOUCHED=false;
  const prov=v=>{PROV=v;document.querySelectorAll("#lm-prov button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("lm-local").style.display=v==="local"?"":"none";$("lm-unload").hidden=v!=="local"};
- window.showLlm=m=>{const ok=m.state==="ready";$("d-llm").className="dot "+(ok?"ok":"warn");$("n-llm").textContent=m.provider==="claude"?"Claude":"Lokales Sprachmodell";$("n-llm").title=m.message;
-  $("tx-off").hidden=ok;$("tx-off").innerHTML=ok?"":esc(m.message)+' <a href="#" data-go="settings">Einstellungen</a><br>Von Hand bearbeiten und in Parts teilen geht trotzdem.';
+ window.showLlm=m=>{const ok=m.state==="ready"||m.state==="standby";$("d-llm").className="dot "+(m.state==="ready"?"ok":ok?"":"warn");$("n-llm").textContent=m.provider==="claude"?"Claude":"Lokales Sprachmodell";$("n-llm").title=m.message;
+  $("tx-off").hidden=$("ai-off").hidden=ok;$("tx-msg").textContent=$("ai-msg").textContent=ok?"":m.message;
+  document.querySelectorAll("[data-llm]").forEach(e=>window.offerLlm?.(e));
   $("lm-msg").textContent=m.message;$("lm-list").innerHTML=m.models.map(x=>`<option value="${esc(x)}">`).join("");
   if(!TOUCHED){prov(m.provider);$("lm-url").value=m.url;$("lm-model").value=m.model}};
  document.querySelectorAll("#lm-prov button").forEach(b=>b.onclick=()=>{TOUCHED=true;prov(b.dataset.v)});

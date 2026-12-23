@@ -4,7 +4,8 @@ Standard ist ein lokales Modell über Ollama (http://127.0.0.1:11434). Andere lo
 OpenAI-kompatibler Schnittstelle (LM Studio, llama.cpp, vLLM) gehen auch. Claude ist freiwillig und wird nur
 benutzt, wenn es in den Einstellungen ausdrücklich gewählt ist; es gibt keinen stillen Wechsel zu Claude.
 
-AI Clips startet den Modell-Dienst nicht selbst. Vor dem Rendern gibt unload() den Grafikspeicher frei.
+Ist Ollama aus, startet require() den vorhandenen Dienst und stoppt ihn später wieder (rvf/ollama_service.py).
+Vor dem Rendern gibt unload() den Grafikspeicher frei.
 """
 import contextlib
 import http.client
@@ -15,6 +16,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
+
+from . import ollama_service as service
 
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "llm.json")
 DEFAULTS = {
@@ -77,7 +80,7 @@ def _open(url, data=None, timeout=5):
     return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
 
 
-def _get(url, timeout=1.5):
+def get_json(url, timeout=1.5):
     with _open(url, timeout=timeout) as r:
         return json.load(r)
 
@@ -85,9 +88,9 @@ def _get(url, timeout=1.5):
 def _probe(s):
     """-> ("ollama"|"openai", [Modelle]) oder None, wenn nichts antwortet."""
     with contextlib.suppress(OSError, ValueError, http.client.HTTPException, AttributeError):
-        return "ollama", [m["name"] for m in _get(s["url"] + "/api/tags").get("models") or []]
+        return "ollama", [m["name"] for m in get_json(s["url"] + "/api/tags").get("models") or []]
     with contextlib.suppress(OSError, ValueError, http.client.HTTPException, AttributeError):
-        return "openai", [m["id"] for m in _get(s["url"] + "/v1/models").get("data") or []]
+        return "openai", [m["id"] for m in get_json(s["url"] + "/v1/models").get("data") or []]
     return None
 
 
@@ -96,7 +99,7 @@ def _has(models, name):
 
 
 def status():
-    """Zustand für die Oberfläche: state = ready | offline | no_model | no_key"""
+    """Zustand für die Oberfläche: state = ready | standby (aus, startet bei Bedarf) | offline | no_model | no_key"""
     s = settings()
     out = {**s, "models": [], "api": None}
     if s["provider"] == "claude":
@@ -107,19 +110,46 @@ def status():
                 "lokale Modell."}
     probe = _probe(s)
     if not probe:
-        return {**out, "state": "offline",
-                "message": f"Das lokale Sprachmodell läuft gerade nicht ({s['url']}). Starte Ollama, zum Beispiel "
-                           "über deine Zentrale. Eigene Texte und die Story-Sammlung gehen auch ohne."}
+        if service.can_start(s["url"]):
+            if service.game_mode():
+                return {**out, "state": "standby", "message": service.GAME_TEXT}
+            return {**out, "state": "standby", "message": "Das Sprachmodell ist gerade aus. AI Clips startet es "
+                    "automatisch, sobald du es brauchst, und schaltet es danach wieder aus."}
+        return {**out, "state": "offline", "message": _offline_help(s)}
     out["api"], out["models"] = probe
     if not _has(out["models"], s["model"]):
         return {**out, "state": "no_model",
-                "message": f"Der Modell-Dienst läuft, aber das Modell „{s['model']}“ fehlt dort. Wähle in den "
-                           f"Einstellungen ein anderes oder lade es mit: ollama pull {s['model']}"}
+                "message": f"Der Modell-Dienst läuft, aber das Modell „{s['model']}“ fehlt dort. Richte es auf "
+                           f"der Seite „Einrichtung“ ein oder wähle in den Einstellungen ein anderes."}
     return {**out, "state": "ready", "message": f"Bereit: {s['model']} läuft lokal und kostenlos."}
 
 
-def require():
+def _offline_help(s):
+    rest = " Eigene Texte und die Story-Sammlung gehen auch ohne."
+    if s["url"] != DEFAULTS["url"]:
+        return "Das Sprachmodell antwortet nicht. Starte das Programm, in dem es läuft, oder prüfe die Adresse in den " \
+               "Einstellungen." + rest
+    return "Das Sprachmodell ist noch nicht eingerichtet. Das geht auf der Seite „Einrichtung“ mit einem Klick und kostet " \
+           "nichts." + rest
+
+
+def require(on_start=None, cancelled=None):
+    """Sorgt dafür, dass das Modell bereit ist. Ist nur der Dienst aus, wird er gestartet (on_start meldet das)."""
     st = status()
+    if st["state"] == "standby":
+        why = service.blocked()
+        if why:
+            raise Unavailable(why)
+        if on_start:
+            on_start()
+
+        def check():
+            if cancelled and cancelled():
+                raise Cancelled("Abgebrochen.")
+        if not service.start(lambda: _probe(st) is not None, check):
+            raise Unavailable("Das Sprachmodell ließ sich nicht starten. Starte „Ollama“ von Hand und klick dann noch "
+                              "einmal.")
+        st = status()
     if st["state"] != "ready":
         raise Unavailable(st["message"])
     return st
@@ -154,6 +184,16 @@ def _wait_for_gpu(cancelled, on_wait):
         time.sleep(0.5)
 
 
+def stop_service():
+    """Stoppt Ollama, wenn AI Clips es gestartet hat und es niemand mehr braucht."""
+    if not _CALL.acquire(blocking=False):
+        return False                 # es läuft gerade eine Anfrage
+    try:
+        return service.stop_if_ours(settings()["model"])
+    finally:
+        _CALL.release()
+
+
 def unload(log=None, wait=20):
     """Entlädt das eingestellte lokale Modell aus dem Grafikspeicher. Fehler sind nie schlimm.
     Andere Modelle im selben Dienst bleiben unberührt."""
@@ -164,7 +204,7 @@ def unload(log=None, wait=20):
             _USED.discard((url, model))
             try:
                 def loaded():
-                    return _has([m["name"] for m in _get(url + "/api/ps").get("models") or []], model)
+                    return _has([m["name"] for m in get_json(url + "/api/ps").get("models") or []], model)
                 if not loaded():
                     continue
                 with _open(url + "/api/generate", {"model": model, "keep_alive": 0}, timeout=30) as r:
@@ -180,7 +220,8 @@ def unload(log=None, wait=20):
 
 
 # ---------------------------------------------------------------- Anfragen
-def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=None, cancelled=None, on_wait=None):
+def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=None, cancelled=None, on_wait=None,
+         on_start=None):
     """Eine Anfrage -> Text. on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab."""
     s = settings()
     _wait_for_gpu(cancelled, on_wait)
@@ -188,7 +229,8 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
         require()
         return _claude(s, system, user, schema, max_tokens)
     with _CALL:
-        api = require()["api"]
+        api = require(on_start, cancelled)["api"]
+        service.touch()
         try:
             fn = _ollama if api == "ollama" else _openai
             text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled)
@@ -196,7 +238,12 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
             detail = e.read().decode("utf-8", "replace")[:300]
             raise LLMError(f"Das lokale Modell meldet einen Fehler: {detail}") from e
         except (OSError, http.client.HTTPException) as e:
+            if service.game_mode():
+                raise Unavailable("Ein Spiel wurde gestartet, dabei hat der Spielmodus das Sprachmodell beendet. "
+                                  "Klick nach dem Spielen noch einmal.") from e
             raise Unavailable(f"Die Verbindung zum lokalen Modell ist abgebrochen ({e}).") from e
+        finally:
+            service.touch()
     text = _strip_thinking(text)
     if not text:
         raise LLMError("Das Modell hat keinen Text geliefert. Bitte noch einmal versuchen.")
@@ -214,7 +261,7 @@ def _strip_thinking(t):
 
 
 def _ollama(s, system, user, schema, max_tokens, temperature, on_text, cancelled):
-    body = {"model": s["model"], "stream": True, "think": False, "keep_alive": "5m",
+    body = {"model": s["model"], "stream": True, "think": False, "keep_alive": service.KEEP_ALIVE,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "options": {"num_ctx": int(s["num_ctx"]), "num_predict": int(max_tokens), "temperature": temperature}}
     if schema:

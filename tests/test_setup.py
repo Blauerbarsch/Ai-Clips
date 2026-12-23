@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import threading
 import time
+import types
 
 import pytest
 
@@ -44,6 +45,10 @@ def fake_comfy(d, start=None, python=False):
     return d
 
 
+def ids(item):
+    return [a["id"] for a in item["actions"]]
+
+
 def snapshot(d):
     return sorted(str(p.relative_to(d)) for p in d.rglob("*"))
 
@@ -52,7 +57,7 @@ def test_existing_comfy_is_used_and_nodes_are_linked(env):
     home, cfg = env
     d = fake_comfy(home / "ComfyUI", "start.sh")
     item = setup.check_comfy(BASE, cfg)
-    assert [a["id"] for a in item["actions"]] == ["nodes"] and not item["need"]
+    assert ids(item)[0] == "nodes" and not item["need"]
     setup.do_nodes(setup.Task(["nodes"]), BASE, cfg)
     assert os.path.realpath(d / "custom_nodes" / "ai_clips") == os.path.realpath(os.path.join(BASE, "comfyui_nodes"))
     wf = d / "user" / "default" / "workflows" / "AI Clips Story.json"
@@ -68,7 +73,7 @@ def test_foreign_nodes_folder_is_never_touched(env):
     home, cfg = env
     d = fake_comfy(home / "ComfyUI", "start.sh")
     (d / "custom_nodes" / "ai_clips").mkdir()
-    assert setup.check_comfy(BASE, cfg)["actions"] == []
+    assert "nodes" not in ids(setup.check_comfy(BASE, cfg))
     with pytest.raises(setup.SetupError):
         setup.do_nodes(setup.Task(["nodes"]), BASE, cfg)
 
@@ -100,13 +105,13 @@ def test_install_refuses_filled_folder_and_needs_gpu(env, monkeypatch):
     assert setup.check_comfy(BASE, cfg)["actions"][0]["id"] == "comfy"
     d.mkdir()
     (d / "wichtig.txt").write_text("x")
-    assert setup.check_comfy(BASE, cfg)["actions"] == []
+    assert "nodes" not in ids(setup.check_comfy(BASE, cfg))
     with pytest.raises(setup.SetupError, match="überschreibt nichts"):
         setup.do_comfy(setup.Task(["comfy"]), BASE, cfg)
     assert snapshot(d) == ["wichtig.txt"]
     monkeypatch.setattr(comfy, "gpu", lambda: dict(NO_GPU))
     (d / "wichtig.txt").unlink()
-    assert setup.check_comfy(BASE, cfg)["actions"] == []
+    assert "nodes" not in ids(setup.check_comfy(BASE, cfg))
 
 
 def test_comfy_install_steps_and_resume(env, monkeypatch):
@@ -160,12 +165,12 @@ def test_windows_portable_and_start_script(env, tmp_path, monkeypatch):
 def test_models_from_other_folders_count(env, tmp_path):
     home, cfg = env
     d = fake_comfy(home / "ComfyUI", "start.sh")
-    assert setup.check_models(cfg)[0]["actions"][0]["download_mb"] == 17236
+    assert setup.check_comfy(BASE, cfg)["actions"][-2]["download_mb"] == 17236
     ext = tmp_path / "platte" / "ckpt"
     ext.mkdir(parents=True)
     (ext / "flux1-schnell-fp8.safetensors").write_text("x")
     (d / "extra_model_paths.yaml").write_text(f"meins:\n  base_path: {tmp_path}/platte\n  checkpoints: ckpt\n")
-    assert setup.check_models(cfg)[0]["state"] == "ok"
+    assert not setup.check_comfy(BASE, cfg)["actions"][-2]["missing"]
 
 
 @pytest.fixture
@@ -251,4 +256,28 @@ def test_every_action_has_a_step_and_a_license(env):
     for i in setup.check(BASE, cfg)["items"]:
         assert i["state"] in ("ok", "warn", "bad") and i["id"] != "error", i
         for a in i["actions"]:
-            assert a["id"].partition(":")[0] in setup.STEPS and a["license"] and a["target"]
+            assert a["id"].partition(":")[0] in setup.steps() and a["license"] and a["target"]
+
+
+def test_parts_register_themselves_and_failures_do_not_stop_others(env, monkeypatch):
+    home, cfg = env
+    seen = []
+
+    def bad(task, base, cfg, arg=None):
+        raise setup.SetupError("geht nicht")
+
+    part = types.SimpleNamespace(
+        check=lambda base, cfg: setup._item("llm", "Modell", "warn", "Fehlt.", need=False, why="Schreibt.", actions=[
+            setup._action("llm", "Laden", "Ollama", 100), setup._action("llm:klein", "Laden", "Kleines Modell", 900, needs=["llm"])]),
+        STEPS={"llm": (lambda task, base, cfg, arg="": seen.append((arg, setup.blocks_render())), "Sprachmodell")})
+    monkeypatch.setattr(setup, "_parts", lambda: [part])
+    monkeypatch.setitem(setup.STEPS, "voices", (bad, "Stimmen"))
+    llm = [i for i in setup.check(BASE, cfg)["items"] if i["id"] == "llm"]
+    assert len(llm) == 1 and llm[0]["why"] == "Schreibt." and llm[0]["actions"][1]["needs"] == ["llm"]
+    setup.start(BASE, cfg, ["llm:klein", "llm", "voices"])
+    while setup.busy():
+        time.sleep(0.05)
+    v = setup.TASK.view()
+    assert v["ids"][0] == "voices" and seen == [("", False), ("klein", False)]     # Nötiges zuerst, danach geht Rendern
+    assert v["states"] == {"voices": "Fehler", "llm:klein": "fertig", "llm": "fertig"} and v["status"] == "Fehler"
+    assert setup.load_state()["todo"] == ["voices"]

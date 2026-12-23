@@ -2,24 +2,36 @@
 import React from "react";
 import { random } from "remotion";
 import type { AutoProps } from "../../Auto";
+import type { Brush } from "../../furniture";
+import { shade } from "../../puppet";
 import { elbow, Face, Pose, Prop } from "../../rig";
+import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from "../../space";
 
 export const O = "#2a1a22";
 export const L = { stroke: O, strokeWidth: 11, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
-export type Look = { hair: string; color: string; accessory?: string; facialHair?: string };
-export type Person = Look & { skin: string; shade: string; tone: string; female: boolean; old: boolean; seed: number };
+export type Look = { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; dome?: boolean };
+export type Person = Look & { skin: string; shade: string; tone: string; badge: string; female: boolean; old: boolean; seed: number };
+const poly = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
+/** Pinsel im Strich dieses Stils, für Weltraum-Kulissen und Alien-Köpfe */
+export const pen: Brush = {
+  rect: (x, y, w, h, c, r = 0) => <rect x={x} y={y} width={w} height={h} rx={r} fill={c} {...L} />, poly: (p, c) => <polygon points={poly(p)} fill={c} {...L} />,
+  ell: (x, y, rx, ry, c) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c} {...L} strokeWidth={rx < 16 ? 6 : 11} />,
+  line: (p, c, w = 11) => <g fill="none">{w > 12 && <polyline points={poly(p)} {...L} strokeWidth={w + 18} />}<polyline points={poly(p)} {...L} stroke={c} strokeWidth={w} /></g>,
+  text: (x, y, size, s, c) => <text x={x} y={y} fontSize={size} style={{ fontFamily: "var(--comic)" }} textAnchor="middle" fill={c}>{s}</text>,
+};
 const SKIN = [["#f3bd94", "#dd9a6c"], ["#d99a6c", "#bd7c50"], ["#ffd3b0", "#eaae86"], ["#a86b45", "#8a5233"], ["#7d4c33", "#633823"]];
 const TONES = ["#4a2f27", "#2f2530", "#d99a3d", "#8a4b2a", "#c2562f"];
 const FEMALE = /^(Long|Bun|Bangs|Medium(?!Short)|Twists|CornRows|Hijab|GrayBun|GrayMedium)/;
 
 // Haut und Haarfarbe hängen an der Besetzung und bleiben darum über alle Szenen und Teile gleich
-export const personOf = (cast: AutoProps["cast"], id: string): Person => {
+export const personOf = (cast: AutoProps["cast"], id: string, dome = false): Person => {
   const ids = Object.keys(cast), look = cast[id] ?? { hair: "Short", color: "#ffd54f" }, i = Math.max(0, ids.indexOf(id));
   const base = Math.floor(random(ids.map((k) => cast[k].hair + cast[k].color).join()) * 5);
   const n = (base + i * 2) % 5, old = look.hair.startsWith("Gray") || look.hair === "BaldSides";
+  const own = SPECIES_SKIN[(look as Look).species ?? ""], astro = (look as Look).species === "astronaut";
   const dark = /Afro|CornRows|Twists/.test(look.hair), k = dark ? 3 + (n % 2) : n;
-  return { ...look, color: look.color === "#fff" ? "#f7f3ea" : look.color, skin: SKIN[k][0], shade: SKIN[k][1], tone: old ? "#b9b4c4" : k > 2 ? TONES[1] : TONES[(n + 1) % 5], female: FEMALE.test(look.hair), old, seed: i };
+  return { ...look, dome, color: astro ? SUIT : look.color === "#fff" ? "#f7f3ea" : look.color, badge: look.color, skin: own ?? SKIN[k][0], shade: own ? shade(own, -0.2) : SKIN[k][1], tone: own ? shade(own, -0.5) : old ? "#b9b4c4" : k > 2 ? TONES[1] : TONES[(n + 1) % 5], female: !own && FEMALE.test(look.hair), old: old && !own, seed: i };
 };
 
 const Cloud: React.FC<{ dots: number[][]; c: string }> = ({ dots, c }) => (
@@ -110,22 +122,25 @@ const Clothes: React.FC<{ p: Person; outfit?: string }> = ({ p, outfit }) => {
 export const Bust: React.FC<{ p: Person; face: string; talking?: boolean; f: number; pose?: Pose }> = ({ p, face, talking, f, pose }) => {
   const ARM = 330, glasses = p.accessory && p.accessory !== "None" ? p.accessory : p.hair === "GrayBun" ? "GlassRoundThick" : undefined;
   const sleeve = pose?.outfit === "suit" ? "#3c4a73" : pose?.outfit === "doctor" ? "#fbfdff" : p.color;
-  const covered = p.hair === "Hijab";
+  const alien = isAlien(p.species), robot = p.species === "robot", covered = alien || p.hair === "Hijab";
   return (
     <g>
-      <HairBack p={p} />
+      {alien ? <g transform="translate(0 -14) scale(1.62)">{crest(pen, p.species, f / 30, true)}</g> : <HairBack p={p} />}
       <path d="M-84 110 V230 C-60 290 60 290 84 230 V110Z" fill={p.shade} {...L} />
       <Clothes p={p} outfit={pose?.outfit} />
+      {p.species === "astronaut" && <g><g transform="translate(0 226)">{suitCollar(pen, 300, p.badge)}</g><g transform="translate(0 420) scale(1.7)">{suitPanel(pen, p.badge, f / 30)}</g></g>}
       {!covered && [-1, 1].map((s) => <g key={s}><ellipse cx={s * 164} cy={8} rx={30} ry={42} fill={p.skin} {...L} /><path d={`M${s * 168} -8 q${s * 12} 14 ${-s * 2} 28`} fill="none" {...L} strokeWidth={6} /></g>)}
-      <path d="M-158 -60 C-164 -220 164 -220 158 -60 C168 60 150 130 86 172 C44 198 -44 198 -86 172 C-150 130 -168 60 -158 -60Z" fill={p.skin} {...L} />
+      <path d={robot ? "M-120 -186 H120 Q166 -186 166 -140 V140 Q166 184 120 184 H-120 Q-166 184 -166 140 V-140 Q-166 -186 -120 -186Z" : "M-158 -60 C-164 -220 164 -220 158 -60 C168 60 150 130 86 172 C44 198 -44 198 -86 172 C-150 130 -168 60 -158 -60Z"} fill={p.skin} {...L} />
       <path d="M112 -146 C164 -60 146 90 36 180 C112 178 158 110 152 0 C154 -60 150 -116 112 -146Z" fill={p.shade} opacity={0.5} />
-      {(p.facialHair === "Full") && <Beard p={p} />}
+      {alien && <g transform="translate(0 -14) scale(1.62)">{crest(pen, p.species, f / 30, false)}</g>}
+      {!alien && p.facialHair === "Full" && <Beard p={p} />}
       <g transform="translate(0 -14) scale(1.24)">
         <Face face={face} talking={talking} f={f} seed={p.seed} ink={O} skin={p.skin} gap={52} r={42} sw={8} mouthY={98} mouthScale={1.05} brow={p.old ? "#8f8a9c" : p.tone} lashes={p.female} glasses={glasses} />
-        <path d="M-13 34 C-26 58 26 58 15 34" fill="none" {...L} strokeWidth={8} />
+        {!alien && <path d="M-13 34 C-26 58 26 58 15 34" fill="none" {...L} strokeWidth={8} />}
       </g>
-      {p.facialHair !== "Full" && <Beard p={p} />}
-      <HairFront p={p} />
+      {!alien && p.facialHair !== "Full" && <Beard p={p} />}
+      {!alien && <HairFront p={p} />}
+      {p.dome && <g transform="translate(0 -20)"><Dome ink={O} r={282} w={12} /></g>}
       {pose && ([["l", -1], ["r", 1]] as const).map(([s, d]) => {
         const sh: [number, number] = [d * 262, 360], show = pose[s][0] < -0.05 || (pose.prop && d === 1);
         // Hände vor dem Körper und Gegenstände bleiben über der Tischkante sichtbar

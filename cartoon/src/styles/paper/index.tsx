@@ -6,6 +6,7 @@ import { fitSize, isRtl, upper } from "../../fonts";
 import { at, circle, Props, star, thing } from "../../furniture";
 import { StageW } from "../../kit";
 import { Pt, shade, snap } from "../../puppet";
+import { isSpace, spaceSet } from "../../space";
 import { bits, cleanWord, COMIC, expandRooms, StoryContext, useCaptionGroup, useStage, wrap } from "../../stage";
 import type { Style } from "../types";
 import { box, cut, Grain, paper as b, PEN, ribbon } from "./cut";
@@ -20,6 +21,7 @@ const Set: React.FC<{ bg: string; kind: string; label?: string; t: number; SW: n
   // Kulissen klappen beim Schnitt nacheinander hoch wie im Papiertheater
   const up = (i: number, el: React.ReactElement) => { const k = snap(t - 0.02 - i * 0.05, 2.4, 9); return <g key={i} transform={`translate(0 ${(1 - k) * 330})`}>{el}</g>; };
   const wall = (i: number, el: React.ReactElement) => { const k = snap(t - i * 0.05, 2.2, 9); return <g key={`w${i}`} transform={`translate(0 ${(1 - k) * -420})`}>{el}</g>; };
+  if (isSpace(kind)) return spaceSet(b, b, kind, { SW, floor: FLOOR, t, bg, label });
   let w: React.ReactElement[] = [], f: React.ReactElement[] = [];
   switch (kind) {
     case "kitchen": w = [at(cx - 60, 560, P.window(b))]; f = [at(cx - 330, FLOOR + 20, P.counter(b, t)), at(cx + 390, FLOOR + 20, P.fridge(b), 1.1), ...(wide ? [at(cx - far, FLOOR + 20, P.shelf(b)), at(cx + far, FLOOR + 20, P.plant(b, t), 1.3)] : [])]; break;

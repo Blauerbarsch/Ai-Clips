@@ -7,6 +7,7 @@ import { fitSize, upper } from "../../fonts";
 import { Item } from "../../items";
 import { Backdrop, Bubble, Comic, Particles, Pop, Punch, StageW, useMotion } from "../../kit";
 import { poseOf } from "../../rig";
+import { needsDome } from "../../space";
 import type { Style } from "../types";
 import { Grip, Hand, Shape } from "./hands";
 import { Bust, Held, L, O, Person, personOf } from "./person";
@@ -117,7 +118,8 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const cx = SW / 2, dur = sc.end - sc.start, beat = Math.min(dur - 0.3, Math.max(0.2, (sc.beat ?? 0.5) * dur));
   const [c1, c2] = BG[sc.bg] ?? BG.blue;
   const meId = viewer(cast), mine = sc.actors.find((a) => a.id === meId), others = sc.actors.filter((a) => a.id !== meId);
-  const me = personOf(cast, meId), m = useActor(mine, beat, dur, 0.05);
+  const dome = (id: string) => needsDome(sc.setting, cast[id]?.species);
+  const me = personOf(cast, meId, dome(meId)), m = useActor(mine, beat, dur, 0.05);
   const hasItem = !none(sc.item), alone = !!mine && !others.length;
   const own = alone && !hasItem ? (m.pose.prop !== "phone" && (sc.setting === "home" || (sc.setting === "none" && Math.floor(idx / 2) % 2 === 1)) ? "mirror" : "selfie") : null;
   const reaction = sc.setting === "none" && sc.burst; // Nahaufnahme am Gag
@@ -138,7 +140,7 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
       <Punch at={sc.punch ? [beat] : []} amount={0.07}>
         {reaction ? <Backdrop c1={c1} c2={c2} burst spin={6} /> : svg(<g transform={`translate(0 ${step}) `}><Place kind={sc.setting} label={sc.setting_label} c1={c1} c2={c2} W={SW} bg={sc.bg} f={f} /></g>)}
         {svg(<>
-          {spots.map(({ a, x, y }) => <Other key={a.id} a={a} p={personOf(cast, a.id)} beat={beat} dur={dur} x={x} y={y} s={big} />)}
+          {spots.map(({ a, x, y }) => <Other key={a.id} a={a} p={personOf(cast, a.id, dome(a.id))} beat={beat} dur={dur} x={x} y={y} s={big} />)}
           {!own && !reaction && (hasItem || sc.setting !== "door") && <Desk kind={sc.setting} W={SW} />}
           {own === "mirror" && <Mirror m={m} p={me} cx={cx} W={SW} c1={c1} />}
           {own === "selfie" && <Selfie m={m} p={me} cx={cx} c1={c1} c2={c2} />}

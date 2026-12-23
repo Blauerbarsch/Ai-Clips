@@ -3,8 +3,10 @@
 - check():  Liste mit Ampel (ok | warn | bad), einfacher Erklärung und passenden Knöpfen. Verändert nichts.
 - run():    führt die gewählten Schritte nacheinander im Hintergrund aus, mit Fortschritt, Protokoll und Abbrechen.
 - Große Downloads starten nie von allein. Jeder Schritt nennt vorher Größe, Zielordner und Lizenz.
+- 2D-Comic-Videos gehen, sobald die nötigen Teile da sind. Die freiwilligen laden daneben weiter.
+- Weitere Teile melden sich in einem eigenen Modul an, siehe PARTS.
 - Vorhandene Installationen (ComfyUI, Modelle, Stimmen) werden erkannt und mitbenutzt, nie überschrieben.
-- Das Sprachmodell (Ollama) wird hier nur angezeigt, nie gestartet oder verändert.
+- Das Sprachmodell richtet rvf/setup_llm.py ein. Gestartet wird es nur bei Bedarf (rvf/ollama_service.py).
 
 POST /api/setup/check   {}                 -> Zustand
 POST /api/setup/run     {"ids": [...]}     -> startet die Schritte
@@ -16,6 +18,7 @@ import glob
 import hashlib
 import importlib
 import importlib.metadata
+import importlib.util
 import json
 import os
 import platform
@@ -31,12 +34,18 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from . import comfy, lang, llm, tts
+from . import comfy, lang, llm, tts, updater
 
 NT = os.name == "nt"
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "setup.json")
 MARKER = ".ai-clips-install.json"      # liegt nur in einem ComfyUI, das die Einrichthilfe selbst angelegt hat
 NODE_MIN = 20
+# Eigene Module für weitere Teile: rvf/<name>.py (fehlt die Datei, wird sie übergangen) mit
+#   check(base, cfg) -> _item(...) oder Liste davon. Gleiche id wie ein eingebauter Eintrag ersetzt diesen.
+#       Je _action(...) in actions gibt es einen eigenen Haken; auto = vorausgewählt, needs = wird mit ausgewählt.
+#   STEPS = {"id": (funktion, "Name")} mit funktion(task, base, cfg), bei Aktionen "id:zusatz" auch mit zusatz als Text.
+#       Darin: task.label, task.pct, task.say(), task.alive() (regelmäßig, für „Abbrechen“), _run(), _download(), SetupError.
+PARTS = ["setup_llm"]
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO = {  # Datei: (Bytes, SHA-256)
     "kokoro-v1.0.onnx": (325532387, "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"),
@@ -124,6 +133,20 @@ def _short(path):
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
+def videos_dir():
+    """Ordner für fertige Videos beim Windows-Setup: „Videos\\AI Clips“, auch wenn der Ordner verschoben wurde (OneDrive)."""
+    d = os.path.join(os.path.expanduser("~"), "Videos")
+    if NT:
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                d = os.path.expandvars(winreg.QueryValueEx(k, "My Video")[0]) or d
+        except OSError:
+            pass
+    return os.path.join(d, "AI Clips")
+
+
 def _node_dir(base):
     return os.path.join(base, ".tools", "node") if NT else os.path.join(base, ".tools", "node", "bin")
 
@@ -158,16 +181,26 @@ def _sudo():
 
 
 # ---------------------------------------------------------------- einzelne Prüfungen
-def _item(id, name, state, text, need=True, actions=(), detail=""):
+WHY = {"python": "Das Grundgerüst des Programms.", "node": "Führt den Renderer aus, der die Videos zeichnet.",
+       "renderer": "Zeichnet Figuren, Untertitel und Szenen.", "browser": "Macht aus den Szenen die einzelnen Bilder des Videos.",
+       "voices": "Liest englische Storys vor.", "languages": "Liest Storys in anderen Sprachen vor. Jede Sprache ist einzeln wählbar.",
+       "window": "AI Clips läuft damit in einem eigenen Fenster statt im Browser.",
+       "llm": "Schreibt Storys, erzählt Texte neu und plant Szenen, lokal und kostenlos.",
+       "comfy": "Erzeugt Bilder und kurze Clips mit KI-Modellen. Zurzeit braucht es kein Stil von AI Clips.",
+       "ffmpeg": "Nur für Befehle über die Kommandozeile."}
+
+
+def _item(id, name, state, text, need=True, actions=(), detail="", why=""):
+    """Ein Teil der Einrichtung. state: ok | warn | bad (bad nur, wenn ohne das Teil gar nichts geht)."""
     return {"id": id, "name": name, "state": state, "text": text, "need": need, "detail": detail,
-            "actions": list(actions)}
+            "why": why or WHY.get(id, ""), "actions": list(actions)}
 
 
-def _action(id, label, what, download=0, disk=0, target="", license="", url="", auto=True, note="", missing=True):
-    """download/disk in MB. auto = im Fenster „Alles einrichten“ schon angehakt."""
+def _action(id, label, what, download=0, disk=0, target="", license="", url="", auto=True, note="", missing=True, needs=()):
+    """download/disk in MB. auto = vorausgewählt. needs = ids anderer Aktionen, die vorher nötig sind."""
     return {"id": id, "label": label, "what": what, "download_mb": round(download), "disk_mb": round(disk or download),
             "target": _short(target), "license": license, "license_url": url, "auto": auto, "note": note,
-            "missing": missing}
+            "missing": missing, "needs": list(needs)}
 
 
 def _missing_packages(base):
@@ -198,7 +231,7 @@ def _missing_packages(base):
 
 def check_python(base):
     act = _action("python", "Reparieren", "Python-Pakete von AI Clips nachinstallieren", 160, 500,
-                  os.path.join(base, ".venv"), "freie Lizenzen, u. a. MIT, BSD, Apache 2.0; Piper: GPL 3.0",
+                  sys.prefix, "freie Lizenzen, u. a. MIT, BSD, Apache 2.0; Piper: GPL 3.0",
                   "https://pypi.org/project/piper-tts/")
     miss = _missing_packages(base)
     if miss:
@@ -329,24 +362,22 @@ def check_voices(base, cfg):
                  actions=[{**act, "label": "Reparieren" if broken else "Installieren"}])
 
 
-def _voice_action(d, pkg, label):
+def _voice_action(d, pkg):
     p = lang.PACKAGES[pkg]
-    return _action("voice:" + pkg, label, p["name"], p["mb"], 0, d, p["license"], p["url"],
-                   missing=not lang.installed(d, pkg))
+    return _action("voice:" + pkg, "Laden", p["name"], p["mb"], 0, d, p["license"], p["url"],
+                   auto=pkg == "de_DE-thorsten-medium", missing=not lang.installed(d, pkg))
 
 
 def check_languages(base, cfg):
-    """Stimmen für alle Sprachen außer Englisch. Angeboten werden hier nur Thorsten (klein, Deutsch) und Supertonic
-    (31 Sprachen), einzelne Sprachen lädt man unter „Stile & Sounds“."""
+    """Stimmen für alle Sprachen außer Englisch, jedes Paket einzeln. Vorausgewählt ist nur Deutsch (Thorsten)."""
     d, name = cfg["global"]["models_dir"], "Stimmen für weitere Sprachen"
     have = [n for code, n in lang.LANGS.items() if code != "en" and any(lang.installed(d, p) for p in lang.packages_for(code))]
-    acts = [a for a in (_voice_action(d, "de_DE-thorsten-medium", "Deutsch laden"), _voice_action(d, "supertonic", "31 Sprachen laden")) if a["missing"]]
-    more = " Weitere Sprachen lädst du einzeln unter „Stile & Sounds“ bei den Stimmen."
+    acts = [_voice_action(d, p) for p in lang.PACKAGES if p != "kokoro"]
     if not have:
         return _item("languages", name, "warn", "Es ist nur Englisch da. Für Deutsch reicht Thorsten, Supertonic bringt 31 "
-                     "Sprachen in einem Paket." + more, need=False, actions=acts)
+                     "Sprachen in einem Paket.", need=False, actions=acts)
     text = f"Vorhanden für {len(have)} Sprachen." if len(have) > 4 else "Vorhanden: " + ", ".join(have) + "."
-    return _item("languages", name, "ok" if "Deutsch" in have else "warn", text + more, need=False, actions=acts)
+    return _item("languages", name, "ok" if "Deutsch" in have else "warn", text, need=False, actions=acts)
 
 
 def check_window(base):
@@ -367,11 +398,9 @@ def check_window(base):
 def check_llm():
     try:
         s = llm.status()
-        ok, text = s["state"] == "ready", s["message"]
+        ok, text = s["state"] in ("ready", "standby"), s["message"]
     except Exception as e:
         ok, text = False, f"Zustand unbekannt ({e})."
-    if not ok:
-        text += " AI Clips ändert daran nichts, hier siehst du nur den Zustand."
     return _item("llm", "Lokales Sprachmodell", "ok" if ok else "warn", text, need=False)
 
 
@@ -447,9 +476,10 @@ def check_comfy(base, cfg):
     code, m = comfy_code(d), _marker(d)
     install = _action("comfy", "Installieren", "ComfyUI mit PyTorch für Nvidia-Karten", 4100, 10000, d, *lic, auto=False,
                       note="Ohne KI-Modelle. Die sind extra.")
+    models = _model_actions(code or d, new=True)
     if m and not m.get("done"):
         return _item("comfy", "ComfyUI", "warn", "Die Installation wurde nicht fertig. " + opt, need=False,
-                     actions=[{**install, "label": "Fortsetzen"}])
+                     actions=[{**install, "label": "Fortsetzen"}, *models])
     if code and os.path.isfile(os.path.join(d, s["start"])):
         acts = []
         st = _nodes_state(base, code)
@@ -460,7 +490,8 @@ def check_comfy(base, cfg):
                             os.path.join(code, "custom_nodes", "ai_clips"), "Teil von AI Clips")]
         elif st == "foreign":
             text += " Dort liegt schon ein eigener Ordner „ai_clips“, den AI Clips nicht anfasst."
-        return _item("comfy", "ComfyUI", "warn" if acts else "ok", text + " " + opt, need=False, actions=acts)
+        return _item("comfy", "ComfyUI", "warn" if acts else "ok", text + " " + opt, need=False,
+                     actions=acts + _model_actions(code))
     if up:
         return _item("comfy", "ComfyUI", "ok", f"Läuft unter {s['url']}. Der Ordner ist nicht bekannt, deshalb kann "
                      "AI Clips es nicht selbst starten.", need=False)
@@ -479,9 +510,7 @@ def check_comfy(base, cfg):
     if not g["ok"]:
         return _item("comfy", "ComfyUI", "warn", "Nicht installiert. Die automatische Installation braucht eine "
                      "Nvidia-Karte, die AI Clips sehen kann. " + opt, need=False)
-    if not shutil.which("git"):
-        return _item("comfy", "ComfyUI", "warn", "Nicht installiert. Dafür wird zuerst Git gebraucht. " + opt, need=False)
-    return _item("comfy", "ComfyUI", "warn", "Nicht installiert. " + opt, need=False, actions=[install])
+    return _item("comfy", "ComfyUI", "warn", "Nicht installiert. " + opt, need=False, actions=[install, *models])
 
 
 def _model_dirs(code, sub):
@@ -510,18 +539,14 @@ def _model_missing(code, m):
     return out
 
 
-def check_models(cfg):
-    code = comfy_code(comfy.settings(cfg)["dir"])
+def _model_actions(code, new=False):
+    """KI-Modelle als Unterpunkte von ComfyUI. new: ComfyUI kommt erst noch und wird dann mit ausgewählt."""
     out = []
-    for k, m in MODELS.items() if code else ():     # ohne ComfyUI wären die Zeilen nur verwirrend
+    for k, m in MODELS.items():
         miss = _model_missing(code, m)
-        text = "Freiwillig. Zurzeit benutzt kein Stil von AI Clips dieses Modell."
-        if not miss:
-            out.append(_item("model-" + k, m["name"], "ok", "Vorhanden. " + text, need=False))
-            continue
-        act = _action("model:" + k, "Laden", m["name"], sum(f[2] for f in miss) / 1e6, 0, os.path.join(code, "models"),
-                      m["license"] + " (auch für veröffentlichte Videos)", m["url"], auto=False)
-        out.append(_item("model-" + k, m["name"], "warn", "Fehlt. " + text, need=False, actions=[act]))
+        out.append(_action("model:" + k, "Laden", m["name"], sum(f[2] for f in miss or m["files"]) / 1e6, 0,
+                           os.path.join(code, "models"), m["license"] + " (auch für veröffentlichte Videos)", m["url"],
+                           auto=False, missing=bool(miss), needs=["comfy"] if new else ()))
     return out
 
 
@@ -557,6 +582,8 @@ def check_disk(base, cfg):
 
 
 def check_git(base):
+    if updater.release(base):
+        return _item("git", "Aktualisieren", "ok", "Der Aktualisieren-Knopf lädt neue Versionen von GitHub.", need=False)
     if not shutil.which("git"):
         return _item("git", "Aktualisieren", "warn", "Git fehlt, deshalb geht der Aktualisieren-Knopf nicht.", need=False)
     if not os.path.exists(os.path.join(base, ".git")):
@@ -570,16 +597,22 @@ def check(base, cfg):
     jobs = [lambda: check_python(base), lambda: check_node(base), lambda: check_renderer(base),
             lambda: check_browser(base), lambda: check_voices(base, cfg), lambda: check_disk(base, cfg),
             lambda: check_languages(base, cfg), lambda: check_window(base), check_llm, check_gpu, lambda: check_comfy(base, cfg),
-            lambda: check_models(cfg), lambda: check_ffmpeg(base), lambda: check_git(base)]
+            lambda: check_ffmpeg(base), lambda: check_git(base)]
+    own = [lambda m=m: m.check(base, cfg) for m in _parts()]
     from concurrent.futures import ThreadPoolExecutor
     items = []
     with ThreadPoolExecutor(6) as ex:
-        for r in ex.map(_safe_check, jobs):
-            items += r if isinstance(r, list) else [r]
+        for r in ex.map(_safe_check, jobs + own):
+            for i in r if isinstance(r, list) else [r]:
+                at = next((n for n, x in enumerate(items) if x["id"] == i["id"] != "error"), None)
+                if at is None:
+                    items.append(i)
+                else:
+                    items[at] = i
     st = load_state()
     bad = sum(i["state"] == "bad" for i in items)
-    return {"items": items, "ready": not bad, "bad": bad, "seen": bool(st.get("seen")), "test": st.get("test"),
-            "free_gb": round(_free_gb(base), 1), "task": TASK.view() if TASK else None}
+    return {"items": items, "ready": not bad, "bad": bad, "seen": bool(st.get("seen")), "release": bool(updater.release(base)), "test": st.get("test"),
+            "free_gb": round(_free_gb(base), 1), "todo": st.get("todo") or [], "task": TASK.view() if TASK else None}
 
 
 def _safe_check(fn):
@@ -594,6 +627,8 @@ class Task:
     def __init__(self, ids):
         self.ids, self.status, self.label = ids, "läuft", "Starte"
         self.step, self.pct, self.log, self.error, self.stop, self.proc = 0, None, [], "", False, None
+        self.states = {i: "wartet" for i in ids}      # je Teil: wartet | läuft | fertig | Fehler
+        self.weights = {i: 20 for i in ids}           # Anteil am Gesamtfortschritt, etwa die Größe in MB
 
     def say(self, msg):
         self.log = (self.log + [str(msg)])[-400:]
@@ -602,16 +637,28 @@ class Task:
         if self.stop:
             raise Cancelled()
 
+    def total(self):
+        done = sum(w * ({"wartet": 0, "läuft": (self.pct or 0) / 100}.get(self.states[i], 1)) for i, w in self.weights.items())
+        return round(100 * done / sum(self.weights.values()), 1)
+
     def view(self):
-        return {"status": self.status, "label": self.label, "step": self.step, "steps": len(self.ids), "pct": self.pct,
+        return {"ids": self.ids, "states": self.states, "total_pct": self.total(), "base_ready": not blocks_render(), "status": self.status, "label": self.label, "step": self.step, "steps": len(self.ids), "pct": self.pct,
                 "error": self.error, "log": "\n".join(self.log[-150:])}
 
 
 TASK, _LOCK = None, threading.Lock()
 
 
+# Ohne diese Schritte entsteht kein Video. Solange sie laufen oder warten, wird nicht gerendert.
+BASE_STEPS = ("update", "python", "node", "renderer", "browser", "syslibs", "voices")
+
+
 def busy():
     return bool(TASK and TASK.status == "läuft")
+
+
+def blocks_render():
+    return busy() and any(s in ("wartet", "läuft") and i in BASE_STEPS for i, s in TASK.states.items())
 
 
 def _kill(p):
@@ -889,6 +936,43 @@ def do_comfy_use(task, base, cfg, d):
     do_nodes(task, base, cfg)
 
 
+def _comfy_git(task, d):
+    git = ["git", "-C", d]
+    code, out = _quiet(["git", "ls-remote", "--tags", COMFY_REPO], 60)
+    tags = [tuple(map(int, t)) for t in re.findall(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$", out, re.M)]
+    if code or not tags:
+        raise SetupError("GitHub ist nicht erreichbar, ComfyUI konnte nicht geladen werden.")
+    tag = "v%d.%d.%d" % max(tags)
+    task.label = f"ComfyUI {tag} wird geladen"
+    if not os.path.isdir(os.path.join(d, ".git")):
+        _run(task, [*git, "init", "-q"])
+        _run(task, [*git, "remote", "add", "origin", COMFY_REPO])
+    _run(task, [*git, "fetch", "--depth", "1", "origin", f"refs/tags/{tag}:refs/tags/{tag}"])
+    _run(task, [*git, "checkout", "-q", "-f", tag])
+
+
+def _comfy_zip(task, d):
+    try:
+        with _open("https://api.github.com/repos/Comfy-Org/ComfyUI/releases/latest") as r:
+            tag = json.load(r)["tag_name"]
+    except (OSError, ValueError, KeyError) as e:
+        raise SetupError("GitHub ist nicht erreichbar, ComfyUI konnte nicht geladen werden.") from e
+    task.label = f"ComfyUI {tag} wird geladen"
+    pack, tmp = os.path.join(d, "comfyui.zip"), os.path.join(d, "comfyui.neu")
+    _download(task, f"https://github.com/Comfy-Org/ComfyUI/archive/refs/tags/{tag}.zip", pack)
+    shutil.rmtree(tmp, ignore_errors=True)
+    with zipfile.ZipFile(pack) as z:
+        z.extractall(tmp)
+    top = os.path.join(tmp, os.listdir(tmp)[0])
+    for n in sorted(os.listdir(top), key=lambda n: n == "main.py"):     # main.py zuletzt: erst dann gilt es als vollständig
+        dest = os.path.join(d, n)
+        if os.path.isdir(dest):      # Rest eines abgebrochenen Versuchs
+            shutil.rmtree(dest)
+        os.replace(os.path.join(top, n), dest)
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.remove(pack)
+
+
 def do_comfy(task, base, cfg):
     d = os.path.abspath(comfy.settings(cfg)["dir"])
     m = _marker(d)
@@ -904,19 +988,11 @@ def do_comfy(task, base, cfg):
             json.dump({"by": "AI Clips", "done": False, **kw}, f)
 
     mark()
-    git = ["git", "-C", d]
     if not os.path.isfile(os.path.join(d, "main.py")):
-        code, out = _quiet(["git", "ls-remote", "--tags", COMFY_REPO], 60)
-        tags = [tuple(map(int, t)) for t in re.findall(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$", out, re.M)]
-        if code or not tags:
-            raise SetupError("GitHub ist nicht erreichbar, ComfyUI konnte nicht geladen werden.")
-        tag = "v%d.%d.%d" % max(tags)
-        task.label = f"ComfyUI {tag} wird geladen"
-        if not os.path.isdir(os.path.join(d, ".git")):
-            _run(task, [*git, "init", "-q"])
-            _run(task, [*git, "remote", "add", "origin", COMFY_REPO])
-        _run(task, [*git, "fetch", "--depth", "1", "origin", f"refs/tags/{tag}:refs/tags/{tag}"])
-        _run(task, [*git, "checkout", "-q", "-f", tag])
+        if shutil.which("git"):
+            _comfy_git(task, d)
+        else:       # Windows-Setup: ohne Git geht es mit dem ZIP derselben Version
+            _comfy_zip(task, d)
     py = os.path.join(d, ".venv", *(("Scripts", "python.exe") if NT else ("bin", "python")))
     if not os.path.isfile(py):
         _run(task, [uv, "venv", "--python", "3.13", os.path.join(d, ".venv")], d)
@@ -994,14 +1070,45 @@ def do_test(task, base, cfg):
         raise
 
 
-STEPS = {"python": (do_python, "Python-Pakete"), "node": (do_node, "Node.js"),
+def do_update(task, base, cfg):
+    """Nur beim Windows-Setup: neue Version laden, prüfen und ihr Setup starten."""
+    new = updater.newer_releases(updater.release(base) or {})
+    if not new:
+        raise SetupError("Du hast schon die neueste Version.")
+    new, dest = new[0], updater.setup_file(new[0])
+    task.label = f"Version {new['version']} wird geladen"
+    _download(task, new["url"], dest, new["size"], new["sha"])
+    task.label = "Setup startet, AI Clips öffnet sich gleich neu"
+    comfy.stop(cfg)
+    updater.run_setup(dest)
+
+
+STEPS = {"update": (do_update, "Aktualisieren"), "python": (do_python, "Python-Pakete"), "node": (do_node, "Node.js"),
          "renderer": (do_renderer, "2D-Comic-Renderer"), "browser": (do_browser, "Render-Browser"),
          "syslibs": (do_syslibs, "System-Bibliotheken"), "voices": (do_voices, "Englische Stimmen"),
          "voice": (do_voice, "Stimmen"), "window": (do_window, "Programmfenster"),
          "ffmpeg": (do_ffmpeg, "ffmpeg"),
          "comfy-use": (do_comfy_use, "Vorhandenes ComfyUI"), "comfy": (do_comfy, "ComfyUI"),
          "nodes": (do_nodes, "Bausteine für ComfyUI"), "model": (do_model, "KI-Modell"), "test": (do_test, "Probelauf")}
-ORDER = list(STEPS)
+
+
+def _parts():
+    """Angemeldete Module aus PARTS, die es in dieser Version gibt."""
+    out = []
+    for name in PARTS:
+        full = f"{__package__}.{name}"
+        if importlib.util.find_spec(full):
+            out.append(importlib.import_module(full))
+    return out
+
+
+def steps():
+    """Alle Schritte in der Reihenfolge, in der sie laufen: erst das Nötige, der Probelauf zuletzt."""
+    out = dict(STEPS)
+    for m in _parts():
+        out.update(m.STEPS)
+    out["test"] = out.pop("test")
+    return out
 
 
 def _needs_libs(base):
@@ -1011,12 +1118,15 @@ def _needs_libs(base):
 
 def _work(task, base, cfg):
     acts = {a["id"]: a for i in check(base, cfg)["items"] for a in i["actions"]}
-    failed = []
+    task.weights = {i: max(20, acts.get(i, {}).get("download_mb", 0)) for i in task.ids}
+    table, failed = steps(), []
     try:
         for n, full in enumerate(task.ids, 1):
             sid, _, arg = full.partition(":")
-            fn, name = STEPS[sid]
+            fn, name = table[sid]
+            name = acts.get(full, {}).get("what") or name
             task.step, task.label, task.pct = n, name, None
+            task.states[full] = "läuft"
             task.say(f"\n== {name}")
             try:
                 task.alive()
@@ -1029,9 +1139,12 @@ def _work(task, base, cfg):
                     task.label = "System-Bibliotheken für den Render-Browser"
                     do_syslibs(task, base, cfg)
                 task.say("fertig")
+                task.states[full] = "fertig"
+                save_state(todo=[i for i in task.ids if task.states[i] != "fertig"])
             except SetupError as e:      # die übrigen Schritte trotzdem versuchen
                 failed.append(f"{name}: {e}")
                 task.say(f"FEHLER: {e}")
+                task.states[full] = "Fehler"
         task.error = "\n".join(failed)
         task.status = "Fehler" if failed else "fertig"
     except Cancelled:
@@ -1047,14 +1160,18 @@ def _work(task, base, cfg):
 def start(base, cfg, ids):
     global TASK
     ids = list(dict.fromkeys(str(i) for i in ids or []))
-    if not ids or any(i.partition(":")[0] not in STEPS or
+    order = list(steps())
+    if not ids or any(i.partition(":")[0] not in order or
+                      i.partition(":")[0] in STEPS and
                       (i.partition(":")[0] in ("comfy-use", "model", "voice")) != bool(i.partition(":")[2]) for i in ids):
         raise SetupError("Es wurde nichts zum Einrichten ausgewählt.")
-    ids.sort(key=lambda i: ORDER.index(i.partition(":")[0]))
+    ids.sort(key=lambda i: (order.index(i.partition(":")[0]), ":" in i))     # „llm“ vor „llm:modell“
     with _LOCK:
         if busy():
             raise SetupError("Die Einrichtung läuft schon.")
         TASK = Task(ids)
+    if ids != ["test"] and ids != ["update"]:
+        save_state(todo=ids)      # nach Abbruch oder Neustart wieder vorausgewählt
     threading.Thread(target=_work, args=(TASK, base, cfg), daemon=True).start()
     return TASK.view()
 
@@ -1071,7 +1188,7 @@ def handle(action, data, base, cfg, rendering=False):
     if action == "check":
         return check(base, cfg)
     if action == "run":
-        if rendering:
+        if rendering and any(str(i) in (*BASE_STEPS, "test") for i in data.get("ids") or []):
             raise SetupError("Es wird gerade ein Video gerendert. Bitte danach noch einmal versuchen.")
         return start(base, cfg, data.get("ids"))
     if action == "cancel":

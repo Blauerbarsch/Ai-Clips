@@ -104,6 +104,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
@@ -116,6 +117,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <button data-p="reddit"><svg class="i"><use href="#i-search"/></svg>Reddit</button>
  <button data-p="text"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button>
  <button data-p="jobs"><svg class="i"><use href="#i-list"/></svg>Aufträge<span class="cnt" id="ncnt" hidden></span></button>
+ <button data-p="planer"><svg class="i"><use href="#i-cal"/></svg>Planer</button>
  <button data-p="library"><svg class="i"><use href="#i-film"/></svg>Bibliothek</button>
  <div class="grp">Werkzeuge</div>
  <button data-p="looks"><svg class="i"><use href="#i-palette"/></svg>Stile &amp; Sounds</button>
@@ -136,7 +138,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
   <div class="card">
    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
    <div class="seg" id="mode"><button data-m="own" class="on">Eigener Text</button><button data-m="lib">Aus der Sammlung</button><button data-m="ai">KI schreibt</button></div>
-   <div id="m-ai" hidden>
+   <div id="m-ai" hidden><div class="note" id="ai-off" hidden style="margin-bottom:10px"><span id="ai-msg"></span><div data-llm style="margin-top:10px"></div></div>
     <label for="prompt">Worum soll es gehen?</label>
     <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
     <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
@@ -160,7 +162,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
    <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
-   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><span class="hint" id="est"></span></div>
+   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button><span class="hint" id="est"></span></div>
   </div>
  </div>
 </section>
@@ -207,7 +209,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- TEXT BEARBEITEN -->
 <section class="page" id="pg-text">
- <div class="note" id="tx-off" hidden></div>
+ <div class="note" id="tx-off" hidden><span id="tx-msg"></span> <a href="#" data-go="settings">Einstellungen</a><br>Von Hand bearbeiten und in Parts teilen geht trotzdem.<div data-llm style="margin-top:10px"></div></div>
  <div class="grid2">
   <div class="card">
    <div class="note" id="tx-src" hidden></div>
@@ -239,6 +241,9 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <div class="actions" style="margin:0 0 14px"><button class="btn" id="clearjobs"><svg class="i"><use href="#i-x"/></svg>Erledigte entfernen</button></div>
  <div class="list" id="jlist"><p class="hint">Noch keine Aufträge.</p></div>
 </section>
+
+<!-- PLANER (Inhalt: rvf/scheduler_ui.js) -->
+<section class="page" id="pg-planer"></section>
 
 <!-- BIBLIOTHEK -->
 <section class="page" id="pg-library">
@@ -303,9 +308,9 @@ const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
-const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
+const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",planer:"Planer",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="setup")window.loadSetup?.()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="setup")window.loadSetup?.()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
@@ -335,7 +340,7 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
  finally{if(LOADING===src)LOADING=null;if(btn){btn.disabled=false;btn.title=old;btn.style.opacity=""}}}
 
 /* Optionen */
-api("/api/options").then(o=>{OPT=o;
+api("/api/options").then(o=>{OPT=o;setTimeout(restoreDraft,0);
  fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
@@ -368,14 +373,19 @@ api("/api/sounds").then(s=>{
 
 /* Modus und Text */
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
-function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+/* Wörter pro Sekunde, dieselbe Rechnung wie words_per_second() in rvf/storygen.py */
+function wps(lang,speed){return lang==="de"?3.15*(speed||1.2):2.7}
+function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
-$("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
- try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();est()}}
- catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=""};
+$("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
+ try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
+   if(s.parts){const o=$("parts");if(![...o.options].some(x=>x.value===String(s.parts)))o.add(new Option(s.parts,s.parts));o.value=String(s.parts);$("secs").value=s.part_seconds;said=`Aus deinem Wunsch übernommen: ${s.parts} ${s.parts>1?"Parts":"Part"} zu je ${s.part_seconds} Sekunden.`}est()}}
+ catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=said};
+/* Alle Felder eines Auftrags, für „Video rendern“ und „Einplanen“ */
+const renderParams=()=>({story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
+ try{await api("/api/render",renderParams());poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
 
 /* Story-Sammlung */
@@ -385,8 +395,8 @@ api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x
  document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{SPROF=b.dataset.sp;document.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b));drawStories()});
  const seg=()=>{$("lchips").innerHTML=[["de","Deutsch"],["en","English"]].map(([k,n])=>`<button data-sl="${k}" class="${k===SLANG?"on":""}">${n}</button>`).join("")+`<span style="width:14px"></span>`+[["alle","Jede Länge"],["kurz","Ein Part"],["lang","Mehrere Parts"]].map(([k,n])=>`<button data-sn="${k}" class="${k===SLEN?"on":""}">${n}</button>`).join("");
   document.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{SLANG=localStorage.slang=b.dataset.sl;seg()});document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{SLEN=b.dataset.sn;seg()});drawStories()};seg()});
-const isLong=s=>s.words/2.7>75;
-function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s${isLong(s)?" · etwa "+Math.ceil(s.words/2.7/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
+const isLong=s=>s.words/wps(s.lang)>75;
+function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/wps(s.lang))} s${isLong(s)?" · etwa "+Math.ceil(s.words/wps(s.lang)/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;SOURCE=null;showSource();
   if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}$("parts").value=isLong(s)?"auto":"1";est();setLang(s.lang);go("create")})}
 
@@ -396,7 +406,7 @@ function showSource(){$("srcinfo").hidden=!SOURCE;if(SOURCE)$("srctext").textCon
 window.useStory=item=>{$("story").value=item.title+"\n"+item.body;STORY_ID=null;SOURCE=item.source||null;showSource();
  const prof=SOURCE&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
  if(prof&&OPT.profiles[prof[0]]){$("profile").value=prof[0];syncProfile()}
- if(item.body.split(/\s+/).length/2.7>(+$("secs").value||60))$("parts").value="auto";
+ if(item.body.split(/\s+/).length/wps($("lang").value)>(+$("secs").value||60))$("parts").value="auto";
  est();go("create")};
 $("srcdel").onclick=()=>{SOURCE=null;showSource()};
 
@@ -423,7 +433,7 @@ function redditUrl(){const s=rname(),q=$("rq").value.trim(),sort=$("rsort").valu
 $("ropen").onclick=()=>{$("rerr1").textContent="";try{const sh=window.aiclipsShell,u=sh&&!rname()&&!$("rq").value.trim()?"https://www.reddit.com/":redditUrl();if(sh)sh.openReddit(u);else window.open(u,"_blank","noopener,noreferrer")}catch(e){$("rerr1").textContent=e.message}};
 $("rq").onkeydown=$("rsub").onkeydown=e=>{if(e.key==="Enter")$("ropen").click()};
 function rfill(p){RID=p.id||null;$("rform").hidden=false;$("rtitle").value=p.title;$("rbody").value=p.body;$("rauthor").value=p.author||"";$("rpsub").value=p.subreddit||"";$("rurl").value=p.url||"";$("rmsg").textContent="";rwords()}
-function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/2.7);
+function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/wps($("lang").value,+$("speed").value));
  $("rinfo").textContent=`${w} Wörter, etwa ${s<90?s+" Sekunden":Math.round(s/60)+" Minuten"} gesprochen`+(s>600?". Mehr als 10 Parts gehen nicht: Sekunden pro Part erhöhen oder den Text kürzen.":s>60?`, etwa ${Math.ceil(s/60)} Parts zu 60 Sekunden`:"")}
 $("rbody").oninput=rwords;
 $("rpaste").oninput=async()=>{const text=$("rpaste").value;if(!text.trim())return;$("rerr2").textContent="";
@@ -485,7 +495,17 @@ async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/co
  if(a==="start"&&st&&st.enough_vram===false){if(!await ask("Wenig Grafikspeicher frei",`Es sind nur ${st.gpu.free_gb} GB frei. Andere Programme könnten langsamer werden oder abstürzen.`,"Trotzdem starten"))return;force=true}
  try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
 $("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
+/* Wurde AI Clips im Hintergrund aktualisiert (anderer Versionsstand), lädt sich die Seite selbst neu,
+   damit neue Stile und Funktionen sichtbar werden. Getippte Texte und die offene Seite bleiben erhalten. */
+let VER0=null;
+function saveDraft(){const d={};document.querySelectorAll("textarea[id],input[id]:not([type=password]):not([type=file]):not([type=checkbox]):not([type=radio])").forEach(e=>{if(e.value)d[e.id]=e.value});
+ sessionStorage.draft=JSON.stringify({d,page:location.hash})}
+function restoreDraft(){if(!sessionStorage.draft)return;let x;try{x=JSON.parse(sessionStorage.draft)}catch(e){}delete sessionStorage.draft;if(!x)return;
+ for(const[k,v]of Object.entries(x.d||{})){const e=$(k);if(e&&!e.value){e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}}
+ toast("AI Clips wurde aktualisiert","Die Oberfläche hat sich neu geladen. Deine Texte sind noch da.")}
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
+ if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}
+ if(ST.active&&!JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll();   // vom Planer gestartet
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
@@ -498,12 +518,16 @@ async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className
 $("savekey").onclick=async()=>{$("keyerr").textContent="";try{await api("/api/apikey",{key:$("apikey").value});$("apikey").value="";loadStatus()}catch(e){$("keyerr").textContent=e.message}};
 $("delkey").onclick=async()=>{await api("/api/apikey",{key:""});loadStatus()};
 async function loadUpd(){await loadStatus();$("uver").textContent="Installiert: Version "+ST.version+(ST.date?" vom "+ST.date:"");
- $("uinfo").textContent=ST.behind?`${ST.behind} neue Version${ST.behind>1?"en":""} verfügbar.`:"Du hast die neueste Version.";$("ulog").textContent=(ST.upd_log||[]).join("\n")||"–"}
+ $("uinfo").textContent=ST.behind?`${ST.behind} neue Version${ST.behind>1?"en":""} verfügbar.`:ST.upd_error||"Du hast die neueste Version.";$("ulog").textContent=(ST.upd_log||[]).join("\n")||"–"}
 $("ucheck").onclick=async()=>{$("uinfo").textContent="Prüfe …";await api("/api/update_check",{}).catch(e=>$("uinfo").textContent=e.message);loadUpd()};
 $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade neue Version …";
- try{const r=await api("/api/update",{});$("uinfo").textContent=r.message;$("ulog").textContent=(r.log||[]).join("\n")||"–";
+ try{const old=ST.version;let r=await api("/api/update",{});
+  if(r.background){while(r.status==="läuft"){$("uinfo").textContent=(r.label||"Lade neue Version")+(r.pct!=null?` (${Math.floor(r.pct)} %)`:" …");await new Promise(d=>setTimeout(d,700));r=await api("/api/setup/status",{}).catch(()=>({status:"fertig"}))}
+   if(r.status!=="fertig")throw new Error(r.error||r.status);$("uinfo").textContent="Setup läuft, AI Clips öffnet sich gleich neu …";
+   setInterval(()=>fetch("/api/status").then(x=>x.json()).then(x=>x.version!==old&&location.reload()).catch(()=>{}),2000);return}
+  $("uinfo").textContent=r.message;$("ulog").textContent=(r.log||[]).join("\n")||"–";
   if(r.restart)setTimeout(function w(){fetch("/api/status").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500);else $("upd").disabled=false}
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script></body></html>
+</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/setup.js"></script><script src="/planer.js"></script></body></html>

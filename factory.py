@@ -26,7 +26,7 @@ import yaml
 
 from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles
 from rvf import lang as langs
-from rvf import llm, planner, setup, storage
+from rvf import llm, planner, setup, storage, updater
 from rvf.db import DB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +48,8 @@ def load_cfg(path):
         with open(local, encoding="utf-8") as f:
             _merge(cfg, yaml.safe_load(f))
     g = cfg["global"]
+    if updater.release(BASE) and g["output_dir"] == "output":     # Windows-Setup: Videos nicht im Programmordner verstecken
+        g["output_dir"] = setup.videos_dir()
     for k in ("output_dir", "db_path", "models_dir"):
         g[k] = os.path.join(BASE, g[k])
     return cfg

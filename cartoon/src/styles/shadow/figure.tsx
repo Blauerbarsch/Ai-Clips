@@ -1,6 +1,8 @@
 // Silhouetten: dieselbe Gelenkpuppe, ganz in Schwarz, mit Lichtkante in Figurenfarbe. Gefühle zeigen leuchtende Augen und Mund.
 import React from "react";
 import { Build, EXPR, Expr, hairKind, HELD, Look, Pose, Pt, Rig, solve } from "../../puppet";
+import type { Brush } from "../../furniture";
+import { crest, isAlien } from "../../space";
 import type { Staged } from "../../stage";
 
 export const DARK = "#05070d";
@@ -17,6 +19,12 @@ const taper = (a: Pt, b: Pt, wa: number, wb: number, k: string) => {
   return <g key={k}><polygon points={pts([[a[0] + nx * wa, a[1] + ny * wa], [b[0] + nx * wb, b[1] + ny * wb], [b[0] - nx * wb, b[1] - ny * wb], [a[0] - nx * wa, a[1] - ny * wa]])} /><circle cx={a[0]} cy={a[1]} r={wa} /><circle cx={b[0]} cy={b[1]} r={wb} /></g>;
 };
 
+// Pinsel für Silhouetten: Farbe kommt wie beim Rest der Figur von außen
+const sil: Brush = {
+  rect: (x, y, w, h, _c, r = 0) => <rect x={x} y={y} width={w} height={h} rx={r} />, poly: (p) => <polygon points={pts(p)} />,
+  ell: (x, y, rx, ry) => <ellipse cx={x} cy={y} rx={rx} ry={ry} />, text: () => <g />,
+  line: (p, _c, w = 9) => <polyline points={pts(p)} fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />,
+};
 const hair = (look: Look): React.ReactNode => {
   switch (hairKind(look.hair)) {
     case "long": return <path d="M-94 -30 C -112 -136 112 -136 94 -30 C 100 40 108 110 132 176 L 96 160 L 88 190 L 58 150 L -58 150 L -84 192 L -98 158 L -132 176 C -108 110 -100 40 -94 -30 Z" />;
@@ -56,7 +64,7 @@ export const mainHand = (st: Staged, r: Rig) => (st.flip ? r.haL : r.haR);
 export const poseOfShadow = (st: Staged, idx: number, pose: Pose = st.pose) => solve(pose, buildOf(idx), st.flip);
 
 /** Umriss der ganzen Figur, Farbe kommt von außen (fill). claw 0..1 lässt Finger zu Krallen wachsen. */
-export const Shape: React.FC<{ st: Staged; idx: number; claw: number; r: Rig }> = ({ st, idx, claw, r }) => {
+export const Shape: React.FC<{ st: Staged; idx: number; claw: number; r: Rig; t?: number }> = ({ st, idx, claw, r, t = 0 }) => {
   const b = buildOf(idx), body = st.a.body, dress = body === "Dress" || body === "Doc", suit = /Blazer/.test(body), hr = b.headR / 100, d = st.flip ? -1 : 1, walk = st.walking || st.pose.kL !== 0;
   const foot = (k: Pt, f: Pt, s: number, n: string) => <path key={n} d={`M${f[0] - s * 18} ${f[1] + 6} L ${f[0] - s * 14} ${f[1] - 22} L ${f[0] + s * 14} ${f[1] - 20} Q ${f[0] + s * 52} ${f[1] - 10} ${f[0] + s * 56} ${f[1] + 6} Z`} />;
   const H = HELD[body];
@@ -72,8 +80,8 @@ export const Shape: React.FC<{ st: Staged; idx: number; claw: number; r: Rig }> 
       {taper(r.shL, r.elL, 25, 17, "g")}{taper(r.elL, r.haL, 17, 11, "h")}{taper(r.shR, r.elR, 25, 17, "i")}{taper(r.elR, r.haR, 17, 11, "j")}
       {hand(r.elL, r.haL, claw, "k")}{hand(r.elR, r.haR, claw, "l")}
       <g transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot}) scale(${hr})`}>
-        <path d="M0 -100 C 62 -100 92 -58 90 -6 C 88 52 48 102 0 104 C -48 102 -88 52 -90 -6 C -92 -58 -62 -100 0 -100 Z" />{hair(st.cast)}
-        {st.cast.facialHair && !["None", "MoustacheThin"].includes(st.cast.facialHair) && <path d="M-60 60 L -30 134 L 0 150 L 30 134 L 60 60 Z" />}
+        <path d="M0 -100 C 62 -100 92 -58 90 -6 C 88 52 48 102 0 104 C -48 102 -88 52 -90 -6 C -92 -58 -62 -100 0 -100 Z" />{isAlien(st.cast.species) ? crest(sil, st.cast.species, t, true) : hair(st.cast)}{st.cast.species === "robot" && <rect x="-96" y="-98" width="192" height="196" rx="22" />}{st.cast.dome && <circle cy={-14} r={150} fill="none" stroke="currentColor" strokeWidth={13} />}
+        {st.cast.facialHair && !isAlien(st.cast.species) && !["None", "MoustacheThin"].includes(st.cast.facialHair) && <path d="M-60 60 L -30 134 L 0 150 L 30 134 L 60 60 Z" />}
       </g>
       {H && heldShape(H, r, mainHand(st, r))}
     </g>
@@ -126,7 +134,8 @@ export const Glow: React.FC<{ st: Staged; idx: number; r: Rig; t: number; col: s
     else el = <polygon points={pts(eyeCut(ex, s))} fill={c} />;
     return <g transform={`translate(${x} -10)`}>{el}</g>;
   };
-  const face = <g>{eye(-1)}{eye(1)}<g transform="translate(0 42)"><polygon points={pts(mouthCut(ex, st.open, t))} fill={c} /></g></g>;
+  const third = st.cast.species === "alien_horned" && <ellipse cx="0" cy="-64" rx="13" ry={st.blink ? 3 : 13} fill={c} />;
+  const face = <g>{third}{eye(-1)}{eye(1)}<g transform="translate(0 42)"><polygon points={pts(mouthCut(ex, st.open, t))} fill={c} /></g></g>;
   return (
     <g transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot}) scale(${hr * (1 + st.pop * 0.12)}) translate(${st.look[0] * 17} ${st.look[1] * 8})`}>
       <radialGradient id={`${id}h`}><stop offset="0" stopColor={c} stopOpacity={0.3} /><stop offset="1" stopColor={c} stopOpacity={0} /></radialGradient>
