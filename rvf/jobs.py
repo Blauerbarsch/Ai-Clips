@@ -10,7 +10,12 @@ FORMATS = {
     "16:9 (YouTube)": (1920, 1080),
 }
 QUALITY = {"1080p": 1.0, "720p": 2 / 3, "1440p": 4 / 3}
-LOOKS = {"2D-Comic (Sticker-Cartoon)": "cartoon", "Low-Poly-3D": "lowpoly", "Diorama (KI-Bilder über ComfyUI)": "diorama"}
+LOOKS = {"2D-Comic (Sticker-Cartoon)": "cartoon"}
+VISUALS = set(LOOKS.values())  # alte Werte (lowpoly, diorama) springen auf 2D-Comic um
+
+
+def visual_or_default(v):
+    return v if v in VISUALS else "cartoon"
 VOICES = ["am_michael", "am_adam", "am_puck", "am_onyx", "am_fenrir", "af_heart", "af_bella", "af_nicole",
           "af_sarah", "af_sky", "bm_lewis", "bm_george", "bf_emma", "bf_isabella"]
 
@@ -39,7 +44,7 @@ def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Sh
                 json.dump(plan, f)
     outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
-            "captions": captions, "visual": visual, "outdir": outdir, "max_parts": 10}
+            "captions": captions, "visual": visual_or_default(visual), "outdir": outdir, "max_parts": 10}
     outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log, progress=progress)
     if not outputs:
         raise RuntimeError(reason or "Kein Video erzeugt")
