@@ -268,12 +268,12 @@ const TO_CLOSE: Record<string, string> = {
 const NEXT_BG: Record<string, string> = { blue: "yellow", yellow: "pink", green: "purple", red: "yellow", purple: "green", pink: "teal", teal: "orange", orange: "blue", night: "red", gray: "yellow" };
 
 // Lange Szenen bekommen am Gag-Moment einen Schnitt in eine Reaktions-Nahaufnahme -> Schnitte alle 2-3 s
-const expand = (scenes: Scene[]): Scene[] => {
+export const expand = (scenes: Scene[], minDur: (sc: Scene) => number = () => 3.4): Scene[] => {
   const out: Scene[] = [];
   for (const sc of scenes) {
     const dur = sc.end - sc.start;
     const main = sc.actors.find((a) => a.id === sc.particles_actor) ?? sc.actors.find((a) => a.face2 && a.face2 !== "none") ?? sc.actors[0];
-    if (dur < 3.4 || !main) { out.push(sc); continue; }
+    if (dur < minDur(sc) || !main) { out.push(sc); continue; }
     const cut = sc.start + Math.min(dur - 1.2, Math.max(1.4, (sc.beat ?? 0.5) * dur));
     out.push({ ...sc, end: cut, word: "", beat_sfx: "none", particles: "none", punch: false,
       actors: sc.actors.map((a) => ({ ...a, face2: "none", anim2: "none" })) });
@@ -292,7 +292,7 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
   const lang = raw.lang || "en";
   const ready = useFonts(lang, [raw.title, raw.partLabel, raw.outroText, raw.subreddit, raw.words, raw.scenes, raw.choice]);
   const style = getStyle(raw.style);
-  const p = { ...raw, scenes: React.useMemo(() => (style.expand ?? expand)(raw.scenes), [raw.scenes, style]) };
+  const p = { ...raw, scenes: React.useMemo(() => (style.expand ? style.expand(raw.scenes) : expand(raw.scenes)), [raw.scenes, style]) };
   const SceneView = style.Scene ?? AutoScene, Caps = style.Captions ?? Captions, Card = style.TitleCard ?? TitleCard, Bar = style.TopBar ?? TopBar;
   const { fps, width, height } = useVideoConfig();
   const SW = Math.round((1920 * width) / height);
