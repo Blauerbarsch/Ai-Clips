@@ -23,8 +23,11 @@ def or_default(v):
 
 
 def looks(preview_dir):
-    """Liste für die Oberfläche. Ohne Vorschau-Clip bleibt das Standbild stehen."""
+    """Liste für die Oberfläche. Ohne Vorschau-Clip bleibt das Standbild stehen.
+    Stile ohne "tested": true in style.json tragen das Schild „Neu, noch nicht getestet“,
+    bis ein Testvideo auf dem PC gut aussah."""
     return [{"id": k, "name": s["name"], "text": s["text"], "poster": f"/media/previews/{k}.jpg",
+             "new": not s.get("tested", False),
              "clip": f"/media/previews/{k}.mp4" if os.path.exists(os.path.join(preview_dir, k + ".mp4")) else ""}
             for k, s in STYLES.items()]
 
