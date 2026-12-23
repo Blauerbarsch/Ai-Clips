@@ -102,7 +102,7 @@ try {
   Step "Ollama laden, entpacken, starten (ohne Modell)"
   $env:PYTHONUTF8 = "1"
   Push-Location $Dir
-  & "$Dir\python\python.exe" "$Root\packaging\windows\test_ollama.py"
+  & "$Dir\python\python.exe" "$Root\packaging\windows\check_ollama.py"
   $ok = $LASTEXITCODE -eq 0
   Pop-Location
   $env:PYTHONUTF8 = $null
