@@ -5,9 +5,10 @@ import re
 
 from . import lang as langs
 from . import llm
-from .textproc import tail
+from .textproc import count_words, tail
 
-WORDS_PER_SECOND = 2.7   # Kokoro bei Tempo ~1.15
+WORDS_PER_SECOND = 2.7   # Kokoro (Englisch) mit dem Tempo der Profile
+GERMAN_AT_1 = 3.15       # gemessen bei Tempo 1.2 mit Satzpausen: Supertonic 3,8 und Thorsten 3,9 Wörter pro Sekunde
 LANGUAGES = langs.LLM_NAMES
 
 STYLE = ("You write gripping first-person stories in the style of popular Reddit story posts, to be read aloud by a "
@@ -20,6 +21,13 @@ OUTLINE = {"type": "object", "properties": {
     "title": {"type": "string"}, "people_and_places": {"type": "string"},
     "beats": {"type": "array", "items": {"type": "string"}}},
     "required": ["title", "people_and_places", "beats"], "additionalProperties": False}
+
+
+def words_per_second(language, speed=None):
+    """Wie viele Wörter pro Sekunde die Stimme schafft. Dieselbe Rechnung steht als wps() in webui.html."""
+    if lang_code(language) == "de":
+        return GERMAN_AT_1 * (speed or 1.2)
+    return WORDS_PER_SECOND             # das Tempo der englischen Profile gleicht nur langsame Stimmen aus
 
 
 class NullJob:
@@ -40,17 +48,21 @@ def lang_code(language, default="en"):
     return code if code in LANGUAGES else default
 
 
-def ask(job, system, user, words, prefix="", temperature=1.0):
+def hooks(job):
+    """Rückfragen des Sprachmodells an den Auftrag: abgebrochen? wartet? startet?"""
+    return {"cancelled": job.cancelled, "on_start": lambda: job.step("Sprachmodell startet"),
+            "on_wait": lambda: job.step("Warte, bis das Video fertig gerendert ist")}
+
+
+def ask(job, system, user, words, prefix="", temperature=0.8):
     """Fließtext vom Modell, mit Live-Anzeige. words = erwartete Länge (begrenzt Endlosschleifen)."""
     return tidy(llm.chat(system, user, max_tokens=int(words * 6 + 400), temperature=temperature,
-                         on_text=lambda t: job.show(prefix + t), cancelled=job.cancelled,
-                         on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist")))
+                         on_text=lambda t: job.show(prefix + t), **hooks(job)))
 
 
 def ask_json(job, system, user, schema, check=None, max_tokens=4000, temperature=0.7):
     return llm.chat_json(system, user, schema, check=check, max_tokens=max_tokens, temperature=temperature,
-                         cancelled=job.cancelled,
-                         on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist"))
+                         **hooks(job))
 
 
 def tidy(t):
@@ -70,45 +82,192 @@ def split_title(text):
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
-def write_long(job, outline, words, language, extra=""):
-    """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan."""
+def write_long(job, outline, words, language, extra="", epilogue=False):
+    """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan. epilogue: danach EDIT und UPDATE anhängen."""
     beats, body = outline["beats"], ""
-    per = max(80, round(words / len(beats)))
+    main = round(words * 0.72) if epilogue else words
+    total = len(beats) + bool(epilogue)
     plan = "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats))
+    head = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
+            f"People and places: {outline['people_and_places']}\n{extra}\n\nOutline of the whole story:\n{plan}\n\n")
     for i, beat in enumerate(beats):
-        job.step(f"Schreibe Abschnitt {i + 1} von {len(beats)}", i, len(beats))
+        job.step(f"Schreibe Abschnitt {i + 1} von {total}", i, total)
         last = i == len(beats) - 1
-        user = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
-                f"People and places: {outline['people_and_places']}\n{extra}\n\nOutline of the whole story:\n{plan}\n\n")
+        per = max(60, round((main - count_words(body)) / (len(beats) - i)))   # gleicht zu kurze und zu lange Abschnitte aus
+        end = ("Stop after this section, do not end the story yet." if not last else
+               "End the post here, before anything is resolved: the author asks the readers for their judgement. Do not "
+               "write any edit or update yet." if epilogue else "Bring the story to a satisfying end.")
+        user = head
         if body:
             user += f"The story so far ends like this:\n...{tail(body, 130)}\n\n"
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
-                 + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ")
-                 + ("Bring the story to a satisfying end." if last else "Stop after this section, do not end the story yet."))
-        body = (body + "\n\n" + ask(job, STYLE, user, per, prefix=body + "\n\n" if body else "")).strip()
+                 + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ") + end)
+        body = _join(body, _sized(job, user, per, body))
+        job.show(body)
+    if epilogue:
+        job.step(f"Schreibe Abschnitt {total} von {total}", total - 1, total)
+        per = max(60, words - count_words(body))
+        user = (f"{head}The post ends like this:\n...{tail(body, 200)}\n\n"
+                f"Now write ONLY what the author added to the post later, about {per} words in total:\n"
+                "- one paragraph that starts with \"EDIT:\" (a few hours later: reacts to the comments, adds a detail that "
+                "changes the picture)\n"
+                "- then one or two paragraphs, the first starting with \"UPDATE:\" (days later: what happened next, how "
+                "the conflict ends, a strong last line).\nDo not repeat the post.")
+        body = _join(body, _with_labels(_sized(job, user, per, body)))
         job.show(body)
     return body
 
 
-def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None):
+def _join(a, b):
+    return f"{a}\n\n{b}".strip()
+
+
+def _sized(job, user, words, before):
+    """Ein Abschnitt; liegt die Länge weit daneben, ein zweiter Versuch, der bessere gewinnt."""
+    prefix = before + "\n\n" if before else ""
+    res = ask(job, STYLE, user, words, prefix=prefix)
+    if not 0.7 * words <= count_words(res) <= 1.5 * words:
+        again = ask(job, STYLE, f"{user}\n\nYour last try had {count_words(res)} words. It has to be about {words} words.",
+                    words, prefix=prefix)
+        res = min(res, again, key=lambda t: abs(count_words(t) - words))
+    return res
+
+
+PROOF = ("You are a careful proofreader and native speaker. Correct spelling, grammar, wrong or invented words, stray "
+         "letters from other alphabets and sentences that say the opposite of what is meant. If nobody would say a phrase "
+         "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
+         "Answer only with the corrected text.")
+# Kyrillische Buchstaben, die lokale Modelle manchmal mitten in ein lateinisches Wort mischen
+_LOOKALIKE = str.maketrans("авекмнопрстухдиіАВЕКМНОРСТХ", "abekmnoprctyxdiiABEKMHOPCTX")
+CYRILLIC = {"ru", "uk", "bg", "sr", "mk", "be", "kk", "mn"}
+
+
+def latin(text, language):
+    """Ersetzt kyrillische Doppelgänger in Wörtern, die sonst lateinisch sind („aufgelauдen“)."""
+    if language in CYRILLIC:
+        return text
+    return re.sub(r"\w+", lambda m: m[0].translate(_LOOKALIKE) if re.search(r"[A-Za-zÀ-ɏ]", m[0]) else m[0], text)
+
+
+def proofread(job, text, language):
+    """Zweiter Blick auf den fertigen Text, Block für Block. Weicht das Ergebnis zu stark ab, bleibt das Original."""
+    blocks, out = [[]], []
+    for p in re.split(r"\n\s*\n", text):
+        if blocks[-1] and count_words(" ".join(blocks[-1])) + count_words(p) > 260:
+            blocks.append([])
+        blocks[-1].append(p)
+    for i, b in enumerate(blocks):
+        job.step("Lese Korrektur", i, len(blocks))
+        old, words = "\n\n".join(b), count_words(" ".join(b))
+        rest = "\n\n".join("\n\n".join(x) for x in blocks[i + 1:])
+        new = tidy(llm.chat(PROOF, f"Language: {LANGUAGES[language]}\n<text>\n{old}\n</text>", max_tokens=words * 6 + 400,
+                            temperature=0.2, on_text=lambda t: job.show(_join("\n\n".join(out), t + "\n\n" + rest)),
+                            **hooks(job)))
+        new = re.sub(r"</?text>", "", new).strip()
+        labels = [re.findall(r"(?m)^(EDIT|UPDATE): ", t) for t in (old, new)]
+        out.append(new if 0.85 * words <= count_words(new) <= 1.15 * words and labels[0] == labels[1] else old)
+    return latin("\n\n".join(out), language)
+
+
+def without_title(title, body):
+    """Der Titel wird schon vorgelesen. Wiederholt ihn der erste Satz, fällt der Satz weg."""
+    plain = lambda t: re.sub(r"\W+", " ", t).strip().lower()     # noqa: E731
+    first = re.match(r"\s*(.+?[.!?…]+[\"”“’»)]*)\s+(?=\S)", body, re.S)
+    return body[first.end():] if first and plain(first[1]) == plain(title) else body
+
+
+def _with_labels(text):
+    """EDIT: und UPDATE: stehen immer am Absatzanfang, auch wenn das Modell sie vergisst oder anders schreibt."""
+    text = re.sub(r"(?im)^\W*(edit|update)\b\s*\d*\s*[:.\-–]+\s*", lambda m: m[1].upper() + ": ", text.strip())
+    paras = [p for p in re.split(r"\n\s*\n|\n(?=(?:EDIT|UPDATE): )", text) if p.strip()]
+    if not any(p.startswith("EDIT: ") for p in paras) and not paras[0].startswith("UPDATE: "):
+        paras[0] = "EDIT: " + paras[0]
+    if len(paras) > 1 and not any(p.startswith("UPDATE: ") for p in paras):
+        paras[1] = "UPDATE: " + paras[1]
+    return "\n\n".join(paras)
+
+
+# ---------------------------------------------------------------- Was steht im Wunsch?
+_NUM = {w: i for i, ws in enumerate(("", "ein eine einen one", "zwei two", "drei three", "vier four", "fünf five", "sechs six",
+                                     "sieben seven", "acht eight", "neun nine", "zehn ten")) for w in ws.split()}
+_N = r"(\d+(?:[.,]\d+)?|" + "|".join(_NUM) + ")"
+_AITA = re.compile(r"\b(?:aitah?|bida|wibta|am i the (?:asshole|a-?hole)|bin ich das (?:arschloch|a-?loch))\b", re.I)
+_EDIT = re.compile(r"\b(?:edits?|updates?|nachtrag|nachträge)\b", re.I)
+
+
+def _value(text):
+    return float(_NUM.get(text.lower()) or text.replace(",", "."))
+
+
+def read_wish(prompt, parts=0, part_seconds=60):
+    """Längenangaben aus dem Wunsch („3 Parts, ca. 3 Minuten“). Sie gehen vor den Feldern der Oberfläche.
+    Minuten zählen nur, wenn es erkennbar um die Videolänge geht und nicht um die Handlung.
+    -> (Parts, Sekunden pro Part, stand etwas davon im Text?)"""
+    prompt = re.sub(r"\b(ca|min|sek)\.", r"\1", prompt)      # der Punkt beendet hier keinen Satz
+    m = re.search(rf"\b{_N}[\s-]*(?:parts?|teile[rn]?|folgen|episoden?|episodes)\b", prompt, re.I)
+    want = int(_value(m[1])) if m else 0
+    want = want if 1 <= want <= 10 else 0
+    seconds = 0
+    for m in re.finditer(rf"\b{_N}[\s-]*(min(?:\.|uten?|utes?|ütige[sr]?)?|sek(?:\.|unden)?|sec(?:onds?|s)?)(?!\w)", prompt, re.I):
+        near = re.split(r"[.!?\n]", prompt[:m.start()])[-1][-30:] + " | " + re.split(r"[.!?,\n]", prompt[m.end():])[0][:20]
+        if want or re.search(r"\b(?:ca|circa|länge|dauer|lang|long|length|video|vorlesen|vorgelesen|genug|insgesamt)\b", near,
+                             re.I) or re.fullmatch(r"\W*", prompt[:m.start()] + prompt[m.end():]):
+            seconds = _value(m[1]) * (60 if m[2].lower().startswith("min") else 1)
+            break
+    if not want and not seconds:
+        return max(1, parts), part_seconds, False
+    seconds = min(1800, max(15, seconds)) if seconds else 0
+    n = want or parts or max(1, round(seconds / part_seconds))
+    per = seconds / n if seconds else part_seconds
+    if per > 180:                       # längere Parts kann die Oberfläche nicht einstellen
+        n = min(10, -int(-seconds // 180))
+        per = min(180, seconds / n)
+    return n, max(15, round(per)), True
+
+
+def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None):
     job = job or NullJob()
     language = lang_code(language)
-    words = max(60, int(seconds_total * WORDS_PER_SECOND))
-    part_hint = (f"It will be cut into {parts} parts, so build a cliffhanger near every 1/{parts} of the text."
-                 if parts and parts > 1 else "")
-    idea = (f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n"
-            f"{part_hint}\n\nStory idea from the creator:\n{prompt}")
-    if words <= (700 if llm.is_local() else 4000):
+    parts = max(1, int(parts or 1))
+    # 8 % gehen für Titel, Teil-Ansagen und Pausen drauf
+    words = max(60, int(seconds_total * 0.92 * words_per_second(language, speed)))
+    epilogue = bool(_EDIT.search(prompt))
+    rules = [f"Wish of the creator (follow it; numbers about length are already taken care of): {prompt}"]
+    if _AITA.search(prompt):
+        rules.append("Write it exactly like a post on r/AmItheAsshole: the title asks "
+                     + ("„Bin ich das Arschloch, weil …?“" if language == "de" else "\"AITA for ...?\"" if language == "en"
+                        else "\"Am I the asshole for ...?\" in the language of the story")
+                     + ". First the background with age and relationship of the people, then the conflict with direct speech, "
+                       "then why others are angry at the author. Both sides must have a point, so that viewers argue about it.")
+    if parts > 1:
+        rules.append(f"The video has {parts} parts of about equal length. End every part except the last on a cliffhanger.")
+    extra = "\n".join(rules)
+    idea = f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n{extra}"
+
+    def finish(title, body):            # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
+        body = without_title(title, body)
+        if llm.is_local() and language != "en":
+            body = proofread(job, body, language)
+        return latin(title, language), body
+
+    if words <= (300 if llm.is_local() else 4000) and not epilogue:
         job.step("Schreibe Story")
-        return split_title(ask(job, STYLE + "\nAnswer format: the Reddit-style post title on the first line, then an "
-                                            "empty line, then the story.", idea, words))
-    n = max(2, round(words / (420 if llm.is_local() else 1500)))
-    job.step("Plane den Ablauf", 0, n)
+        title, body = split_title(ask(job, STYLE + "\nAnswer format: the Reddit-style post title on the first line, then "
+                                                   "an empty line, then the story.", idea, words))
+        return finish(title, body)
+    size = 420 if llm.is_local() else 1500
+    n = max(1, round(words * (0.72 if epilogue else 1) / size))
+    if parts > 1:                       # Abschnitte passend zu den Parts, damit die Cliffhanger stimmen
+        n = parts * max(1, round(words / parts / size))
+    n = max(n, 2)
+    job.step("Plane den Ablauf", 0, n + epilogue)
+    end = ("the last beat ends unresolved with the question to the readers; the resolution comes later in an update"
+           if epilogue else "the resolution only in the last beat")
     outline = ask_json(job, STYLE, f"{idea}\n\nDo not write the story yet. Plan it: a Reddit-style title, the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
-                       "what happens, with rising tension and the resolution only in the last beat.", OUTLINE,
-                       check=_need_beats)
-    return outline["title"].strip(), write_long(job, outline, words, language, part_hint)
+                       f"what happens, with rising tension and {end}.", OUTLINE, check=_need_beats)
+    outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
+    return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue))
 
 
 def _need_beats(d):

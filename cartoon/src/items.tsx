@@ -1,7 +1,8 @@
 // Gegenstände für den automatischen Szenenplan (gleicher Strich wie props.tsx)
 import React from "react";
 import { useCurrentFrame } from "remotion";
-import { INK, STICKER } from "./kit";
+import { thing } from "./furniture";
+import { comic, INK, STICKER } from "./kit";
 import { Bowl, Chili, Lunchbox } from "./props";
 
 const S = { stroke: INK, strokeWidth: 10, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -148,8 +149,14 @@ const Key = () => (
   </Svg>
 );
 
+// Weltraum-Gegenstände kommen aus dem gemeinsamen Vorrat (furniture.tsx)
+const SpaceThing: React.FC<{ kind: string }> = ({ kind }) => {
+  const el = thing(comic, kind, useCurrentFrame() / 30);
+  return el && <Svg w={420} h={360} vb="-210 -180 420 360">{el}</Svg>;
+};
+
 export const ITEMS = ["lunchbox", "chili", "food", "phone", "money", "heart", "broken_heart", "letter", "laptop", "cake", "ring",
-  "trophy", "car", "skull", "gift", "coffee", "bomb", "key"] as const;
+  "trophy", "car", "skull", "gift", "coffee", "bomb", "key", "ship", "console", "laser", "helmet", "planet", "tape", "pizza"] as const;
 
 export const Item: React.FC<{ kind: string; label?: string }> = ({ kind, label }) => {
   const lab = label ? (
@@ -177,7 +184,7 @@ export const Item: React.FC<{ kind: string; label?: string }> = ({ kind, label }
     case "coffee": el = <Coffee />; break;
     case "bomb": el = <Bomb />; break;
     case "key": el = <Key />; break;
-    default: el = null;
+    default: el = <SpaceThing kind={kind} />;
   }
   return <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{el}{lab}</div>;
 };

@@ -1,4 +1,4 @@
-"""Programmfenster für Windows (pywebview + Edge WebView2). Noch auf keinem Windows-PC getestet."""
+"""Programmfenster für Windows (pywebview + Edge WebView2). Start und Schließen prüft packaging/windows/test.ps1."""
 import ctypes
 import json
 import os
@@ -47,8 +47,11 @@ class Shell:
     def __init__(self, url):
         self.url = url.rstrip("/")
         self.reddit = None
-        self.main = webview.create_window("AI Clips", self.url + "/", js_api=Api(self), width=1320, height=880,
-                                          background_color="#0f1115")
+        # Auf kleinen Bildschirmen (Laptops) würde das Fenster sonst über den Rand ragen
+        small = os.name == "nt" and (ctypes.windll.user32.GetSystemMetrics(0) < 1400 or
+                                     ctypes.windll.user32.GetSystemMetrics(1) < 960)
+        self.main = webview.create_window("AI Clips", self.url + "/", js_api=Api(self), width=1000 if small else 1320,
+                                          height=640 if small else 880, maximized=small, background_color="#0f1115")
         self.main.events.loaded += self.add_bridge
         self.main.events.closed += self.close_reddit
 

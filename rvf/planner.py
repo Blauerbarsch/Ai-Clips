@@ -20,7 +20,7 @@ def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, s
 
 
 def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick):
-    llm.require()
+    llm.require(lambda: log("    Sprachmodell startet …"), tick)
     texts = [title] + sentences
     n = len(texts)
     size = 12 if llm.is_local() else 60
@@ -38,7 +38,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     story = "\n".join(texts)[:24000]
     head = llm.chat_json(system + "\n\nSTEP 1: Define only the head of the plan (the recurring characters, 1 to 5, and the "
                          "other fields of the schema). No scenes yet. Use short lowercase character ids.",
-                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7, cancelled=tick)
+                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7, cancelled=tick, on_start=lambda: log("    Sprachmodell startet …"))
     cast = {c["id"]: {k: v for k, v in c.items() if k != "id" and v not in ("none", "None")}
             for c in head["cast"]} if keyed else head["cast"]
     out, failed = [], 0
@@ -61,7 +61,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
             llm.chat_json(system + "\n\nSTEP 2: The characters are fixed. Plan the scenes for the given sentences only.",
                           f"{channel}Characters: {json.dumps(head['cast'], ensure_ascii=False)}\n\n{before}"
                           f"Plan scenes for sentences {a} to {b - 1}:\n{lines}", schema, check=check,
-                          max_tokens=(b - a) * 450 + 500, temperature=0.7, cancelled=tick)
+                          max_tokens=(b - a) * 450 + 500, temperature=0.7, cancelled=tick, on_start=lambda: log("    Sprachmodell startet …"))
             part = _shift(normalize({"scenes": _shift(found, -a)}, b - a)["scenes"], a)
         except llm.LLMError as e:
             log(f"    Satz {a + 1} bis {b}: einfacher Plan ({e})")

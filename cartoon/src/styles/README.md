@@ -17,6 +17,9 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
   `fonts.ts` hat dazu `upper`, `fitSize` und `isRtl` (Arabisch, Persisch von rechts nach links).
 - `puppet.ts`, `puppetface.tsx`, `furniture.tsx` und `stage.tsx` sind eine Alternative zu `rig.tsx` für ganze `Scene`-Stile: Gelenkpuppe mit
   Füßen am Boden, Blickrichtung, Mund im Takt der Wortzeiten, dazu Möbel und Gegenstände, die jeder Stil mit eigenem Pinsel zeichnet.
+- `space.tsx` zeichnet mit demselben Pinsel den Weltraum: `spaceSet` für die Orte in `SPACE`, `crest` für Alien-Köpfe und Roboter,
+  `suitPanel`, `suitCollar` und `Dome` für den Raumanzug. Die Art einer Figur steht in `cast[id].species`. `body.tsx` ist die Figur aus einem
+  Stück (Früchte, Aliens im 2D-Comic). Die Geräusche macht `cartoon/tools/make_space_sfx.py`.
 - `"choice": true` in style.json hängt an den letzten Part eine kurze Abstimmung A/B an (Texte je Sprache in `rvf/lang_data.py`).
 - `"tested": true` in style.json nimmt das Schild „Neu, noch nicht getestet“ weg. Erst setzen, wenn ein Testvideo auf dem PC gut aussah.
 - `sounds` in index.tsx ersetzt einzelne Geräusche (`boom`, `pop`, …) und mit `music` die Hintergrundmusik, Pfade ab `cartoon/public/`.

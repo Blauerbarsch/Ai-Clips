@@ -1,19 +1,11 @@
 // Räume mit Tiefe: Wand, Boden, Licht von oben. Farbe kommt aus dem Szenenplan (bg), Möbel aus furniture.tsx.
 import React from "react";
 import { random } from "remotion";
-import { at, Brush, Props } from "../../furniture";
-import { Pt, shade } from "../../puppet";
-import { Extra, INK } from "./figure";
-
-const line = { stroke: INK, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
-const pt = (p: Pt[]) => p.map((q) => q.join(",")).join(" ");
-export const ink: Brush = {
-  rect: (x, y, w, h, c, r = 0) => <rect x={x} y={y} width={w} height={h} rx={r} fill={c} {...line} strokeWidth={9} />,
-  poly: (p, c) => <polygon points={pt(p)} fill={c} {...line} strokeWidth={9} />,
-  ell: (x, y, rx, ry, c) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c} {...line} strokeWidth={9} />,
-  line: (p, c, w = 9) => <g fill="none">{w > 11 && <polyline points={pt(p)} {...line} strokeWidth={w + 14} />}<polyline points={pt(p)} {...line} stroke={c} strokeWidth={w} /></g>,
-  text: (x, y, size, s, c) => <text x={x} y={y} fontSize={size} style={{ fontFamily: "var(--comic, Luckiest)" }} textAnchor="middle" fill={c}>{s}</text>,
-};
+import { at, Props } from "../../furniture";
+import { shade } from "../../puppet";
+import { isSpace, spaceSet } from "../../space";
+import { Extra } from "./figure";
+import { ink, line } from "./ink";
 
 export const WALL: Record<string, string> = {
   blue: "#4f86b8", yellow: "#d9a93c", green: "#4fa172", red: "#b8453f", purple: "#7a63b5", pink: "#cf6f94", teal: "#3f9ba0", orange: "#d97f45", night: "#33407a", gray: "#68788a",
@@ -41,6 +33,13 @@ export const Room: React.FC<{ bg: string; kind: string; label?: string; t: numbe
       {[-420, -140, 140, 420].map((x, i) => <Extra key={i} x={cx + x} y={FLOOR + 40} s={0.74} t={t * 1.6} seed={i * 3} />)}{wide && [-far, far].map((x, i) => <Extra key={i} x={cx + x} y={FLOOR + 40} s={0.8} t={t * 1.6} seed={i + 7} />)}</g>; break;
   }
   const n = Math.ceil(SW / 200) + 6;
+  if (isSpace(kind)) return (
+    <g>
+      <defs><radialGradient id={`${uid}l`} cx="0.5" cy="0.45" r="0.75"><stop offset="0.45" stopColor="#12101c" stopOpacity={0} /><stop offset="1" stopColor="#12101c" stopOpacity={0.5} /></radialGradient></defs>
+      {spaceSet(b, b, kind, { SW, floor: FLOOR, t, bg, label })}
+      <rect width={SW} height={1920} fill={`url(#${uid}l)`} />
+    </g>
+  );
   return (
     <g>
       <defs>

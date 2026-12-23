@@ -1,33 +1,20 @@
 # AI Clips
 
-AI Clips macht aus kurzen Geschichten fertige Hochkant-Videos für Instagram Reels, TikTok und YouTube Shorts.
-Du gibst eine Story ein (oder nimmst eine aus der Sammlung), wählst Kanal, Stil und Stimme, und das Programm
-erledigt den Rest: Es liest die Story mit einer KI-Stimme vor, plant passende Szenen, animiert Figuren,
-setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu einem fertigen MP4 mit
-passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
+AI Clips macht aus kurzen Geschichten fertige Hochkant-Videos für Reels, TikTok und Shorts: mit KI-Stimme, gezeichneten Figuren,
+Untertiteln, Geräuschen und Musik. Alles läuft auf deinem PC und kostet nichts pro Video.
 
-Alles läuft lokal auf deinem Rechner. Die Stimmen und die Animation kosten nichts.
-Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
+## Installieren unter Windows 10 und 11
+1. **[Setup herunterladen](https://github.com/blauerbarsch/ai-clips/releases)**: oben beim neuesten Eintrag die Datei `AI-Clips-Setup-….exe`.
+2. Doppelklicken, dann „Weiter“ und „Installieren“. Ein Administrator-Passwort ist nicht nötig.
+3. AI Clips startet und zeigt, was noch dazukommt. Das Passende ist schon ausgewählt (mindestens etwa 750 MB): einmal auf **Installieren** klicken. Fertig.
 
-## Was das Programm kann
-- **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten), Früchte-Drama (sprechende Früchte mit Kleidung in derselben Comic-Welt) oder POV-Comic (alles aus den Augen der Hauptfigur, mit eigenen Händen im Bild). Alle rendern ohne Grafikkarte.
-- **Stil Strichmännchen:** runde Köpfe, Strichbeine, bunte Pullis und Räume mit Licht; die Figuren gestikulieren und reden im Takt der Stimme. Am Ende des letzten Parts stimmen die Zuschauer mit A oder B ab.
-- **Stil Papierfiguren:** gebastelter Trickfilm aus ausgeschnittenem Papier mit Musterklammern, Papierstruktur und Schnipsel-Schrift. Bewegt sich absichtlich ruckelig wie Legetrick.
-- **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
-- **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
-- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (48 selbst geschriebene Storys, jede auf Deutsch und Englisch, 12 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
-- **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
-- **Sprachen:** 50 Sprachen für Story, Stimme, Untertitel (auch kyrillisch, arabisch, indische Schriften, Chinesisch, Japanisch, Koreanisch), „Teil 2“-Hinweis, Hörproben und „Text bearbeiten“. Die Sprache deines Textes wird erkannt. Außer Englisch und einer deutschen Stimme lädst du Stimmen erst per Klick, siehe [Stimmen und Lizenzen](#stimmen-und-lizenzen)
-- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
-- **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
-- **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
-- **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
-- **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
-- **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
-- **Aktualisieren-Knopf:** holt die neueste Version aus diesem Repo; Videos und eigene Einstellungen bleiben erhalten
-- **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
+> **Blaue Warnung „Der Computer wurde durch Windows geschützt“?** Das ist normal, weil das Setup keine gekaufte Signatur hat.
+> Klick auf **Weitere Informationen**, dann auf **Trotzdem ausführen**.
 
-## Installation unter Linux
+Deine Videos liegen im Ordner **Videos → AI Clips**. **Aktualisieren** geht mit einem Klick im Programm, **entfernen** über
+„Einstellungen → Apps“. Videos bleiben dabei immer erhalten. Das Programm belegt etwa 1,5 GB.
+
+## Installieren unter Linux
 Voraussetzungen: `git` und `curl`. Alles andere (Node.js, Python-Pakete, Browser für den Renderer, Stimmen-Modelle) lädt das Skript in den Programmordner, ohne `sudo`.
 ```bash
 git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
@@ -37,28 +24,42 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
 - Das eigene Fenster braucht GTK 3 und WebKitGTK. `scripts/setup-window.sh` installiert beides (in der Distrobox ohne Passwort, sonst einmal mit `sudo`).
 
-## Installation unter Windows 10/11 (noch ungetestet)
-1. Repo herunterladen: `git clone https://github.com/blauerbarsch/ai-clips` oder auf GitHub „Code → Download ZIP“ und entpacken
-   (für den Aktualisieren-Knopf ist der Git-Weg nötig).
-2. **`install.bat` doppelklicken.** Das Skript installiert bei Bedarf Git und ffmpeg über `winget`, lädt Node.js,
-   Python (über uv), die Stimmen-Modelle und den Renderer in den Programmordner und legt das Symbol
-   **AI Clips** auf dem Desktop und im Startmenü an.
-3. ComfyUI an einem anderen Ort als `%USERPROFILE%\ComfyUI`? Dann in PowerShell:
-   `powershell -ExecutionPolicy Bypass -File install.ps1 -ComfyDir "D:\ComfyUI_windows_portable\ComfyUI"`
+## Was das Programm kann
+- **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten), Früchte-Drama (sprechende Früchte mit Kleidung in derselben Comic-Welt) oder POV-Comic (alles aus den Augen der Hauptfigur, mit eigenen Händen im Bild). Alle rendern ohne Grafikkarte.
+- **Stil Strichmännchen:** runde Köpfe, Strichbeine, bunte Pullis und Räume mit Licht; die Figuren gestikulieren und reden im Takt der Stimme. Am Ende des letzten Parts stimmen die Zuschauer mit A oder B ab.
+- **Stil Papierfiguren:** gebastelter Trickfilm aus ausgeschnittenem Papier mit Musterklammern, Papierstruktur und Schnipsel-Schrift. Bewegt sich absichtlich ruckelig wie Legetrick.
+- **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
+- **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
+- **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
+- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (54 selbst geschriebene Storys, jede auf Deutsch und Englisch, 15 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
+- **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
+- **Sprachen:** 50 Sprachen für Story, Stimme, Untertitel (auch kyrillisch, arabisch, indische Schriften, Chinesisch, Japanisch, Koreanisch), „Teil 2“-Hinweis, Hörproben und „Text bearbeiten“. Die Sprache deines Textes wird erkannt. Außer Englisch und einer deutschen Stimme lädst du Stimmen erst per Klick, siehe [Stimmen und Lizenzen](#stimmen-und-lizenzen)
+- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
+- **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
+- **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
+- **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
+- **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Planer mit Kalender:** viele Videos Tage im Voraus einplanen, auch als Serie, mit Uhrzeit und erlaubten Zeitfenstern. Ist die Grafikkarte belegt, wartet der Planer, siehe [Videos planen](#videos-planen)
+- **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
+- **Aktualisieren-Knopf:** holt die neueste Version (Windows: aus den Releases, Linux: aus diesem Repo); Videos und eigene Einstellungen bleiben erhalten
+- **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
 
 ## Einrichtung prüfen und reparieren
-Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste und in den Einstellungen.
-Sie zeigt mit Grün, Gelb und Rot, ob alles da ist: Python-Pakete, Node.js, 2D-Comic-Renderer, Render-Browser, Stimmen,
-Speicherplatz, Programmfenster, Sprachmodell, Grafikkarte, ComfyUI, ffmpeg und Git.
-- **Alles einrichten** lädt mit einem Klick, was fehlt. Vorher siehst du zu jedem Punkt Größe, Ziel und Lizenz.
-- **Installieren** und **Reparieren** gibt es auch einzeln. Abgebrochene Downloads der Stimmen und Modelle gehen dort weiter.
+Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste.
+- **Ein Klick reicht:** Was auf deinen Rechner passt, ist schon ausgewählt. **Installieren** lädt alles nacheinander.
+- **Alles** ganz oben wählt alles an oder ab. Darunter hat jedes Teil einen eigenen Haken, Stimmen auch je Sprache. Die Gesamtgröße rechnet mit.
+- Der **Pfeil** zeigt, wofür ein Teil ist, was geladen wird, Größe, Lizenz und den Knopf zum Reparieren.
+- Sobald die nötigen Teile da sind, kannst du Videos machen, während der Rest noch lädt. Nach einem Abbruch geht es an derselben Stelle weiter,
+  und ein Fehler bei einem Teil hält die anderen nicht auf. Vorhandenes wird erkannt und nicht angefasst.
 - **Probelauf** spricht einen Satz und zeichnet ein Bild. So siehst du, ob wirklich alles läuft.
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
-  ComfyUI wird erkannt und mitbenutzt. Fehlt es, installiert es ein Knopf nach `~/ComfyUI` (nur Nvidia-Karten).
-  KI-Modelle sind extra und werden nie ungefragt geladen.
-- Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
+  ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
+  KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
+- **Das Sprachmodell** ist ein normaler Haken in der Liste: Ollama und ein Gemma-4-Modell passend zur Grafikkarte (ab 12 GB das große, darunter ein kleineres).
+  Das geht ohne Administratorrechte. Ein vorhandenes Ollama wird erkannt und mitbenutzt. Ohne Nvidia-Karte ist der Haken nicht vorausgewählt, weil es dann langsam ist.
+  AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
 
-Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, `install.sh` oder `install.bat` noch einmal ausführen.
+Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
 ### Lizenzen (Stand 23.12.2026, keine Rechtsberatung)
 | Teil | Lizenz | Veröffentlichte Videos |
@@ -81,6 +82,21 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
 
+### Videos planen
+Seite **Planer**, oder „Einplanen“ neben „Video rendern“ für den Text, der gerade in „Erstellen“ steht.
+- **Neu planen:** Quelle (Story-Sammlung, eigener Text oder Preset), Tag, Uhrzeit, Anzahl und Wiederholung wählen, zum Beispiel
+  „10 Videos ab 2 Uhr, täglich“. Im Kalender lassen sich Termine mit der Maus verschieben.
+- **Zeitfenster:** Außerhalb davon beginnt kein geplantes Video, auch keines, das voraussichtlich nicht mehr fertig würde. Der Rest wartet
+  auf das nächste Fenster. „Video rendern“ von Hand geht immer. Die Dauer schätzt AI Clips aus deinen früheren Videos.
+- **Grafikkarte:** Vor jedem Video prüft der Planer Auslastung und freien Speicher (nur Nvidia) und einen Spielmodus, falls es auf dem PC
+  einen gibt. Ist etwas belegt, wartet er und zeigt den Grund. Andere Programme beendet er nie.
+- **Der PC muss an sein.** Das Fenster darf zu sein: Unter Windows läuft AI Clips dann unsichtbar weiter, solange etwas geplant ist.
+  Nach einem Neustart geht es erst weiter, wenn AI Clips offen ist oder „Nach dem Anmelden mitstarten“ eingeschaltet ist.
+- **Ruhezustand:** Während ein geplantes Video entsteht, schläft der PC nicht von selbst ein. „PC aus dem Ruhezustand wecken“ ist freiwillig
+  und klappt nicht auf jedem PC.
+- **Verpasst:** War der PC aus, fragt der Planer, ob er nachholen oder überspringen soll (einstellbar).
+- Nach zwei Fehlern hintereinander hält ein Termin an, statt die ganze Nacht weiterzuprobieren.
+
 ### Speicherort und NAS (SMB)
 Unter **Einstellungen → Speicherort** wählst du, wohin fertige Videos kopiert werden:
 - **Ordner wählen:** jeder Ordner auf dem PC, auch USB-Laufwerke und schon eingebundene Freigaben. Unter Bazzite sieht
@@ -98,7 +114,12 @@ AI Clips spricht mit [Ollama](https://ollama.com) unter `http://127.0.0.1:11434`
 Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM Studio, llama.cpp und andere Programme
 mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
 
-- AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
+- **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
+  ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
+  wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
+- Gibt es diesen Dienst nicht (auch unter Windows), startet AI Clips das installierte oder das selbst eingerichtete Ollama.
+- Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
+  „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
 - Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
