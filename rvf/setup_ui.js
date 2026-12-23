@@ -41,7 +41,7 @@
     const todo = actions().filter(a => a.missing);
     $("su-dot").className = "dot " + (S.ready ? "ok" : "bad");
     $("su-title").textContent = S.ready ? "Alles bereit, du kannst Videos rendern" : S.bad === 1 ? "1 Punkt fehlt noch" : S.bad + " Punkte fehlen noch";
-    $("su-sub").textContent = S.ready ? (todo.length ? "Es gibt nur noch freiwillige Extras." : "Es gibt nichts zu tun.") : "Klick auf „Alles einrichten“. Du siehst vorher, was geladen wird.";
+    $("su-sub").textContent = S.ready ? (todo.length ? "Es gibt nur noch freiwillige Extras." : "Es gibt nichts zu tun.") : running() ? "Fehlende Teile werden gerade geladen. Das dauert ein paar Minuten." : "Klick auf „Alles einrichten“. Du siehst vorher, was geladen wird.";
     $("su-all").disabled = running() || !todo.length; $("su-check").disabled = running();
     $("su-need").innerHTML = S.items.filter(i => i.need).map(row).join("");
     $("su-opt").innerHTML = S.items.filter(i => !i.need).map(row).join("");

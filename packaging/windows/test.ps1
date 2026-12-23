@@ -35,6 +35,8 @@ function Mine { Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$D
 
 $Hidden = @()
 try {
+  # Schlimmster Fall für eSpeak: Umlaut im Pfad und keine kurzen 8.3-Namen (so sind viele Laufwerke eingestellt)
+  fsutil 8dot3name set 1 | Out-Null
   Step "Microsoft-Laufzeit verstecken (fehlt auf vielen PCs)"
   foreach ($n in "msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
     $f = "$env:SystemRoot\System32\$n"
@@ -78,6 +80,7 @@ try {
   Start-Sleep 4; Shot "3-eingerichtet"
 
   Step "Probelauf"
+  Write-Host "Kurzer Name: $((New-Object -ComObject Scripting.FileSystemObject).GetFolder("$Dir\python").ShortPath)"
   Api "/api/setup/run" @{ ids = @("test") } | Out-Null
   $t = WaitFor "Probelauf ist durch" 300 { $r = Api "/api/setup/status" @{}; if ($r.status -ne "läuft") { $r } }
   Assert ($t.status -eq "fertig") "Probelauf klappt $($t.error)"
