@@ -1,0 +1,17 @@
+# eigene Daten – bleiben beim Aktualisieren erhalten
+config.local.yaml
+output/
+cache/
+models/
+logs/
+*.db
+stories/
+.venv/
+.tools/
+node_modules/
+cartoon/public/jobs/
+cartoon/out/
+__pycache__/
+*.pyc
+.agents/
+.claude/

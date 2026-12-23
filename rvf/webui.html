@@ -1,0 +1,83 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>AI Clips</title><link rel="icon" href="/icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#111318;--card:#1b1e26;--line:#2c313d;--txt:#e9ecf2;--mut:#98a0b0;--acc:#36d6ff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+h1{grid-column:1/-1;margin:0;font-size:22px}h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+textarea,select,input{width:100%;background:#0d0f14;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
+textarea{resize:vertical}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button{background:var(--acc);color:#001018;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;margin-top:12px}
+button.sec{background:#2c313d;color:var(--txt)}button:disabled{opacity:.5;cursor:wait}
+.seg{display:flex;gap:6px;margin-top:4px}.seg label{margin:0;flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;color:var(--txt)}
+.seg input{display:none}.seg input:checked+span{color:var(--acc);font-weight:700}
+.job{border-top:1px solid var(--line);padding:12px 0}.job:first-child{border:0}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;background:#2c313d;margin-left:6px}
+.st.fertig{background:#1f5f3a}.st.Fehler{background:#7a2020}.st.läuft{background:#6a5a10}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:120px;overflow:auto;margin:6px 0}
+video{width:100%;max-height:420px;border-radius:8px;background:#000;margin-top:6px}.hint{font-size:12px;color:var(--mut)}
+#err{color:#ff7a7a;font-size:13px;margin-top:8px}
+</style></head><body><main>
+<h1 style="display:flex;align-items:center;gap:12px">🎬 AI Clips <span id="ver" class="hint" style="font-weight:400"></span><span style="flex:1"></span><button id="upd" class="sec" style="margin:0">⟳ Aktualisieren</button></h1><div id="updmsg" class="hint" style="grid-column:1/-1;margin-top:-10px"></div>
+<div>
+<section>
+ <h2>1 · Prompt</h2>
+ <div class="seg">
+  <label><input type="radio" name="mode" value="ai" checked><span>KI schreibt Story aus meinem Prompt</span></label>
+  <label><input type="radio" name="mode" value="own"><span>Ich schreibe die Story selbst</span></label>
+ </div>
+ <label for="prompt">Dein Prompt</label>
+ <textarea id="prompt" rows="5" placeholder="z. B. Ein Kunde will im Baumarkt einen Rabatt, weil sein Hund die Tür angeknabbert hat …"></textarea>
+ <button id="gen" class="sec">Story schreiben lassen</button>
+ <label for="story">Story (erste Zeile = Titel, alles darunter wird vorgelesen; frei bearbeitbar)</label>
+ <textarea id="story" rows="12" placeholder="Titel&#10;Text der Story …"></textarea>
+ <div id="err"></div>
+</section>
+</div>
+<div>
+<section>
+ <h2>2 · Einstellungen</h2>
+ <div class="row"><div><label>Profil / Kanal</label><select id="profile"></select></div>
+  <div><label>Look</label><select id="visual"><option value="cartoon">2D-Comic (Sticker-Cartoon)</option><option value="lowpoly">Low-Poly-3D</option><option value="diorama">Diorama (KI-Bilder über ComfyUI)</option></select></div></div>
+ <div class="row"><div><label>Format</label><select id="format"></select></div>
+  <div><label>Auflösung</label><select id="quality"></select></div></div>
+ <div class="row3"><div><label>Länge pro Part (s)</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div>
+  <div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
+  <div><label>Untertitel</label><select id="captions"><option value="1">an</option><option value="0">aus</option></select></div></div>
+ <div class="row"><div><label>Stimme</label><select id="voice"></select></div>
+  <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
+ <p class="hint">„auto“ teilt lange Storys selbst auf (max. Länge pro Part wie oben). Bei fester Anzahl wird die Story in genau so viele Parts geschnitten, jeder endet mit „Follow for part …“.</p>
+ <button id="render">Video rendern</button>
+</section>
+<section style="margin-top:20px"><h2>3 · Aufträge</h2><div id="jobs"><p class="hint">Noch keine Aufträge.</p></div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let OPT;
+async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(val)sel.value=val}
+function syncProfile(){const p=OPT.profiles[$("profile").value];$("voice").value=p.voice;$("speed").value=p.speed}
+api("/api/options").then(o=>{OPT=o;fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));
+ fill($("format"),o.formats.map(f=>[f,f]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("voice"),o.voices.map(v=>[v,v]));syncProfile()});
+$("profile").onchange=syncProfile;
+function ver(){api("/api/version").then(v=>$("ver").textContent="Version "+v.version+(v.date?" vom "+v.date:"")).catch(()=>{})}ver();
+$("upd").onclick=async()=>{$("upd").disabled=true;$("updmsg").textContent="Suche neue Version …";
+ try{const r=await api("/api/update",{});$("updmsg").textContent=r.message;
+  if(r.restart){setTimeout(function w(){fetch("/api/version").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500)}else $("upd").disabled=false}
+ catch(e){$("updmsg").textContent="Fehler: "+e.message;$("upd").disabled=false}};
+document.querySelectorAll("input[name=mode]").forEach(r=>r.onchange=()=>{const own=r.value==="own"&&r.checked;$("gen").style.display=own?"none":"";$("prompt").parentElement.querySelector("label[for=prompt]").style.display=own?"none":"";$("prompt").style.display=own?"none":""});
+$("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("gen").textContent="Schreibe …";
+ try{const s=await api("/api/story",{prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value});$("story").value=s.title+"\n"+s.body}
+ catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("gen").textContent="Story schreiben lassen"};
+$("render").onclick=async()=>{$("err").textContent="";
+ try{await api("/api/render",{story:$("story").value,profile:$("profile").value,visual:$("visual").value,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").value==="1",voice:$("voice").value,speed:$("speed").value});poll()}
+ catch(e){$("err").textContent=e.message}};
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let shown={};
+async function poll(){const js=await api("/api/jobs");if(!js.length)return;
+ $("jobs").innerHTML=js.map(j=>`<div class="job"><b>${esc(j.title)}</b><span class="st ${j.status}">${j.status}</span>
+ <pre>${esc(j.log.slice(-6).join("\n"))}</pre>${j.outputs.map(o=>`<video controls preload="metadata" src="/files/${encodeURI(o)}"></video><div class="hint"><a href="/files/${encodeURI(o)}" download style="color:var(--acc)">${esc(o)}</a></div>`).join("")}</div>`).join("")}
+setInterval(()=>{if([...document.querySelectorAll(".st")].some(e=>/wartet|läuft/.test(e.textContent)))poll()},2500);poll();
+</script></body></html>

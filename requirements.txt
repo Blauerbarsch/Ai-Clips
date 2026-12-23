@@ -1,0 +1,9 @@
+kokoro-onnx>=0.4
+piper-tts>=1.2
+soundfile
+numpy
+pillow
+pyyaml
+anthropic
+# optional, nur für image_provider: local
+# torch diffusers transformers accelerate

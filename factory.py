@@ -1,0 +1,451 @@
+#!/usr/bin/env python3
+"""Reddit Story Video Factory – Massenproduktion von 9:16-Story-Videos.
+
+  python factory.py fetch   [--profile hfy]            Storys von Reddit in die Queue holen
+  python factory.py produce [--profile hfy] [--count 3] Videos aus der Queue rendern
+  python factory.py run     [--count 2]                 fetch + produce für alle Profile (für Cronjob)
+  python factory.py add --profile hfy --file story.txt  eigene Story importieren (1. Zeile = Titel)
+  python factory.py stats                               Überblick über die Queue
+  python factory.py ui                                  Browser-Oberfläche (http://127.0.0.1:8765)
+"""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+
+import numpy as np
+import soundfile as sf
+import yaml
+
+from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
+from rvf.db import DB
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _merge(a, b):
+    for k, v in (b or {}).items():
+        a[k] = _merge(a.get(k) or {}, v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+    return a
+
+
+def load_cfg(path):
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    # Eigene Einstellungen in config.local.yaml überschreiben config.yaml und bleiben beim Aktualisieren erhalten.
+    local = os.path.join(os.path.dirname(os.path.abspath(path)), "config.local.yaml")
+    if os.path.exists(local):
+        with open(local, encoding="utf-8") as f:
+            _merge(cfg, yaml.safe_load(f))
+    g = cfg["global"]
+    for k in ("output_dir", "db_path", "models_dir"):
+        g[k] = os.path.join(BASE, g[k])
+    return cfg
+
+
+def profiles(cfg, name=None):
+    for pname, prof in cfg["profiles"].items():
+        if name and pname != name:
+            continue
+        if not name and prof.get("enabled", True) is False:
+            continue
+        yield pname, prof
+
+
+# ---------------------------------------------------------------- fetch
+def cmd_fetch(cfg, db, args):
+    g = cfg["global"]
+    for pname, prof in profiles(cfg, args.profile):
+        new = 0
+        for sub in prof.get("subreddits", []):
+            try:
+                posts = fetch.fetch_subreddit(sub, prof.get("sort", "top"), prof.get("time_filter", "week"),
+                                              ua=g["user_agent"])
+            except Exception as e:
+                print(f"  ! r/{sub}: {e}")
+                continue
+            ok = [p for p in posts if fetch.acceptable(p, prof)]
+            added = sum(db.add(p, pname) for p in ok)
+            new += added
+            print(f"  r/{sub}: {len(posts)} Posts, {len(ok)} passend, {added} neu")
+            time.sleep(1.5)
+        print(f"[{pname}] {new} neue Storys in der Queue")
+
+
+# ---------------------------------------------------------------- produce
+def _scene_times(plan, starts, duration):
+    segs = []
+    for sc in plan["scenes"]:
+        ids = [i for i in range(sc["first_sentence"], sc["last_sentence"] + 1) if i in starts]
+        if ids:
+            segs.append([starts[ids[0]], sc])
+    if not segs:
+        raise ValueError("Keine Szenen für diesen Part")
+    segs[0][0] = 0.0
+    return [(st, segs[k + 1][0] if k + 1 < len(segs) else duration + 0.2, sc) for k, (st, sc) in enumerate(segs)]
+
+
+def build_lowpoly_track(out, plan, starts, sent_ids, duration, audio, prof, g, tmp):
+    """Low-Poly-3D: Szenenplan -> JSON-Spec -> three.js-Renderer (headless Chrome) -> Videospur."""
+    env, efps = motion.envelope(audio, tts.SR, fps=30)
+    cast = plan.get("cast", {})
+    sc_out = []
+    for k, (st, en, sc) in enumerate(_scene_times(plan, starts, duration)):
+        sc2 = {kk: v for kk, v in sc.items() if kk not in ("first_sentence", "last_sentence")}
+        sc2["actors"] = [{**cast.get(a["id"], {}), **a, "seed": i * 13} for i, a in enumerate(sc.get("actors", []))]
+        sc_out.append({**sc2, "start": st, "end": en, "seed": k + 1})
+    sc = 1280 / max(g["width"], g["height"])
+    rw, rh = int(g["width"] * sc) // 2 * 2, int(g["height"] * sc) // 2 * 2
+    spec = {"width": rw, "height": rh, "outWidth": g["width"], "outHeight": g["height"], "fps": g["fps"],
+            "duration": duration + 0.1, "accent": prof["accent_color"], "env": [round(float(x), 3) for x in env],
+            "envFps": efps, "scenes": sc_out}
+    sp = os.path.join(tmp, "lowpoly_spec.json")
+    with open(sp, "w") as f:
+        json.dump(spec, f)
+    subprocess.run(["node", os.path.join(BASE, "lowpoly", "render.mjs"), sp, out], check=True)
+
+
+def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp):
+    """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik."""
+    import shutil
+    import uuid
+    starts = {sid: tl[k][0] for k, sid in enumerate(sent_ids)}
+    scs = []
+    for st, en, sc in _scene_times(plan, starts, duration):
+        scs.append({**{k: v for k, v in sc.items() if k not in ("first_sentence", "last_sentence")},
+                    "start": round(st, 3), "end": round(en, 3)})
+    words = [{"s": round(a, 3), "e": round(b, 3), "w": w} for a, b, w, _ in subs.word_times(tl)]
+    cdir = os.path.join(BASE, "cartoon")
+    job = "jobs/" + uuid.uuid4().hex[:10]
+    jdir = os.path.join(cdir, "public", job)
+    os.makedirs(jdir, exist_ok=True)
+    try:
+        sf.write(os.path.join(jdir, "voice.wav"), audio, tts.SR)
+        props = {"width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
+                 "voice": job + "/voice.wav", "music": "music.wav", "musicVolume": prof.get("music_volume", 0.13),
+                 "subreddit": row.get("subreddit") or prof.get("subreddit_label", ""), "title": tl[0][2],
+                 "partLabel": part_label or "", "titleEnd": round(tl[0][1] + 0.35, 3),
+                 "outroText": outro[0] if outro else "", "outroStart": outro[1] if outro else None,
+                 "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
+                 "hot": plan.get("hot_words", [])}
+        pp = os.path.join(tmp, "props.json")
+        with open(pp, "w", encoding="utf-8") as f:
+            json.dump(props, f)
+        npx = shutil.which("npx", path=os.environ.get("RVF_NODE_PATH", "") + os.pathsep + os.environ.get("PATH", ""))
+        cmd = [npx or "npx", "remotion", "render", "src/index.ts", "AutoStory", os.path.abspath(mp4),
+               f"--props={pp}", "--codec=h264", "--crf=20", "--log=error"]
+        if g.get("render_concurrency"):
+            cmd.append(f"--concurrency={g['render_concurrency']}")
+        subprocess.run(cmd, cwd=cdir, check=True)
+    finally:
+        shutil.rmtree(jdir, ignore_errors=True)
+
+
+def build_scene_track(out, plan, starts, sent_ids, duration, prof, g, tmp):
+    """Ordnet jeder Szene ihren Zeitraum in diesem Part zu und rendert die Bildspur."""
+    segs = []
+    for sc in plan["scenes"]:
+        ids = [i for i in range(sc["first_sentence"], sc["last_sentence"] + 1) if i in starts]
+        if ids:
+            segs.append([starts[ids[0]], sc])
+    if sent_ids[0] == 0 and segs and segs[0][0] > 0:
+        segs[0][0] = 0.0
+    if not segs:
+        raise ValueError("Keine Szenen für diesen Part")
+    segs[0][0] = 0.0
+    cache = os.path.join(BASE, "cache", "images")
+    out_segs = []
+    for k, (st, sc) in enumerate(segs):
+        end = segs[k + 1][0] if k + 1 < len(segs) else duration + 0.2
+        prompt = scenes.full_prompt(sc, plan, prof.get("scene_light", ""))
+        prov = prof.get("image_provider", "comfy")
+        vcfg = {**g, **prof}
+        vcfg = {k: (os.path.join(BASE, v) if k.endswith("_workflow") and isinstance(v, str) else v)
+                for k, v in vcfg.items()}
+        img = visuals.scene_image(prompt, cache, prov, seed=k, cfg=vcfg)
+        mode = prof.get("visual_mode", "camera")
+        if mode == "ai_video" or (mode == "hybrid" and k == 0):
+            out_segs.append((visuals.scene_clip(img, sc["motion_prompt"] or "subtle motion, slow camera push", cache,
+                                                provider=prov, cfg=vcfg), end - st))
+        else:
+            out_segs.append((img, end - st, sc.get("camera", "push_in")))
+    render3d.mixed_track(out_segs, out, g["width"], g["height"], g["fps"], tmp)
+
+
+def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_family, sid, minimal=False):
+    """Eine ASS-Datei mit allen animierten Ebenen: Untertitel, Orb, Fortschritt, HUD, Outro."""
+    th = motion.THEMES[prof.get("theme", "cosmos")]
+    acc, acc2 = prof["accent_color"], prof.get("accent2", th["accent2"])
+    words = subs.word_times(tl[1:])
+    if has_next:
+        words = words[:-4] if len(words) > 4 else words   # "Follow for part X!" kommt als Banner
+    W, H = g["width"], g["height"]
+    fs = int(g["font_size"] * min(W, H) / 1080 * (0.85 if W > H else 1.0))
+    cap_y = int(H * (0.58 if H > W else 0.80))
+    ev = subs.caption_events(words, th, acc, acc2, fs, g["max_words_per_caption"],
+                             set(w.lower() for w in prof.get("emphasis", [])), y=cap_y, x=W // 2) \
+        if g.get("captions", True) else []
+    ev += motion.progress_events(duration, acc, W=W, y=int(min(W, H) * 0.083))
+    if not minimal:
+        env, efps = motion.envelope(audio, tts.SR)
+        ev += motion.orb_events(env, efps, acc, y=440, r=78, start=card_end)
+        ev += motion.hud_events(th["hud"], duration, acc, acc2, prof["display_name"])
+    outro = f"FOLLOW FOR PART {tl[-1][2].split()[-1].rstrip('!')} ➜" if has_next else "FOLLOW FOR MORE ➜"
+    ev += motion.outro_events(outro, tl[-1][0] if has_next else max(0, duration - 2.2), duration, acc2, W=W, H=H)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(subs.ass_header(W, H, font_family, fs, acc, th["box"]))
+        f.write("\n".join(ev) + "\n")
+
+
+def _assemble(clips, pauses):
+    """clips: Liste von (audio, text). Gibt Audio + Timeline [(start, end, text)] zurück."""
+    out, tl, t = [], [], 0.0
+    for (a, text), p in zip(clips, pauses):
+        d = len(a) / tts.SR
+        tl.append((t, t + d, text))
+        out += [a, np.zeros(int(p * tts.SR), dtype=np.float32)]
+        t += d + p
+    audio = np.concatenate(out)
+    return audio / (np.max(np.abs(audio)) or 1) * 0.89, tl
+
+
+def _split_by_duration(durs, max_s, max_parts, force_n=None):
+    total = sum(durs)
+    n = int(force_n) if force_n else int(np.ceil(total / max_s))
+    n = max(1, min(n, len(durs)))
+    if not force_n and n > max_parts:
+        return None
+    target = total / n
+    parts, cur, acc = [], [], 0.0
+    for i, d in enumerate(durs):
+        cur.append(i)
+        acc += d
+        if acc >= target and len(parts) < n - 1:
+            parts.append(cur)
+            cur, acc = [], 0.0
+    if cur:
+        parts.append(cur)
+    return parts
+
+
+def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print):
+    """opts (optional, z. B. aus der Web-Oberfläche): width, height, parts ("auto" oder Zahl),
+    part_seconds, voice, speed, captions, outdir."""
+    opts = opts or {}
+    g = {**cfg["global"]}
+    for k in ("width", "height", "captions"):
+        if opts.get(k) is not None:
+            g[k] = opts[k]
+    if opts.get("part_seconds"):
+        g["max_part_seconds"] = float(opts["part_seconds"])
+    prof = {**prof, "voice": {**prof["voice"]}}
+    if opts.get("voice"):
+        prof["voice"]["voice"] = opts["voice"]
+    if opts.get("speed"):
+        prof["voice"]["speed"] = float(opts["speed"])
+    if opts.get("visual"):
+        prof["visual"] = opts["visual"]
+    voice = prof["voice"]
+    eng = tts.get_engine(voice, g["models_dir"])
+    soften = prof.get("soften", True)
+    title = textproc.clean(row["title"], soften)
+    body_sents = textproc.sentences(textproc.clean(row["body"], soften))
+    if not body_sents:
+        raise ValueError("Leerer Text nach Bereinigung")
+
+    def synth(text):
+        return tts.trim_silence(eng.synth(text, voice))
+
+    plan = None
+    if prof.get("visual") == "cartoon":
+        plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.cartoon.json")
+        if os.path.exists(plan_path):
+            with open(plan_path, encoding="utf-8") as f:
+                plan = scenes.normalize(json.load(f), len(body_sents) + 1)
+        else:
+            log("    Szenenplan (2D-Comic) ...")
+            plan = cartoon_plan.plan(title, body_sents, prof)
+            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
+            with open(plan_path, "w", encoding="utf-8") as f:
+                json.dump(plan, f, indent=1)
+    elif prof.get("visual") == "lowpoly":
+        plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.lowpoly.json")
+        if os.path.exists(plan_path):
+            with open(plan_path, encoding="utf-8") as f:
+                plan = scenes.normalize(json.load(f), len(body_sents) + 1)
+        else:
+            plan = lowpoly_plan.plan(title, body_sents, prof)
+            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
+            with open(plan_path, "w", encoding="utf-8") as f:
+                json.dump(plan, f, indent=1)
+    elif prof.get("visual") == "diorama":
+        plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.json")
+        if os.path.exists(plan_path):
+            with open(plan_path, encoding="utf-8") as f:
+                plan = scenes.normalize(json.load(f), len(body_sents) + 1)
+        else:
+            plan = scenes.plan_scenes(title, body_sents, prof.get("display_name", ""))
+            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
+            with open(plan_path, "w", encoding="utf-8") as f:
+                json.dump(plan, f, indent=1)
+
+    title_clip = synth(title)
+    body = [(synth(s), s) for s in body_sents]
+    sp = g["sentence_pause"]
+    durs = [len(a) / tts.SR + sp for a, _ in body]
+    budget = g["max_part_seconds"] - len(title_clip) / tts.SR - g["title_pause"] - 2.5
+    force = opts.get("parts") if str(opts.get("parts", "auto")).isdigit() else None
+    parts = _split_by_duration(durs, budget, int(opts.get("max_parts", prof.get("max_parts", 3))), force)
+    if parts is None:
+        return None, f"zu lang ({sum(durs):.0f}s)"
+    n = len(parts)
+
+    day = dt.date.today().isoformat()
+    outdir = opts.get("outdir") or os.path.join(g["output_dir"], pname, day)
+    os.makedirs(outdir, exist_ok=True)
+    font = card.find_font(g["font"], True)
+    font_family = g["font"] if font and g["font"].split()[0].lower() in font.lower() else \
+        ("Inter ExtraBold" if font and "Inter" in font else "DejaVu Sans")
+    outputs = []
+    for pi, idx in enumerate(parts, 1):
+        clips, pauses = [], []
+        title_text = title if pi == 1 else f"Part {pi}. {title}"
+        clips.append((title_clip if pi == 1 else synth(title_text), title_text))
+        pauses.append(g["title_pause"])
+        for i in idx:
+            clips.append(body[i])
+            pauses.append(sp)
+        if pi < n:
+            clips.append((synth(f"Follow for part {pi + 1}!"), f"Follow for part {pi + 1}!"))
+            pauses.append(0.6)
+        else:
+            pauses[-1] = 0.8
+        audio, tl = _assemble(clips, pauses)
+        duration = len(audio) / tts.SR
+        card_end = tl[0][1] + g["title_pause"] * 0.6
+        stem = f"{row['id']}_p{pi}" if n > 1 else row["id"]
+        if prof.get("visual") == "cartoon":
+            mp4 = os.path.join(outdir, stem + ".mp4")
+            sent_ids = [0] + [i + 1 for i in idx]
+            outro = ((f"FOLLOW FOR PART {pi + 1}!", tl[-1][0]) if pi < n else None)
+            with tempfile.TemporaryDirectory() as tmp:
+                build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
+                                    g, row, f"PART {pi}/{n}" if n > 1 else "", outro, g.get("captions", True), tmp)
+            if preview:
+                for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,
+                                    "-frames:v", "1", "-q:v", "3", os.path.join(outdir, f"{stem}_still{k}.jpg")],
+                                   check=True)
+        else:
+          with tempfile.TemporaryDirectory() as tmp:
+            wav = os.path.join(tmp, "voice.wav")
+            sf.write(wav, audio, tts.SR)
+            ass = os.path.join(tmp, "overlay.ass")
+            scene3d = prof.get("visual") in ("diorama", "lowpoly")
+            write_overlay(ass, audio, tl, duration, card_end, pi < n, prof, g, font_family, row["id"],
+                          minimal=scene3d)
+            png = os.path.join(tmp, "card.png")
+            card.make_card(png, row["title"], row["subreddit"], row["author"], row["score"] or 0,
+                           prof["display_name"], prof["accent_color"], g["font"],
+                           f"Part {pi}/{n}" if n > 1 else None)
+            mp4 = os.path.join(outdir, stem + ".mp4")
+            if scene3d:
+                # Satzindex (0 = Titel, 1.. = Story-Sätze) -> Startzeit in diesem Part
+                sent_ids = [0] + [i + 1 for i in idx]
+                starts = {sid: tl[k][0] for k, sid in enumerate(sent_ids)}
+                track = os.path.join(tmp, "track.mp4")
+                if prof.get("visual") == "lowpoly":
+                    build_lowpoly_track(track, plan, starts, sent_ids, duration, audio, prof, g, tmp)
+                else:
+                    build_scene_track(track, plan, starts, sent_ids, duration, prof, g, tmp)
+                render3d.compose(mp4, track, wav, ass, png, card_end, duration, g,
+                                 card_scale=min(g["width"], g["height"]) / 1080 * (0.9 if g["width"] > g["height"] else 1))
+            else:
+                render.render(mp4, wav, ass, png, card_end, duration, g, prof, BASE, tmp)
+            if preview:
+                for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,
+                                    "-frames:v", "1", "-q:v", "3", os.path.join(outdir, f"{stem}_still{k}.jpg")],
+                                   check=True)
+        caption = [row["title"] + (f" (Part {pi}/{n})" if n > 1 else ""), ""]
+        if pi < n:
+            caption.append(f"Follow {prof.get('handle_hint', '')} for Part {pi + 1}!".replace("  ", " "))
+        if row["author"]:
+            caption.append(f"Story by u/{row['author']}" + (f" on r/{row['subreddit']}" if row["subreddit"] else ""))
+        caption += ["", prof.get("hashtags", "")]
+        with open(os.path.join(outdir, stem + ".txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(caption).strip() + "\n")
+        outputs.append(mp4)
+        log(f"    -> {os.path.relpath(mp4, BASE)} ({duration:.0f}s)")
+    return outputs, None
+
+
+def cmd_produce(cfg, db, args):
+    for pname, prof in profiles(cfg, args.profile):
+        rows = db.next_queued(pname, args.count)
+        print(f"[{pname}] produziere {len(rows)} Story(s)")
+        for row in rows:
+            print(f"  • {row['title'][:80]}")
+            try:
+                outputs, reason = produce_story(row, pname, prof, cfg, preview=args.preview)
+                if outputs:
+                    db.set_status(row["id"], "rendered", outputs=outputs)
+                else:
+                    db.set_status(row["id"], "skipped", error=reason)
+                    print(f"    übersprungen: {reason}")
+            except Exception as e:
+                traceback.print_exc()
+                db.set_status(row["id"], "failed", error=str(e))
+
+
+def cmd_add(cfg, db, args):
+    with open(args.file, encoding="utf-8") as f:
+        lines = f.read().strip().split("\n")
+    title, body = lines[0].strip(), "\n".join(lines[1:]).strip()
+    sid = "manual_" + hashlib.sha1((title + body).encode()).hexdigest()[:10]
+    ok = db.add({"id": sid, "title": title, "body": body, "author": args.author, "subreddit": args.subreddit,
+                 "score": args.score}, args.profile)
+    print(f"{'Hinzugefügt' if ok else 'Schon vorhanden'}: {sid}")
+
+
+def cmd_stats(cfg, db, args):
+    for r in db.stats():
+        print(f"{r['profile']:<16}{r['status']:<10}{r['n']}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", default=os.path.join(BASE, "config.yaml"))
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("fetch"); p.add_argument("--profile")
+    p = sp.add_parser("produce"); p.add_argument("--profile"); p.add_argument("--count", type=int, default=3)
+    p.add_argument("--preview", action="store_true", help="zusätzlich Standbilder pro Video speichern")
+    p = sp.add_parser("run"); p.add_argument("--profile"); p.add_argument("--count", type=int, default=2)
+    p.add_argument("--preview", action="store_true")
+    p = sp.add_parser("add"); p.add_argument("--profile", required=True); p.add_argument("--file", required=True)
+    p.add_argument("--author"); p.add_argument("--subreddit"); p.add_argument("--score", type=int, default=0)
+    sp.add_parser("stats")
+    p = sp.add_parser("ui", help="Browser-Oberfläche starten"); p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--host", default="127.0.0.1")
+    args = ap.parse_args()
+    cfg = load_cfg(args.config)
+    os.makedirs(cfg["global"]["output_dir"], exist_ok=True)
+    db = DB(cfg["global"]["db_path"])
+    if args.cmd == "ui":
+        from rvf import webui
+        return webui.serve(BASE, cfg, args.host, args.port)
+    if args.cmd == "run":
+        cmd_fetch(cfg, db, args)
+        cmd_produce(cfg, db, args)
+    else:
+        {"fetch": cmd_fetch, "produce": cmd_produce, "add": cmd_add, "stats": cmd_stats}[args.cmd](cfg, db, args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
