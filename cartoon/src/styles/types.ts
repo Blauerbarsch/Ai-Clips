@@ -18,6 +18,7 @@ export type Style = {
   Captions?: React.FC<{ words: AutoProps["words"]; from: number; hot?: RegExp | null; lang: string }>;
   TitleCard?: React.FC<{ title: string; sub: string; part?: string; end: number; lang: string }>;
   TopBar?: React.FC<{ sub: string; hideUntil: number }>;
+  sounds?: Record<string, string>; // eigene Töne statt sfx_<name>.wav, "music" ersetzt die Musik (Pfade ab cartoon/public)
   flash?: boolean; // false = kein weißer Blitz beim Schnitt
   expand?: (scenes: Scene[]) => Scene[]; // eigene Schnittfolge
 };

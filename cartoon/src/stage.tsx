@@ -108,3 +108,22 @@ export const wrap = (s: string, n: number) => (/[\u3040-\u30ff\u4e00-\u9fff]/.te
   }, []));
 /** Schrift für Texte in SVG, passend zur Sprache */
 export const COMIC: React.CSSProperties = { fontFamily: "var(--comic, Luckiest)", fontWeight: "var(--comic-weight, 400)" as any };
+
+// Partikel mit eigener Zeichnung je Stil. draw bekommt Ort, Drehung, Alter (0..1) und Nummer.
+type Bit = { x: number; y: number; rot: number; age: number; i: number; r: number };
+export const bits = (kind: string, x: number, y: number, t: number, SW: number, draw: (b: Bit) => React.ReactNode): React.ReactNode[] => {
+  const conf = kind === "confetti", n = conf ? Math.round(56 * Math.min(2, SW / 1080)) : kind === "tears" ? 16 : 9, life = conf ? 3 : kind === "steam" ? 1.3 : 0.85;
+  if (t < 0 || kind === "none") return [];
+  return [...Array(n)].map((_, i) => {
+    const r1 = random(`${kind}p${i}`), r2 = random(`${kind}q${i}`), r3 = random(`${kind}r${i}`), born = (i / n) * (conf ? 0.2 : life);
+    const age = conf ? t - born : (((t - born) % life) + life) % life;
+    if (age < 0 || age > life) return null;
+    const s = i % 2 ? 1 : -1;
+    const [px, py] = conf ? [x + (r1 - 0.5) * 1500 * (SW / 1080) * (1 - Math.exp(-age * 2)), y - (900 + r2 * 900) * (1 - Math.exp(-age * 2.2)) * 0.62 + 300 * age * age]
+      : kind === "tears" ? [x + s * (70 + (240 + r1 * 240) * age), y - (380 + r2 * 200) * age + 1050 * age * age]
+      : kind === "steam" ? [x + s * (60 + r1 * 90) + s * age * 60, y - 110 - age * 240]
+      : kind === "sweat" ? [x + s * (120 + r1 * 40 + age * 70), y - 70 - 110 * age + 520 * age * age]
+      : [x + (r1 - 0.5) * 420 * age * 1.6, y + 60 - (260 + r2 * 260) * age + 1500 * age * age];
+    return <React.Fragment key={i}>{draw({ x: px, y: py, rot: conf ? age * 420 * (r3 - 0.5) + r1 * 360 : (r3 - 0.5) * 40, age: age / life, i, r: r3 })}</React.Fragment>;
+  });
+};

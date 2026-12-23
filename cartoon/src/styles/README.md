@@ -19,6 +19,7 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
   Füßen am Boden, Blickrichtung, Mund im Takt der Wortzeiten, dazu Möbel und Gegenstände, die jeder Stil mit eigenem Pinsel zeichnet.
 - `"choice": true` in style.json hängt an den letzten Part eine kurze Abstimmung A/B an (Texte je Sprache in `rvf/lang_data.py`).
 - `"tested": true` in style.json nimmt das Schild „Neu, noch nicht getestet“ weg. Erst setzen, wenn ein Testvideo auf dem PC gut aussah.
+- `sounds` in index.tsx ersetzt einzelne Geräusche (`boom`, `pop`, …) und mit `music` die Hintergrundmusik, Pfade ab `cartoon/public/`.
 - Bilder und Töne eines Stils liegen in `cartoon/public/<id>/`. Nur eigene oder frei nutzbare Bausteine, Quelle dazuschreiben.
 
 Prüfen mit Standbildern, ohne Video und ohne Stimme:
