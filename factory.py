@@ -312,6 +312,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         prof["voice"]["speed"] = float(opts["speed"])
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
+    if prof.get("visual") not in ("cartoon",):  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
+        prof["visual"] = "cartoon"
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)
     step("Stimme wird geladen", 1)

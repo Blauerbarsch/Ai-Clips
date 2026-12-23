@@ -21,7 +21,11 @@ global:
   max_words_per_caption: 3
   # Optional pro Profil: "backgrounds: assets/clips/xyz" -> eigene Clips statt animierter Welt
   user_agent: "story-video-factory/1.0"
-  # ComfyUI (lokal auf deiner GPU). Adresse per Umgebungsvariable COMFY_URL (Standard http://127.0.0.1:8188)
+  # ComfyUI: Starten/Stoppen in der Oberfläche (Einstellungen). Adresse auch per COMFY_URL.
+  comfy:
+    dir: ~/ComfyUI
+    url: http://127.0.0.1:8188
+    min_free_gb: 10
   comfy_image_workflow: workflows/flux_schnell_image.json
   comfy_checkpoint: flux1-schnell-fp8.safetensors
   comfy_video_workflow: workflows/wan22_ti2v_5b_i2v.json   # Wan 2.2 Bild-zu-Video (eigene Workflows: Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH% %STEPS%)
@@ -44,8 +48,7 @@ profiles:
     max_parts: 4
     voice: {engine: kokoro, voice: am_michael, speed: 1.12, lang: en-us}
     accent_color: "#36D6FF"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
-    #visual: diorama           # diorama = KI-3D-Miniaturwelt pro Szene | sonst animierte Grafik-Welt (theme)
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video      # camera = Bild + Kamerafahrt | hybrid = erste Szene echte KI-Bewegung (Wan), Rest Kamera | ai_video = alle Szenen KI-Bewegung
     image_provider: comfy      # comfy = dein ComfyUI (gratis) | local = eingebautes SDXL-Turbo | fal = Cloud (~0,3 Cent/Bild)
     scene_light: "dramatic cyan rim light"
@@ -66,7 +69,7 @@ profiles:
     max_parts: 3
     voice: {engine: kokoro, voice: am_adam, speed: 1.15, lang: en-us}
     accent_color: "#FF4D4D"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "dramatic red rim light, ember glow"
@@ -86,7 +89,7 @@ profiles:
     max_parts: 3
     voice: {engine: kokoro, voice: af_heart, speed: 1.35, lang: en-us}
     accent_color: "#FFD23F"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "warm golden pink rim light, soft bokeh"
@@ -107,7 +110,7 @@ profiles:
     max_parts: 4
     voice: {engine: kokoro, voice: bm_lewis, speed: 1.05, lang: en-gb}
     accent_color: "#B388FF"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "eerie violet moonlight, dark fog, grainy"
@@ -127,7 +130,7 @@ profiles:
     max_parts: 3
     voice: {engine: kokoro, voice: am_puck, speed: 1.15, lang: en-us}
     accent_color: "#3DDC84"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "harsh green fluorescent office light"
@@ -147,7 +150,7 @@ profiles:
     max_parts: 3
     voice: {engine: kokoro, voice: af_bella, speed: 1.35, lang: en-us}
     accent_color: "#FF8A3D"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "warm orange sunset light, playful mood"
@@ -170,7 +173,7 @@ profiles:
     max_parts: 3
     voice: {engine: piper, voice: de_DE-thorsten-high, speed: 1.0}
     accent_color: "#FFCC00"
-    visual: cartoon            # cartoon = 2D-Comic (Standard) | lowpoly = 3D-Figuren | diorama = KI-Bilder
+    visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video
     image_provider: comfy
     scene_light: "warm golden light"

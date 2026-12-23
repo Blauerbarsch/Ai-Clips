@@ -12,7 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import jobs, reddit, storage, storygen, updater
+from . import comfy, jobs, reddit, storage, storygen, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -22,8 +22,6 @@ KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key
 SAMPLE_TEXT = "Hi! This is how I sound when I tell your story. Ready when you are."
 LOOK_INFO = {
     "cartoon": ("2D-Comic", "Gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten. Rendert ohne Grafikkarte."),
-    "lowpoly": ("Low-Poly-3D", "Einfache 3D-Figuren mit festen Bewegungen in kleinen Kulissen. Rendert ohne Grafikkarte."),
-    "diorama": ("Diorama", "KI-Bilder einer Miniaturwelt mit Bewegung aus ComfyUI. Braucht ComfyUI und die Grafikkarte, deutlich langsamer."),
 }
 SFX_NAMES = {"whoosh": "Wusch (Schnitt)", "pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
              "scratch": "Plattenkratzer", "sizzle": "Zischen", "ding": "Ding", "boom": "Bumm", "wahwah": "Wah-wah (traurig)",
@@ -151,6 +149,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
     sample_dir = os.path.join(base, "cache", "samples")
     reddit_store = reddit.Store(os.path.join(base, "stories", "reddit.json"))
     upd = {"behind": 0, "checked": 0}
+    comfy_msg = {"busy": "", "error": ""}
 
     def check_updates():
         while True:
@@ -239,7 +238,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/api/options":
                 return self._send(200, {
                     "profiles": {k: {"name": v.get("display_name", k), "voice": v["voice"].get("voice"),
-                                     "speed": v["voice"].get("speed", 1.0), "visual": v.get("visual", "cartoon")}
+                                     "speed": v["voice"].get("speed", 1.0), "visual": jobs.visual_or_default(v.get("visual", "cartoon"))}
                                  for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False},
                     "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
                     "looks": [{"id": k, "name": n, "text": t, "clip": f"/media/previews/{k}.mp4",
@@ -250,7 +249,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 free = shutil.disk_usage(out_root if os.path.isdir(out_root) else base).free
                 with LOCK:
                     active = sum(1 for j in JOBS.values() if j["status"] in ("wartet", "läuft"))
-                return self._send(200, {**updater.version(base), "comfy": _comfy_ok(), "busy": BUSY["job"],
+                return self._send(200, {**updater.version(base), "comfy": comfy.running(comfy.settings(cfg)["url"], timeout=0.6), "busy": BUSY["job"],
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
                                         "free_gb": round(free / 1e9, 1), "active": active,
@@ -304,6 +303,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/storage.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "storage_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
+            if path == "/api/comfy":
+                return self._send(200, {**comfy.status(cfg), "error": comfy_msg.get("error", ""),
+                                        "busy_action": comfy_msg.get("busy", "")})
             if path == "/api/storage":
                 return self._send(200, store.state())
             if path.startswith("/stored/") and path[8:].removesuffix(".mp4").isdigit():
@@ -325,6 +327,27 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             data = json.loads(self.rfile.read(n) or b"{}")
             path = urlparse(self.path).path
             try:
+                if path in ("/api/comfy/start", "/api/comfy/stop"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    if comfy_msg.get("busy"):
+                        raise RuntimeError("ComfyUI wird gerade " + comfy_msg["busy"] + ".")
+                    act = path.rsplit("/", 1)[1]
+
+                    def run(act=act, force=bool(data.get("force"))):
+                        comfy_msg.update(busy="gestartet" if act == "start" else "beendet", error="")
+                        try:
+                            if act == "start":
+                                comfy.start(cfg, base, log=lambda m: print(m, flush=True), force=force)
+                            elif not comfy.stop(cfg, log=lambda m: print(m, flush=True)):
+                                comfy_msg["error"] = ("ComfyUI wurde nicht von AI Clips gestartet und bleibt an. "
+                                                      "Bitte dort beenden, wo es gestartet wurde.")
+                        except Exception as e:
+                            comfy_msg["error"] = str(e)
+                        comfy_msg["busy"] = ""
+
+                    threading.Thread(target=run, daemon=True).start()
+                    return self._send(200, {"ok": True})
                 if path.startswith("/api/storage/"):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})
@@ -399,7 +422,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                         return self._send(409, {"error": "Es wird gerade ein Video gerendert. Bitte warten oder den Auftrag abbrechen."})
                     res = updater.update(base)
                     if res.get("restart"):
-                        threading.Timer(1.0, updater.restart).start()
+                        threading.Timer(1.0, lambda: (comfy.stop(cfg), updater.restart())).start()
                     return self._send(200, res)
                 if path == "/api/update_check":
                     upd.update(updater.check(base), checked=time.time())
@@ -408,5 +431,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(400, {"error": str(e)})
             return self._send(404, {"error": "nicht gefunden"})
 
+    import atexit
+    atexit.register(comfy.stop)  # ein von AI Clips gestartetes ComfyUI nicht verwaist zurücklassen
     print(f"AI Clips läuft: http://{host}:{port}  (Strg+C beendet)")
     ThreadingHTTPServer((host, port), H).serve_forever()
