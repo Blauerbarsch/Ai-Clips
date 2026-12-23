@@ -12,7 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import jobs, storygen, updater
+from . import jobs, llm, storygen, textapi, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.Lock()
@@ -190,6 +190,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     active = sum(1 for j in JOBS.values() if j["status"] in ("wartet", "läuft"))
                 return self._send(200, {**updater.version(base), "comfy": _comfy_ok(),
                                         "claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
+                                        "llm": llm.status(),
                                         "node": bool(shutil.which("node", path=os.environ.get("PATH"))),
                                         "free_gb": round(free / 1e9, 1), "active": active,
                                         "behind": upd.get("behind", 0), "upd_log": upd.get("log", []),
@@ -249,12 +250,13 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             data = json.loads(self.rfile.read(n) or b"{}")
             path = urlparse(self.path).path
             try:
+                res = textapi.handle(path, data, cfg)
+                if res is not None:
+                    return self._send(200, res)
                 if path == "/api/story":
-                    if not os.environ.get("ANTHROPIC_API_KEY"):
-                        raise RuntimeError("Für „KI schreibt Story“ fehlt der Claude-Schlüssel (Einstellungen). "
-                                           "Eigene Texte und die Story-Sammlung gehen trotzdem.")
                     parts = int(data["parts"]) if str(data.get("parts", "1")).isdigit() else 1
                     title, body = storygen.write_story(data["prompt"], float(data["part_seconds"]) * parts, parts,
+                                                       data.get("language") or "en",
                                                        channel=cfg["profiles"][data["profile"]].get("display_name", ""))
                     return self._send(200, {"title": title, "body": body})
                 if path == "/api/render":

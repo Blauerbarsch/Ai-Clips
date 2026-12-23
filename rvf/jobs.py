@@ -3,6 +3,8 @@ import datetime as dt
 import hashlib
 import os
 
+from . import llm
+
 FORMATS = {
     "9:16 (Reels, TikTok, Shorts)": (1080, 1920),
     "4:5 (Instagram Feed)": (1080, 1350),
@@ -40,7 +42,8 @@ def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Sh
     outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
             "captions": captions, "visual": visual, "outdir": outdir, "max_parts": 10}
-    outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log)
+    with llm.gpu_reserved(visual == "diorama"):   # ComfyUI braucht die Grafikkarte für sich allein
+        outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log)
     if not outputs:
         raise RuntimeError(reason or "Kein Video erzeugt")
     return outputs
