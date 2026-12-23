@@ -12,8 +12,11 @@ def main():
     req = json.load(sys.stdin)
     kw = req.get("kwargs", {})
     if req["fn"] == "write_story":
-        from rvf import storygen
-        res = storygen.write_story(**kw)
+        from rvf import llm, storygen
+        try:
+            res = storygen.write_story(**kw)
+        finally:
+            llm.unload()   # ComfyUI braucht danach den Grafikspeicher
     elif req["fn"] == "make_video":
         import factory
         from rvf import jobs, storage

@@ -14,7 +14,7 @@ if FACTORY_DIR not in sys.path:
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from rvf import jobs, storygen  # noqa: E402
+from rvf import jobs, llm, storygen  # noqa: E402
 
 VENV_PY = os.path.join(FACTORY_DIR, ".venv", "Scripts", "python.exe") if os.name == "nt" else \
     os.path.join(FACTORY_DIR, ".venv", "bin", "python")
@@ -24,7 +24,10 @@ def _call(fn, **kwargs):
     """Läuft im Python der Pipeline (.venv), falls vorhanden; sonst direkt hier."""
     if not os.path.exists(VENV_PY):
         if fn == "write_story":
-            return storygen.write_story(**kwargs)
+            try:
+                return storygen.write_story(**kwargs)
+            finally:
+                llm.unload()
         return jobs.make_video(FACTORY_DIR, _cfg(), **kwargs)
     env = dict(os.environ)
     envsh = os.path.join(FACTORY_DIR, ".tools", "env.json")
@@ -126,7 +129,7 @@ class VideoSettings:
 
 
 class RenderStoryVideo:
-    """Stimme, Animation (2D-Comic, Low-Poly oder Diorama), Untertitel, Schnitt. Speichert in ComfyUI/output/story_videos."""
+    """Stimme, Animation (2D-Comic), Untertitel, Schnitt. Speichert in ComfyUI/output/story_videos."""
     CATEGORY = "Reddit Story Video"
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("video_paths",)

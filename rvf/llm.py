@@ -1,0 +1,313 @@
+"""Sprachmodell für Storys, Szenenpläne und Textbearbeitung.
+
+Standard ist ein lokales Modell über Ollama (http://127.0.0.1:11434). Andere lokale Programme mit
+OpenAI-kompatibler Schnittstelle (LM Studio, llama.cpp, vLLM) gehen auch. Claude ist freiwillig und wird nur
+benutzt, wenn es in den Einstellungen ausdrücklich gewählt ist; es gibt keinen stillen Wechsel zu Claude.
+
+AI Clips startet den Modell-Dienst nicht selbst. Vor dem Rendern gibt unload() den Grafikspeicher frei.
+"""
+import contextlib
+import http.client
+import json
+import os
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+
+SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "llm.json")
+DEFAULTS = {
+    "provider": "local",                 # local | claude
+    "url": "http://127.0.0.1:11434",     # Adresse des lokalen Dienstes
+    "model": "gemma4:12b",
+    "num_ctx": 16384,                    # passt mit einem 12B-Modell gut in 16 GB
+    "claude_model": "claude-opus-5-5",
+}
+
+
+class LLMError(RuntimeError):
+    """Meldung, die so in der Oberfläche stehen darf."""
+
+
+class Unavailable(LLMError):
+    """Kein Modell erreichbar (Dienst aus, Modell fehlt, kein Schlüssel)."""
+
+
+class Cancelled(LLMError):
+    pass
+
+
+# ---------------------------------------------------------------- Einstellungen
+def settings():
+    s = dict(DEFAULTS)
+    with contextlib.suppress(OSError, ValueError):
+        with open(SETTINGS_FILE, encoding="utf-8") as f:
+            s.update({k: v for k, v in json.load(f).items() if k in DEFAULTS and v})
+    if os.environ.get("AICLIPS_LLM_URL"):
+        s["url"] = os.environ["AICLIPS_LLM_URL"]
+    if os.environ.get("AICLIPS_LLM_MODEL"):
+        s["model"] = os.environ["AICLIPS_LLM_MODEL"]
+    s["url"] = s["url"].rstrip("/").removesuffix("/v1")
+    return s
+
+
+def save_settings(data):
+    s = {**settings(), **{k: v for k, v in data.items() if k in DEFAULTS and v not in (None, "")}}
+    if s["provider"] not in ("local", "claude"):
+        raise LLMError("Unbekannte Auswahl beim Sprachmodell.")
+    if not re.match(r"https?://[^\s/]+", s["url"]):
+        raise LLMError("Die Adresse muss mit http:// beginnen, zum Beispiel http://127.0.0.1:11434")
+    os.makedirs(os.path.dirname(SETTINGS_FILE), exist_ok=True)
+    with open(SETTINGS_FILE + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=1)
+    os.replace(SETTINGS_FILE + ".tmp", SETTINGS_FILE)
+    return settings()
+
+
+def is_local():
+    return settings()["provider"] == "local"
+
+
+# ---------------------------------------------------------------- Verbindung zum lokalen Dienst
+def _open(url, data=None, timeout=5):
+    req = urllib.request.Request(url, headers={"Content-Type": "application/json"},
+                                 data=None if data is None else json.dumps(data).encode())
+    # Lokaler Dienst: nie über einen Proxy gehen
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
+
+
+def _get(url, timeout=1.5):
+    with _open(url, timeout=timeout) as r:
+        return json.load(r)
+
+
+def _probe(s):
+    """-> ("ollama"|"openai", [Modelle]) oder None, wenn nichts antwortet."""
+    with contextlib.suppress(OSError, ValueError, http.client.HTTPException, AttributeError):
+        return "ollama", [m["name"] for m in _get(s["url"] + "/api/tags").get("models") or []]
+    with contextlib.suppress(OSError, ValueError, http.client.HTTPException, AttributeError):
+        return "openai", [m["id"] for m in _get(s["url"] + "/v1/models").get("data") or []]
+    return None
+
+
+def _has(models, name):
+    return name in models or f"{name}:latest" in models
+
+
+def status():
+    """Zustand für die Oberfläche: state = ready | offline | no_model | no_key"""
+    s = settings()
+    out = {**s, "models": [], "api": None}
+    if s["provider"] == "claude":
+        ok = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+        return {**out, "state": "ready" if ok else "no_key",
+                "message": "Claude ist gewählt. Jede Anfrage kostet etwas Geld." if ok else
+                "Claude ist gewählt, aber der Schlüssel fehlt. Trage ihn in den Einstellungen ein oder wähle das "
+                "lokale Modell."}
+    probe = _probe(s)
+    if not probe:
+        return {**out, "state": "offline",
+                "message": f"Das lokale Sprachmodell läuft gerade nicht ({s['url']}). Starte Ollama, zum Beispiel "
+                           "über deine Zentrale. Eigene Texte und die Story-Sammlung gehen auch ohne."}
+    out["api"], out["models"] = probe
+    if not _has(out["models"], s["model"]):
+        return {**out, "state": "no_model",
+                "message": f"Der Modell-Dienst läuft, aber das Modell „{s['model']}“ fehlt dort. Wähle in den "
+                           f"Einstellungen ein anderes oder lade es mit: ollama pull {s['model']}"}
+    return {**out, "state": "ready", "message": f"Bereit: {s['model']} läuft lokal und kostenlos."}
+
+
+def require():
+    st = status()
+    if st["state"] != "ready":
+        raise Unavailable(st["message"])
+    return st
+
+
+# ---------------------------------------------------------------- Grafikkarte: immer nur einer
+_CALL = threading.Lock()         # eine Anfrage gleichzeitig
+_GPU = {"owner": None}           # Thread, der die Grafikkarte zum Rendern braucht
+_USED = set()                    # (Adresse, Modell), die dieser Prozess geladen hat
+
+
+@contextlib.contextmanager
+def gpu_reserved(active=True):
+    """Während eines Renders, der die Grafikkarte braucht (Diorama/ComfyUI), wartet die Textbearbeitung."""
+    if active:
+        _GPU["owner"] = threading.get_ident()
+    try:
+        yield
+    finally:
+        if active:
+            _GPU["owner"] = None
+
+
+def _wait_for_gpu(cancelled, on_wait):
+    told = False
+    while _GPU["owner"] not in (None, threading.get_ident()):
+        if cancelled and cancelled():
+            raise Cancelled("Abgebrochen.")
+        if on_wait and not told:
+            on_wait()
+            told = True
+        time.sleep(0.5)
+
+
+def unload(log=None, wait=20):
+    """Entlädt das eingestellte lokale Modell aus dem Grafikspeicher. Fehler sind nie schlimm.
+    Andere Modelle im selben Dienst bleiben unberührt."""
+    s = settings()
+    targets = _USED | ({(s["url"], s["model"])} if s["provider"] == "local" else set())
+    with _CALL:   # laufende Anfrage erst zu Ende bringen
+        for url, model in list(targets):
+            _USED.discard((url, model))
+            try:
+                def loaded():
+                    return _has([m["name"] for m in _get(url + "/api/ps").get("models") or []], model)
+                if not loaded():
+                    continue
+                with _open(url + "/api/generate", {"model": model, "keep_alive": 0}, timeout=30) as r:
+                    r.read()
+                end = time.time() + wait
+                while loaded() and time.time() < end:
+                    time.sleep(0.3)
+                if log:
+                    log("    Sprachmodell noch geladen, mache trotzdem weiter" if loaded() else
+                        "    Sprachmodell entladen, Grafikspeicher ist frei")
+            except (OSError, ValueError, http.client.HTTPException):
+                continue   # Dienst aus oder keine Ollama-Schnittstelle: nichts zu entladen
+
+
+# ---------------------------------------------------------------- Anfragen
+def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=None, cancelled=None, on_wait=None):
+    """Eine Anfrage -> Text. on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab."""
+    s = settings()
+    _wait_for_gpu(cancelled, on_wait)
+    if s["provider"] == "claude":
+        require()
+        return _claude(s, system, user, schema, max_tokens)
+    with _CALL:
+        api = require()["api"]
+        try:
+            fn = _ollama if api == "ollama" else _openai
+            text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:300]
+            raise LLMError(f"Das lokale Modell meldet einen Fehler: {detail}") from e
+        except (OSError, http.client.HTTPException) as e:
+            raise Unavailable(f"Die Verbindung zum lokalen Modell ist abgebrochen ({e}).") from e
+    text = _strip_thinking(text)
+    if not text:
+        raise LLMError("Das Modell hat keinen Text geliefert. Bitte noch einmal versuchen.")
+    if reason == "length" and schema:
+        raise LLMError("Die Antwort des Modells war zu lang und wurde abgeschnitten.")
+    if reason == "length":   # abgeschnittener Fließtext: am letzten ganzen Satz enden
+        m = re.search(r"\A.*[.!?…][\"”“’»)]?(?=\s|\Z)", text, re.S)
+        text = m.group(0) if m else text
+    return text
+
+
+def _strip_thinking(t):
+    t = re.sub(r"<think>.*?</think>", "", t, flags=re.S)
+    return t.strip()
+
+
+def _ollama(s, system, user, schema, max_tokens, temperature, on_text, cancelled):
+    body = {"model": s["model"], "stream": True, "think": False, "keep_alive": "5m",
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "options": {"num_ctx": int(s["num_ctx"]), "num_predict": int(max_tokens), "temperature": temperature}}
+    if schema:
+        body["format"] = schema
+    _USED.add((s["url"], s["model"]))
+    try:
+        resp = _open(s["url"] + "/api/chat", body, timeout=600)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        if e.code != 400 or "think" not in detail:   # manche Modelle kennen "think" nicht
+            raise LLMError(f"Das lokale Modell meldet einen Fehler: {detail}") from e
+        body.pop("think")
+        resp = _open(s["url"] + "/api/chat", body, timeout=600)
+    out, reason = [], None
+    with resp:   # Schließen der Verbindung bricht die Erzeugung in Ollama ab
+        for line in resp:
+            if cancelled and cancelled():
+                raise Cancelled("Abgebrochen.")
+            d = json.loads(line)
+            if d.get("error"):
+                raise LLMError(f"Das lokale Modell meldet einen Fehler: {d['error']}")
+            piece = (d.get("message") or {}).get("content") or ""
+            if piece:
+                out.append(piece)
+                if on_text:
+                    on_text("".join(out))
+            if d.get("done"):
+                reason = d.get("done_reason")
+    if reason is None:
+        raise http.client.IncompleteRead(b"")
+    return "".join(out), reason
+
+
+def _openai(s, system, user, schema, max_tokens, temperature, on_text, cancelled):
+    body = {"model": s["model"], "stream": True, "max_tokens": int(max_tokens), "temperature": temperature,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    if schema:
+        body["response_format"] = {"type": "json_schema",
+                                   "json_schema": {"name": "antwort", "strict": True, "schema": schema}}
+    out, reason = [], None
+    with _open(s["url"] + "/v1/chat/completions", body, timeout=600) as resp:
+        for line in resp:
+            if cancelled and cancelled():
+                raise Cancelled("Abgebrochen.")
+            line = line.decode("utf-8").strip()
+            if not line.startswith("data:") or line == "data: [DONE]":
+                continue
+            for c in json.loads(line[5:]).get("choices") or []:
+                piece = (c.get("delta") or {}).get("content") or ""
+                if piece:
+                    out.append(piece)
+                    if on_text:
+                        on_text("".join(out))
+                reason = c.get("finish_reason") or reason
+    return "".join(out), reason
+
+
+def _claude(s, system, user, schema, max_tokens):
+    import anthropic
+
+    cfg = {"effort": "medium"}
+    if schema:
+        cfg["format"] = {"type": "json_schema", "schema": schema}
+    try:
+        with anthropic.Anthropic().beta.messages.stream(
+                model=s["claude_model"], max_tokens=max(16000, int(max_tokens)),
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default", output_config=cfg, system=system,
+                messages=[{"role": "user", "content": user}]) as stream:
+            resp = stream.get_final_message()
+    except anthropic.APIError as e:
+        raise LLMError(f"Claude antwortet nicht: {e}") from e
+    if resp.stop_reason == "refusal":
+        raise LLMError("Claude hat diesen Text abgelehnt.")
+    return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+
+def chat_json(system, user, schema, check=None, tries=2, **kw):
+    """Wie chat(), liefert geprüftes JSON. Das Schema steht zusätzlich im Prompt, weil manche
+    Ollama-Versionen „format“ bei ausgeschaltetem Nachdenken ignorieren."""
+    if is_local():
+        system += "\n\nAnswer with ONE JSON object only, no other text, matching this JSON schema:\n" + \
+                  json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+    err = None
+    for _ in range(tries):
+        text = chat(system, user, schema=schema, **kw)
+        try:
+            data = json.loads(text[text.index("{"):text.rindex("}") + 1])
+            missing = [k for k in schema.get("required", []) if k not in data]
+            if missing:
+                raise ValueError("Felder fehlen: " + ", ".join(missing))
+            if check:
+                check(data)
+            return data
+        except (ValueError, KeyError, TypeError) as e:
+            err = e
+    raise LLMError(f"Das Modell hat kein brauchbares Ergebnis geliefert ({err}).")
