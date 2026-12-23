@@ -2,7 +2,7 @@
 <link rel="icon" href="/icon.png"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
 a{color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -68,6 +68,8 @@ pre{font:12.5px/1.5 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;color
 .bar{position:sticky;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 28px;display:none;align-items:center;gap:12px;z-index:5}
 .bar.on{display:flex}.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite;flex:none}
 @keyframes r{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.bar .prog{width:180px;margin:0;flex:none}.errbox{color:var(--bad);font-size:13px;margin-top:4px}
 .bar .last{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:760px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.6)}
 /* Text bearbeiten */
@@ -76,10 +78,10 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 .ops button:hover{border-color:var(--hov)}.ops button.on{border-color:var(--acc)}.ops b{display:block;font-size:14px}.ops button.on b{color:var(--acc)}.ops span{font-size:12px;color:var(--mut)}
 .ops button:focus-visible{outline:2px solid var(--acc)}
 .note{border:1px solid var(--line);background:var(--pan2);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}
-.prog{height:6px;border-radius:6px;background:var(--off);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
 .toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
 @media (max-width:980px){.grid2,.lookbig{grid-template-columns:1fr}}
 @media (max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:8px}.brand,.grp,.navfoot{display:none}.content{padding:16px}.row,.row3,.looks{grid-template-columns:1fr}}
+@media (max-width:760px){#rlist .li{flex-wrap:wrap}#rlist .tx{flex:1 0 calc(100% - 60px)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute">
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -99,12 +101,14 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 </svg>
 <nav>
  <div class="brand"><img src="/icon.png" alt=""><div><b>AI Clips</b><small>Story-Videos</small></div></div>
  <div class="grp">Videos</div>
  <button data-p="create" class="on"><svg class="i"><use href="#i-plus"/></svg>Erstellen</button>
  <button data-p="stories"><svg class="i"><use href="#i-book"/></svg>Story-Sammlung</button>
+ <button data-p="reddit"><svg class="i"><use href="#i-search"/></svg>Reddit</button>
  <button data-p="text"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button>
  <button data-p="jobs"><svg class="i"><use href="#i-list"/></svg>Aufträge<span class="cnt" id="ncnt" hidden></span></button>
  <button data-p="library"><svg class="i"><use href="#i-film"/></svg>Bibliothek</button>
@@ -135,6 +139,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
    <textarea id="story" rows="13" placeholder="Mein Kollege hat immer mein Essen geklaut&#10;Jeden Tag war mein Mittagessen weg …"></textarea>
    <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="tiny" id="stinfo" style="flex:1">0 Wörter</div><button class="btn" id="toedit"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button></div>
+   <div class="tiny" id="srcinfo" hidden><span id="srctext"></span> · <button class="btn" id="srcdel" style="min-height:0;padding:1px 8px;font-size:12px">Quelle entfernen</button></div>
    <div class="err" id="err"></div>
   </div>
   <div class="card">
@@ -158,6 +163,38 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <p class="hint" style="margin-top:0">Selbst geschriebene Beispiel-Storys im Reddit-Stil, frei erfunden. Jede hat einen fertigen Szenenplan und sieht deshalb auch ohne Sprachmodell gut aus.</p>
  <div class="chips" id="schips"></div>
  <div class="list" id="slist"></div>
+</section>
+
+<!-- REDDIT -->
+<section class="page" id="pg-reddit">
+ <h2>1. Beitrag bei Reddit finden</h2>
+ <div class="card">
+  <div class="chips" id="rsubs" style="margin-bottom:0"></div>
+  <div class="row3">
+   <div><label for="rsub">Subreddit</label><div style="display:flex;gap:6px"><input id="rsub" type="text" placeholder="z. B. tifu" autocomplete="off" spellcheck="false"><button class="btn" id="rsubadd">Merken</button></div></div>
+   <div><label for="rsort">Sortieren</label><select id="rsort"><option value="top">Beste</option><option value="hot">Beliebt</option><option value="new">Neu</option><option value="rising">Im Kommen</option></select></div>
+   <div><label for="rtime">Zeitraum</label><select id="rtime"><option value="day">Heute</option><option value="week" selected>Diese Woche</option><option value="month">Dieser Monat</option><option value="year">Dieses Jahr</option><option value="all">Alle</option></select></div>
+  </div>
+  <label for="rq">Suchwort (kann leer bleiben)</label><input id="rq" type="text" placeholder="z. B. wedding">
+  <div class="actions"><button class="btn" id="ropen"><svg class="i"><use href="#i-search"/></svg>Bei Reddit öffnen</button><span class="hint">Öffnet einen neuen Tab. Reddit lässt Programme keine Beiträge mehr laden, deshalb liest du dort und fügst den Beitrag hier ein.</span></div>
+  <div class="err" id="rerr1" role="alert"></div>
+ </div>
+ <h2>2. Beitrag einfügen</h2>
+ <div class="card">
+  <label for="rpaste" style="margin-top:0">Titel und Text bei Reddit markieren, kopieren und hier einfügen</label>
+  <textarea id="rpaste" rows="4" placeholder="Hier einfügen. Titel, Text und Autor werden erkannt."></textarea>
+  <div id="rform" hidden>
+   <label for="rtitle">Titel</label><input id="rtitle" type="text">
+   <label for="rbody">Text</label><textarea id="rbody" rows="14"></textarea>
+   <div class="tiny" id="rinfo"></div>
+   <div class="row3"><div><label for="rauthor">Autor</label><input id="rauthor" type="text" placeholder="u/name"></div><div><label for="rpsub">Subreddit</label><input id="rpsub" type="text"></div><div><label for="rurl">Link zum Beitrag</label><input id="rurl" type="text" placeholder="https://www.reddit.com/r/…"></div></div>
+   <div class="actions"><button class="btn pri" id="ruse">In „Erstellen“ übernehmen</button><button class="btn" id="redit" hidden>Text bearbeiten</button><button class="btn" id="rsave">Merken</button><button class="btn" id="rclear">Leeren</button><span class="hint" id="rmsg" role="status"></span></div>
+  </div>
+  <div class="err" id="rerr2" role="alert"></div>
+  <p class="hint" style="margin-bottom:0">Der Text gehört der Person, die ihn geschrieben hat. Frag sie vor dem Veröffentlichen um Erlaubnis. Autor und Subreddit landen automatisch in der Videobeschreibung.</p>
+ </div>
+ <h2>Gemerkte Beiträge</h2>
+ <div class="list" id="rlist"></div>
 </section>
 
 <!-- TEXT BEARBEITEN -->
@@ -211,6 +248,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- EINSTELLUNGEN -->
 <section class="page" id="pg-settings">
+ <h2>Speicherort</h2>
+ <div id="storage"></div>
  <h2>Sprachmodell</h2>
  <div class="card">
   <p class="hint" style="margin-top:0">Schreibt Storys, bearbeitet Texte und plant Szenen. Das lokale Modell läuft auf deinem Rechner und kostet nichts. Vor dem Rendern wird es aus dem Grafikspeicher entladen.</p>
@@ -222,6 +261,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <h2>Claude (freiwillig)</h2>
  <div class="li"><div class="tile"><svg class="i"><use href="#i-key"/></svg></div><div class="tx"><b>Claude-Schlüssel</b><span class="hint">Nur nötig, wenn du oben Claude statt des lokalen Modells auswählst. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</span>
   <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
+ <h2>Reddit</h2>
+ <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips lädt deshalb nichts selbst. Öffne Beiträge über die <a href="#" data-go="reddit">Reddit-Seite</a> und füge sie dort ein.</span></div></div>
  <h2>System</h2>
  <div class="list" id="syslist"></div>
  <h2>Eigene Einstellungen</h2>
@@ -235,7 +276,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <p class="hint">Videos, eigene Einstellungen, Stimmen-Modelle und die Story-Datenbank bleiben beim Aktualisieren erhalten.</p>
 </section>
 </div>
-<div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><button class="btn" id="barlog">Protokoll</button></div>
+<div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><div class="prog"><i id="barp" style="width:0"></i></div><b id="barpct" style="min-width:44px;text-align:right"></b><button class="btn" id="barcancel">Abbrechen</button><button class="btn" id="barlog">Protokoll</button></div>
 </div>
 <dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
 <audio id="aud"></audio>
@@ -244,9 +285,9 @@ const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
-const TITLES={create:"Erstellen",stories:"Story-Sammlung",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",update:"Aktualisieren"};
+const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings")loadStatus()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings")loadStatus();if(p==="reddit")loadReddit()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
@@ -278,73 +319,11 @@ function est(){const w=$("story").value.split(/\s+/).filter(Boolean).length;cons
  $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*(LOOK==="diorama"?25:LOOK==="lowpoly"?2:4)/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
- try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;est()}}
+ try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=""};
 $("render").onclick=async()=>{$("err").textContent="";
- try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
+ try{await api("/api/render",{story:$("story").value,story_id:STORY_ID,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
-
-/* Text bearbeiten. Schnittstelle für andere Bereiche: window.editText({title, body, source}),
-   source = null oder {kind, id, url, subreddit, author}. Zurück geht es mit window.useStory(...), falls vorhanden. */
-async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",req);onId?.(id);
- for(;;){await new Promise(r=>setTimeout(r,700));const t=await api("/api/text/status",{id});
-  if(t.status==="läuft"){onTick?.(t);continue}if(t.status==="fertig")return t.result;if(t.status==="abgebrochen")return null;throw new Error(t.error)}}
-(()=>{
- const OPS=[["retell","Frei nacherzählen","neue Namen, Orte und Details","Nimmt nur die Grundidee und schreibt eine neue Geschichte daraus. Für fremde Beiträge ist das die Voreinstellung, weil der Originaltext dem Autor gehört. Eine rechtliche Garantie ist es nicht."],
-  ["rephrase","Umformulieren","gleiche Handlung, neue Worte","Jeder Satz wird neu formuliert, Handlung und Namen bleiben. Bei fremden Beiträgen ist „Frei nacherzählen“ die sicherere Wahl."],
-  ["shorten","Kürzen","auf eine Wunschlänge","Das Wichtigste und das Ende bleiben erhalten."],["lengthen","Verlängern","mehr Details und Dialoge","Die Handlung bleibt gleich, sie wird nur ausführlicher erzählt."],
-  ["translate","Übersetzen","Deutsch oder Englisch","Vollständig übersetzt, in natürlicher Sprache."],["split","In Parts teilen","für mehrere Videos","Der Text bleibt unverändert. Das Sprachmodell sucht spannende Schnittstellen, ohne Modell wird gleichmäßig geteilt."],
-  ["custom","Eigener Wunsch","sag, was sich ändern soll","Beschreibe unten, was anders werden soll. Der Rest bleibt, wie er ist."]];
- let OP="rephrase",SRC=null,LANG="",HIST=[],TASK=null,BUSY=false,PARTS=[];
- const words=()=>$("tx-body").value.split(/\s+/).filter(Boolean).length;
- const de=()=>{const t=" "+$("tx-body").value.slice(0,3000).toLowerCase()+" ";const c=r=>(t.match(r)||[]).length;return c(/\b(und|der|die|das|ich|nicht|ist|war|ein|eine)\b/g)>c(/\b(and|the|i|not|is|was|a|my|to|of)\b/g)};
- $("tx-ops").innerHTML=OPS.map(o=>`<button data-op="${o[0]}"><b>${o[1]}</b><span>${o[2]}</span></button>`).join("");
- $("tx-parts").innerHTML+=Array.from({length:19},(_,i)=>`<option>${i+2}</option>`).join("");
- function setOp(op){OP=op;document.querySelectorAll("#tx-ops button").forEach(b=>b.classList.toggle("on",b.dataset.op===op));$("tx-hint").textContent=OPS.find(o=>o[0]===op)[3];
-  const show=(id,l)=>$(id).hidden=!l.includes(op);show("tx-o-len",["retell","shorten","lengthen"]);show("tx-o-split",["split"]);show("tx-o-lang",["retell","rephrase","translate"]);show("tx-o-style",["retell","rephrase","lengthen","custom"]);$("tx-o-wish").hidden=["split","translate"].includes(op);
-  $("tx-o-split").style.display=op==="split"?"":"none";
-  if(op==="translate")$("tx-lang").value=de()?"en":"de";suggest()}
- function suggest(){const n=words();$("tx-words").value=n?Math.max(20,Math.round(n*({shorten:.5,lengthen:1.6}[OP]||1)/10)*10):""}
- function info(){const n=words();$("tx-info").textContent=`${n} Wörter, etwa ${Math.round(n/2.7)} Sekunden gesprochen`;try{localStorage.setItem("aiclips_text",JSON.stringify({title:$("tx-title").value,body:$("tx-body").value,source:SRC,language:LANG}))}catch(e){}}
- function source(){$("tx-src").hidden=!SRC;if(!SRC)return;const u=/^https:\/\//.test(SRC.url||"")?SRC.url:"";$("tx-src").innerHTML=`Fremder Beitrag${SRC.author?" von u/"+esc(SRC.author):""}${SRC.subreddit?" aus r/"+esc(SRC.subreddit):""}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Original ansehen</a>`:""}<br>Der Text gehört dem Autor. Bitte nicht wörtlich verwenden.`}
- function put(d){$("tx-title").value=d.title||"";$("tx-body").value=d.body||"";SRC=d.source||null;LANG=d.language||"";source();info();suggest();parts([])}
- const cur=()=>({title:$("tx-title").value.trim(),body:$("tx-body").value.trim(),source:SRC,language:LANG||(de()?"de":"en")});
- function push(){HIST.push(cur());HIST=HIST.slice(-30);$("tx-undo").disabled=false}
- function parts(p){PARTS=p;$("tx-partsbox").hidden=!p.length;$("tx-partlist").innerHTML=p.map((x,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b style="flex:1">${esc(x.title)}</b><span class="tiny">${x.words} Wörter · etwa ${Math.round(x.words/2.7)} s</span><button class="btn" data-tp="${i}">In „Erstellen“ übernehmen</button></div><textarea rows="7" data-tb="${i}">${esc(x.body)}</textarea></div>`).join("");
-  document.querySelectorAll("[data-tb]").forEach(t=>t.oninput=()=>PARTS[+t.dataset.tb].body=t.value);
-  document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>use({...cur(),title:PARTS[+b.dataset.tp].title,body:PARTS[+b.dataset.tp].body}))}
- function use(s){if(!s.body){$("tx-err").textContent="Der Text ist noch leer.";return}if(typeof window.useStory==="function")return window.useStory(s);$("story").value=s.title+"\n"+s.body;STORY_ID=null;est();go("create")}
- function busy(on){BUSY=on;$("tx-go").disabled=on;$("tx-use").disabled=on;$("tx-clear").disabled=on;$("tx-undo").disabled=on||!HIST.length;$("tx-stop").hidden=!on;$("tx-prog").hidden=!on;$("tx-body").readOnly=on;$("tx-title").readOnly=on;if(!on){$("tx-label").textContent="";TASK=null}else $("tx-prog").firstElementChild.style.width="0"}
- window.editText=item=>{if(BUSY){alert("Es wird gerade noch ein Text bearbeitet. Bitte kurz warten oder abbrechen.");go("text");return false}
-  if($("tx-body").value.trim())push();put(item);setOp(item.source?"retell":"rephrase");$("tx-err").textContent="";go("text");return true};
- $("tx-ops").onclick=e=>{const b=e.target.closest("[data-op]");if(b&&!BUSY)setOp(b.dataset.op)};
- $("tx-body").oninput=()=>{LANG="";info();suggest()};$("tx-title").oninput=info;
- $("tx-use").onclick=()=>use(cur());
- $("tx-undo").onclick=()=>{const h=HIST.pop();if(h)put(h);$("tx-undo").disabled=!HIST.length};
- $("tx-clear").onclick=()=>{if($("tx-body").value.trim())push();put({})};
- $("tx-stop").onclick=()=>{if(TASK){api("/api/text/cancel",{id:TASK}).catch(()=>{});$("tx-label").textContent="Breche ab …"}};
- $("tx-go").onclick=async()=>{$("tx-err").textContent="";const before=cur();busy(true);$("tx-label").textContent="Starte …";
-  const back=()=>{$("tx-title").value=before.title;$("tx-body").value=before.body};
-  try{const r=await textTask({op:OP,...before,language:["retell","rephrase","translate"].includes(OP)?$("tx-lang").value:"",style:$("tx-o-style").hidden?"":$("tx-style").value,wish:$("tx-o-wish").hidden?"":$("tx-wish").value,target_words:$("tx-o-len").hidden?0:+$("tx-words").value||0,parts:$("tx-parts").value,part_seconds:$("tx-secs").value},
-    t=>{$("tx-label").textContent=t.label+" …";$("tx-prog").firstElementChild.style.width=(t.total?Math.max(4,100*t.done/t.total):4)+"%";if(t.text)$("tx-body").value=t.text},id=>TASK=id);
-   if(!r)back();else if(r.parts){back();parts(r.parts)}else{HIST.push(before);HIST=HIST.slice(-30);put(r)}}
-  catch(e){back();$("tx-err").textContent=e.message}busy(false);info()};
- $("toedit").onclick=()=>{const [t,...b]=$("story").value.trim().split("\n");window.editText({title:t||"",body:b.join("\n").trim(),source:window.STORY_SOURCE||null})};
- try{put(JSON.parse(localStorage.getItem("aiclips_text"))||{})}catch(e){}
- setOp(SRC?"retell":"rephrase");
-
- /* Einstellungen: Sprachmodell */
- let PROV="local",TOUCHED=false;
- const prov=v=>{PROV=v;document.querySelectorAll("#lm-prov button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("lm-local").style.display=v==="local"?"":"none";$("lm-unload").hidden=v!=="local"};
- window.showLlm=m=>{const ok=m.state==="ready";$("d-llm").className="dot "+(ok?"ok":"warn");$("n-llm").textContent=m.provider==="claude"?"Claude":"Lokales Sprachmodell";$("n-llm").title=m.message;
-  $("tx-off").hidden=ok;$("tx-off").innerHTML=ok?"":esc(m.message)+' <a href="#" data-go="settings">Einstellungen</a><br>Von Hand bearbeiten und in Parts teilen geht trotzdem.';
-  $("lm-msg").textContent=m.message;$("lm-list").innerHTML=m.models.map(x=>`<option value="${esc(x)}">`).join("");
-  if(!TOUCHED){prov(m.provider);$("lm-url").value=m.url;$("lm-model").value=m.model}};
- document.querySelectorAll("#lm-prov button").forEach(b=>b.onclick=()=>{TOUCHED=true;prov(b.dataset.v)});
- $("lm-url").oninput=$("lm-model").oninput=()=>TOUCHED=true;
- $("lm-save").onclick=async()=>{$("lm-msg").textContent="Prüfe …";try{const m=await api("/api/llm",{set:{provider:PROV,url:$("lm-url").value.trim(),model:$("lm-model").value.trim()}});TOUCHED=false;window.showLlm(m)}catch(e){$("lm-msg").textContent=e.message}};
- $("lm-unload").onclick=async()=>{$("lm-msg").textContent="Entlade …";try{await api("/api/llm",{unload:true});$("lm-msg").textContent="Das Modell ist entladen."}catch(e){$("lm-msg").textContent=e.message}};
-})();
 
 /* Story-Sammlung */
 let SPROF="alle";
@@ -352,8 +331,59 @@ api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x
  $("schips").innerHTML=profs.map(p=>`<button data-sp="${p}" class="${p===SPROF?"on":""}">${p==="alle"?"Alle":esc(p)}</button>`).join("");
  document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{SPROF=b.dataset.sp;document.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b));drawStories()});drawStories()});
 function drawStories(){$("slist").innerHTML=STORIES.filter(s=>SPROF==="alle"||s.profile===SPROF).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">r/${esc(s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/2.7)} s</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
- document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;
+ document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;SOURCE=null;showSource();
   if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}LOOK="cartoon";document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l==="cartoon"));est();go("create")})}
+
+/* Story mit Quelle in „Erstellen“ übernehmen. item = {title, body, source:{kind,id,url,subreddit,author}|null} */
+let SOURCE=null;
+function showSource(){$("srcinfo").hidden=!SOURCE;if(SOURCE)$("srctext").textContent="Quelle: "+([SOURCE.author&&"u/"+SOURCE.author,SOURCE.subreddit&&"r/"+SOURCE.subreddit].filter(Boolean).join(" in ")||"Reddit")}
+window.useStory=item=>{$("story").value=item.title+"\n"+item.body;STORY_ID=null;SOURCE=item.source||null;showSource();
+ const prof=SOURCE&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
+ if(prof&&OPT.profiles[prof[0]]){$("profile").value=prof[0];syncProfile()}
+ if(item.body.split(/\s+/).length/2.7>(+$("secs").value||60))$("parts").value="auto";
+ est();go("create")};
+$("srcdel").onclick=()=>{SOURCE=null;showSource()};
+
+/* Reddit */
+let RD={posts:[],subs:[],profiles:{}},RID=null;
+const rname=()=>$("rsub").value.trim().replace(/^\/?r\//i,"").replace(/\/+$/,"");
+async function loadReddit(){try{RD=await api("/api/reddit")}catch(e){$("rerr1").textContent=e.message;return}
+ $("redit").hidden=typeof window.editText!=="function";drawSubs();drawPosts()}
+function drawSubs(){const all=[...new Set([...RD.subs,...Object.values(RD.profiles).flat()])],cur=rname().toLowerCase();
+ $("rsubs").innerHTML=all.map(s=>`<button data-rs="${esc(s)}" class="${s.toLowerCase()===cur?"on":""}">r/${esc(s)}</button>`).join("");
+ document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{$("rsub").value=b.dataset.rs;drawSubs()});
+ $("rsubadd").textContent=RD.subs.some(s=>s.toLowerCase()===cur)?"Entfernen":"Merken"}
+$("rsub").oninput=drawSubs;
+$("rsort").onchange=()=>$("rtime").disabled=$("rsort").value!=="top";
+$("rsubadd").onclick=async()=>{$("rerr1").textContent="";try{RD.subs=(await api("/api/reddit/sub",{name:rname(),remove:RD.subs.some(s=>s.toLowerCase()===rname().toLowerCase())})).subs;drawSubs()}catch(e){$("rerr1").textContent=e.message}};
+function redditUrl(){const s=rname(),q=$("rq").value.trim(),sort=$("rsort").value,t=$("rtime").value;
+ if(s&&!/^\w{2,24}$/.test(s))throw new Error("Bitte nur den Namen des Subreddits eingeben, zum Beispiel tifu.");
+ if(!s&&!q)throw new Error("Bitte ein Subreddit wählen oder ein Suchwort eingeben.");
+ const base="https://www.reddit.com"+(s?"/r/"+s:"");
+ if(q){const p=new URLSearchParams({q,sort:{rising:"new"}[sort]||sort});if(s)p.set("restrict_sr","1");if(sort==="top")p.set("t",t);return base+"/search/?"+p}
+ return base+"/"+sort+"/"+(sort==="top"?"?t="+t:"")}
+$("ropen").onclick=()=>{$("rerr1").textContent="";try{window.open(redditUrl(),"_blank","noopener,noreferrer")}catch(e){$("rerr1").textContent=e.message}};
+$("rq").onkeydown=$("rsub").onkeydown=e=>{if(e.key==="Enter")$("ropen").click()};
+function rfill(p){RID=p.id||null;$("rform").hidden=false;$("rtitle").value=p.title;$("rbody").value=p.body;$("rauthor").value=p.author||"";$("rpsub").value=p.subreddit||"";$("rurl").value=p.url||"";$("rmsg").textContent="";rwords()}
+function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/2.7);
+ $("rinfo").textContent=`${w} Wörter, etwa ${s<90?s+" Sekunden":Math.round(s/60)+" Minuten"} gesprochen`+(s>600?". Mehr als 10 Parts gehen nicht: Sekunden pro Part erhöhen oder den Text kürzen.":s>60?`, etwa ${Math.ceil(s/60)} Parts zu 60 Sekunden`:"")}
+$("rbody").oninput=rwords;
+$("rpaste").oninput=async()=>{const text=$("rpaste").value;if(!text.trim())return;$("rerr2").textContent="";
+ try{const p=await api("/api/reddit/parse",{text});if(text!==$("rpaste").value)return;rfill(p);if(!p.body)$("rerr2").textContent="Ich habe nur einen Titel gefunden. Bitte auch den Text des Beitrags kopieren."}
+ catch(e){$("rerr2").textContent=e.message}};
+const rdata=()=>({id:RID,title:$("rtitle").value,body:$("rbody").value,author:$("rauthor").value,subreddit:$("rpsub").value,url:$("rurl").value});
+const ritem=p=>({title:p.title,body:p.body,source:{kind:"reddit",id:p.reddit_id||null,url:p.url||null,subreddit:p.subreddit||null,author:p.author||null}});
+async function rstore(){$("rerr2").textContent="";$("rmsg").textContent="";try{const p=await api("/api/reddit/save",rdata());rfill(p);$("rpaste").value="";await loadReddit();$("rmsg").textContent="Gemerkt.";return p}catch(e){$("rerr2").textContent=e.message;return null}}
+function rclear(){RID=null;$("rpaste").value="";$("rform").hidden=true;$("rerr2").textContent=""}
+$("rsave").onclick=rstore;$("rclear").onclick=rclear;
+$("ruse").onclick=async()=>{const p=await rstore();if(p){useStory(ritem(p));rclear()}};
+$("redit").onclick=async()=>{const p=await rstore();if(p)window.editText(ritem(p))};
+function drawPosts(){const ed=typeof window.editText==="function";
+ $("rlist").innerHTML=RD.posts.length?RD.posts.map(p=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(p.title)}</b><span class="hint">${esc(p.body)}</span><span class="tiny">${[p.subreddit&&"r/"+esc(p.subreddit),p.author&&"u/"+esc(p.author),p.body.split(/\s+/).length+" Wörter",p.url&&`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Original</a>`].filter(Boolean).join(" · ")}</span></div><button class="btn" data-ro="${p.id}">Lesen</button>${ed?`<button class="btn" data-re="${p.id}">Bearbeiten</button>`:""}<button class="btn" data-ru="${p.id}">Verwenden</button><button class="ib" data-rd="${p.id}" title="Löschen" aria-label="Löschen">${ICON("x")}</button></div>`).join(""):'<p class="hint">Noch nichts gemerkt.</p>';
+ const on=(k,f)=>document.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(RD.posts.find(p=>p.id===b.getAttribute("data-"+k))));
+ on("ro",p=>{rfill(p);$("rform").scrollIntoView({block:"center"})});on("ru",p=>useStory(ritem(p)));on("re",p=>window.editText(ritem(p)));
+ on("rd",async p=>{try{await api("/api/reddit/delete",{id:p.id});if(RID===p.id)rclear();loadReddit()}catch(e){$("rerr2").textContent=e.message}})}
+loadReddit();
 
 /* Aufträge */
 async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
@@ -361,14 +391,16 @@ async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
  $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;
  $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+" Auftrag"+(act.length>1?"e":"")+" aktiv":"Keine Aufträge"}`;
  const run=JOBS.find(j=>j.status==="läuft");$("bar").classList.toggle("on",!!run);
- if(run){$("bart").textContent=run.title;$("barl").textContent=(run.log.slice(-1)[0]||"startet …").split("\n")[0];$("barlog").onclick=()=>showLog(run)}
+ if(run){$("bart").textContent=run.title;$("barl").textContent=run.step||"startet …";$("barp").style.width=(run.pct||0)+"%";$("barpct").textContent=Math.round(run.pct||0)+" %";$("barlog").onclick=()=>showLog(run);$("barcancel").onclick=()=>cancelJob(run)}
  if(!JOBS.length){$("jlist").innerHTML='<p class="hint">Noch keine Aufträge.</p>';return}
- $("jlist").innerHTML=JOBS.map(j=>`<div class="li"><div class="tile ${j.status==="fertig"?"":"b"}">${ICON("film")}</div><div class="tx"><b>${esc(j.title)}</b><span class="hint"><span class="st-${j.status}">${j.status}</span> · ${esc(j.profile||"")} · ${new Date(j.created*1000).toLocaleString("de-DE")}</span>
+ $("jlist").innerHTML=JOBS.map(j=>`<div class="li"><div class="tile ${j.status==="fertig"?"":"b"}">${ICON("film")}</div><div class="tx"><b>${esc(j.title)}</b><span class="hint"><span class="st-${j.status}">${j.status}</span>${j.status==="läuft"?" · "+esc(j.step||"startet …")+" · "+Math.round(j.pct||0)+" %":""} · ${esc(j.profile||"")} · ${new Date(j.created*1000).toLocaleString("de-DE")}</span>
+  ${j.status==="läuft"?`<div class="prog"><i style="width:${j.pct||0}%"></i></div>`:""}${j.status==="Fehler"&&j.error?`<div class="errbox">${esc(j.error)}</div>`:""}
   ${j.outputs.map(o=>`<a class="tiny" href="/files/${encodeURI(o)}" target="_blank">${esc(o)}</a>`).join(" ")}</div>
-  ${j.status==="wartet"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
+  ${j.status==="wartet"||j.status==="läuft"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
  document.querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>showLog(JOBS.find(j=>j.id===b.dataset.log)));
- document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>api("/api/cancel",{id:b.dataset.cancel}).then(poll).catch(e=>alert(e.message)))}
-function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=j.log.join("\n")||"Noch keine Ausgabe.";$("dlg").showModal()}
+ document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelJob(JOBS.find(j=>j.id===b.dataset.cancel)))}
+function cancelJob(j){if(!j)return;if(j.status==="läuft"&&!confirm("Laufendes Video wirklich abbrechen? Der bisherige Fortschritt geht verloren."))return;api("/api/cancel",{id:j.id}).then(poll).catch(e=>alert(e.message))}
+function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=(j.error?"FEHLER: "+j.error+"\n\n":"")+(j.log.join("\n")||"Noch keine Ausgabe.");$("dlg").showModal()}
 $("clearjobs").onclick=()=>api("/api/clear_jobs",{}).then(poll);
 setInterval(()=>{if(JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll()},2500);poll();
 
@@ -377,14 +409,14 @@ let VF="alle";
 async function loadLib(){const v=await api("/api/library").catch(()=>[]);if(!v.length){$("vlist").innerHTML='<p class="hint">Noch keine Videos.</p>';$("vchips").innerHTML="";return}
  const fold=["alle",...new Set(v.map(x=>x.folder.split("/")[0]))];$("vchips").innerHTML=fold.map(f=>`<button data-vf="${esc(f)}" class="${f===VF?"on":""}">${f==="alle"?"Alle":esc(f)}</button>`).join("");
  document.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{VF=b.dataset.vf;loadLib()});
- $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="/files/${encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>
- <div style="display:flex;gap:6px"><a class="btn" href="/files/${encodeURI(x.file)}" download>${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
+ $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="${x.url||"/files/"+encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>${window.storageTag?storageTag(x):""}
+ <div style="display:flex;gap:6px"><a class="btn" href="${x.url||"/files/"+encodeURI(x.file)}" download="${esc(x.file.split("/").pop())}">${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
  document.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const t=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/"))[+b.dataset.cap].caption;navigator.clipboard?.writeText(t).then(()=>{b.lastChild.textContent="Kopiert"},()=>{$("dlgt").textContent="Beschreibung";$("dlgb").textContent=t;$("dlg").showModal()})})}
 
 /* Status, Einstellungen, Aktualisieren */
 let ST={};
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
- $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm(ST.llm);
+ $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
  $("keyst").textContent=ST.claude?"gespeichert":"nicht gesetzt";$("keyst").style.color=ST.claude?"var(--ok)":"var(--mut)";
@@ -404,4 +436,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script></body></html>
+</script><script src="/storage.js"></script><script src="/text.js"></script></body></html>

@@ -19,9 +19,11 @@ def main():
             llm.unload()   # ComfyUI braucht danach den Grafikspeicher
     elif req["fn"] == "make_video":
         import factory
-        from rvf import jobs
+        from rvf import jobs, storage
         cfg = factory.load_cfg(os.path.join(BASE, "config.yaml"))
         res = jobs.make_video(BASE, cfg, log=lambda m: print(m, flush=True), **kw)
+        # ComfyUI braucht die lokale Datei danach noch, deshalb hier immer behalten.
+        storage.Store(BASE, cfg["global"]["output_dir"]).deliver(res, log=lambda m: print(m, flush=True), keep_local=True)
     else:
         raise SystemExit("unbekannte Funktion")
     print("RVF_RESULT " + json.dumps(res))

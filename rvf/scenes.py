@@ -50,10 +50,10 @@ Rules:
 - Vary shot sizes (wide, medium, close-up) and cameras to keep it dynamic. The first scene must be a strong hook."""
 
 
-def plan_scenes(title, sentences, niche_hint="", log=print):
+def plan_scenes(title, sentences, niche_hint="", log=print, tick=None):
     from . import planner   # planner nutzt normalize() aus dieser Datei
     return planner.plan(title, sentences, {"display_name": niche_hint}, SYSTEM, HEAD, SCENE, _fix_scene,
-                        fallback(title, sentences), log)
+                        fallback(title, sentences), log, tick)
 
 
 def _fix_scene(sc, cast):

@@ -51,8 +51,8 @@ Rules:
 - Pick actions that exaggerate the emotion of the sentence. Keep it simple and readable on a phone."""
 
 
-def plan(title, sentences, prof, log=print):
-    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, fallback(title, sentences), log)
+def plan(title, sentences, prof, log=print, tick=None):
+    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, fallback(title, sentences), log, tick)
 
 
 def _fix_scene(sc, cast):
