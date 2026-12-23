@@ -55,6 +55,9 @@ profiles:
     theme: cosmos               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/epic
     hashtags: "#hfy #humanityfyeah #scifi #redditstories #scifistory #storytime #reddit"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: st_M4, speed: 1.2}
+      hashtags: "#hfy #scifi #geschichten #menschheit #storytime #redditgeschichten"
     skip_flairs: [Meta, Announcement]
 
   revenge:
@@ -76,6 +79,9 @@ profiles:
     theme: karma               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/tension
     hashtags: "#revenge #prorevenge #maliciouscompliance #redditstories #storytime #karma"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: de_thorsten, speed: 1.12}
+      hashtags: "#rache #karma #geschichten #storytime #redditgeschichten #genugtuung"
 
   drama:
     display_name: "AITA Daily"
@@ -96,6 +102,9 @@ profiles:
     theme: verdict               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/chill
     hashtags: "#aita #amitheasshole #redditstories #relationships #drama #storytime"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: st_F2, speed: 1.2}
+      hashtags: "#bida #drama #beziehung #storytime #redditgeschichten #familie"
     skip_flairs: [META, "Open Forum"]
 
   creepy:
@@ -117,6 +126,9 @@ profiles:
     theme: vhs               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/dark
     hashtags: "#creepy #scarystories #truescarystories #letsnotmeet #reddit #horrorstory"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: st_M2, speed: 1.1}
+      hashtags: "#gruselig #horrorgeschichten #storytime #redditgeschichten #creepy #gänsehaut"
 
   worklife:
     display_name: "Customer From Hell"
@@ -137,6 +149,9 @@ profiles:
     theme: terminal               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/chill
     hashtags: "#customerservice #retail #techsupport #entitledparents #redditstories #storytime"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: st_M1, speed: 1.2}
+      hashtags: "#arbeit #kundenservice #büroalltag #storytime #redditgeschichten #chef"
 
   tifu:
     display_name: "Today I Messed Up"
@@ -157,11 +172,15 @@ profiles:
     theme: sunny               # animierte Story-World (cosmos|vhs|verdict|karma|terminal|sunny)
     music: assets/music/chill
     hashtags: "#tifu #funnystories #redditstories #storytime #confession #fail"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      voice: {voice: st_F1, speed: 1.2}
+      hashtags: "#fail #peinlich #lustig #storytime #redditgeschichten #missgeschick"
 
   # Deutscher Account: deutschsprachige Story-Subreddits sind klein, daher Storys
   # per "factory.py add" als Textdatei importieren (z. B. eigene Übersetzungen).
   de_geschichten:
     enabled: false
+    language: de               # Sprache des Profils (Standard en), `voice` gilt dann dafür
     display_name: "Reddit Geschichten DE"
     handle_hint: "@reddit.geschichten.de"
     subreddits: []
@@ -171,7 +190,7 @@ profiles:
     min_words: 120
     max_words: 1000
     max_parts: 3
-    voice: {engine: piper, voice: de_DE-thorsten-high, speed: 1.0}
+    voice: {voice: de_thorsten, speed: 1.1}
     accent_color: "#FFCC00"
     visual: cartoon            # 2D-Comic (einziger Stil)
     visual_mode: ai_video

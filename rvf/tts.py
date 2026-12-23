@@ -2,12 +2,14 @@
 wir die exakte Start-/Endzeit jedes Satzes (Basis für Wort-Untertitel).
 
 kokoro      – lokal, kostenlos, sehr gute englische Stimmen (Standard)
-piper       – lokal, kostenlos, viele Sprachen inkl. Deutsch
+piper       – lokal, kostenlos, deutsche Stimmen (Thorsten, Kerstin)
+supertonic  – lokal, kostenlos, je fünf Frauen- und Männerstimmen für Deutsch und Englisch
 elevenlabs  – Cloud, beste Qualität, kostenpflichtig (ELEVENLABS_API_KEY)
 """
 import io
 import json
 import os
+import shutil
 import urllib.request
 import wave
 
@@ -16,6 +18,8 @@ import soundfile as sf
 
 SR = 24000
 _cache = {}
+# Fester Stand der Piper-Stimmen, damit ein Download immer dieselben Dateien liefert.
+PIPER_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e"
 
 
 def _resample(audio, sr_in, sr_out=SR):
@@ -36,19 +40,70 @@ class KokoroTTS:
         return _resample(audio, sr)
 
 
+def _piper_module():
+    try:
+        import piper_tts as mod   # neuer Name des Moduls
+    except ImportError:
+        import piper as mod
+    return mod
+
+
+def ensure_piper(models_dir, name):
+    """Lädt eine Piper-Stimme beim ersten Gebrauch (60-80 MB) und gibt den Pfad zurück."""
+    d = os.path.join(models_dir, "piper")
+    path = os.path.join(d, f"{name}.onnx")
+    lang, speaker, quality = name.split("-")
+    for f in (f"{name}.onnx.json", f"{name}.onnx"):
+        dest = os.path.join(d, f)
+        if os.path.exists(dest):
+            continue
+        os.makedirs(d, exist_ok=True)
+        tmp = f"{dest}.{os.getpid()}.part"
+        try:
+            with urllib.request.urlopen(f"{PIPER_URL}/{lang[:2]}/{lang}/{speaker}/{quality}/{f}", timeout=60) as r, \
+                    open(tmp, "wb") as out:
+                shutil.copyfileobj(r, out)
+                size = r.headers.get("Content-Length")
+            if size and os.path.getsize(tmp) != int(size):
+                raise OSError("Download unvollständig")
+            os.replace(tmp, dest)
+        except Exception as e:
+            raise RuntimeError(f"Stimme {name} konnte nicht geladen werden ({e}). Internetverbindung prüfen.") from e
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    return path
+
+
 class PiperTTS:
     def __init__(self, models_dir, name):
-        from piper import PiperVoice
-        self.v = PiperVoice.load(os.path.join(models_dir, "piper", f"{name}.onnx"))
+        self.v = _piper_module().PiperVoice.load(ensure_piper(models_dir, name))
 
     def synth(self, text, voice):
-        from piper import SynthesisConfig
+        SynthesisConfig = _piper_module().SynthesisConfig
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
-            self.v.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=1.0 / voice.get("speed", 1.0)))
+            self.v.synthesize_wav(text, w, syn_config=SynthesisConfig(
+                speaker_id=voice.get("speaker"), length_scale=1.0 / voice.get("speed", 1.0)))
         buf.seek(0)
         audio, sr = sf.read(buf, dtype="float32")
         return _resample(audio, sr)
+
+
+class SupertonicTTS:
+    def __init__(self, models_dir):
+        from supertonic import TTS
+        # lädt beim ersten Gebrauch etwa 400 MB nach models/supertonic-3
+        self.tts = TTS(model="supertonic-3", model_dir=os.path.join(models_dir, "supertonic-3"), auto_download=True)
+        self.styles = {}
+
+    def synth(self, text, voice):
+        name = voice["style"]
+        if name not in self.styles:
+            self.styles[name] = self.tts.get_voice_style(voice_name=name)
+        wav, _ = self.tts.synthesize(text, voice_style=self.styles[name], lang=voice.get("lang", "en"),
+                                     speed=voice.get("speed", 1.0))
+        return _resample(np.asarray(wav, dtype=np.float32).reshape(-1), self.tts.sample_rate)
 
 
 class ElevenLabsTTS:
@@ -65,12 +120,15 @@ class ElevenLabsTTS:
 
 
 def get_engine(voice, models_dir):
-    key = (voice["engine"], voice.get("voice") if voice["engine"] == "piper" else None)
+    model = voice.get("model") or voice.get("voice")
+    key = (voice["engine"], model if voice["engine"] == "piper" else None)
     if key not in _cache:
         if voice["engine"] == "kokoro":
             _cache[key] = KokoroTTS(models_dir)
         elif voice["engine"] == "piper":
-            _cache[key] = PiperTTS(models_dir, voice["voice"])
+            _cache[key] = PiperTTS(models_dir, model)
+        elif voice["engine"] == "supertonic":
+            _cache[key] = SupertonicTTS(models_dir)
         elif voice["engine"] == "elevenlabs":
             _cache[key] = ElevenLabsTTS()
         else:
@@ -100,3 +158,15 @@ def narrate(segments, voice, models_dir, pauses):
     audio = np.concatenate(chunks) if chunks else np.zeros(1, dtype=np.float32)
     peak = np.max(np.abs(audio)) or 1.0
     return (audio / peak * 0.89).astype(np.float32), timeline
+
+
+def download_german(models_dir):
+    """Für install.sh/install.ps1: deutsche Stimmen vorab laden, damit die erste Hörprobe nicht warten muss."""
+    for name in ("de_DE-thorsten-medium", "de_DE-kerstin-medium", "de_DE-thorsten_emotional-medium"):
+        ensure_piper(models_dir, name)
+    SupertonicTTS(models_dir)
+
+
+if __name__ == "__main__":   # python -m rvf.tts <models-ordner>
+    import sys
+    download_german(sys.argv[1])

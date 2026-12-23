@@ -1,0 +1,130 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== tifu/Fail
+@me ShortMessy #ffd54f
+@them Long #ff8a80
+hot: waved, stranger, wedding, family, photo, cousin | gewinkt, fremde, hochzeit, familie, foto, cousin
+me Concerned none party | TIFU by going to the wrong wedding for three hours | TIFU, ich war drei Stunden lang auf der falschen Hochzeit | OOPS! / UPS!
+me Smile letter outside | An old school friend had invited me, and I had not seen her in ten years. | Eine alte Schulfreundin hatte mich eingeladen, und ich hatte sie seit zehn Jahren nicht gesehen.
+me SmileBig gift party | The hall was full, and somebody gave me champagne right away. | Der Saal war voll, und jemand gab mir sofort Sekt. | CHEERS! / PROST!
+me Calm none party | I did not know anybody, but that is normal after ten years. | Ich kannte niemanden, aber das ist nach zehn Jahren ja normal.
+me LoveGrin food party | I ate, I danced, and I hugged at least four aunts. | Ich aß, ich tanzte und umarmte mindestens vier Tanten. | HUG! / DRÜCK!
+me SmileBig none party confetti | I even gave a short speech about how she had always copied my math homework. | Ich hielt sogar eine kleine Rede darüber, dass sie immer meine Mathehausaufgaben abgeschrieben hat. | HA HA!
+them Awe none party | The bride looked a little confused. | Die Braut schaute etwas verwirrt. | HUH? / HÄ?
+them Smile | Then she came to my table and asked how we know each other. | Dann kam sie an meinen Tisch und fragte, woher wir uns kennen. | | Who are you? / Wer bist du eigentlich?
+me ConcernedFear none none sweat | From close up, she was a completely different person. | Von Nahem war sie ein komplett anderer Mensch. | GULP! / SCHLUCK!
+me Hectic phone | My friend was getting married one floor below. | Meine Freundin heiratete eine Etage tiefer. | NOOO! / NEIIIN!
+them SmileLol none party | The bride laughed so hard that her makeup ran. | Die Braut lachte so sehr, dass ihre Schminke verlief. | HA HA!
+me Tired phone | I am in eleven of her wedding photos. | Ich bin auf elf ihrer Hochzeitsfotos drauf. | CLICK! / KLICK!
+them SmileBig letter party confetti | She has already invited me to the baby shower. | Zur Babyparty hat sie mich schon eingeladen. | YAY! / JUHU!
+
+== tifu/Fail
+@me Afro #ffd54f
+@them GrayBun #b39ddb accessory=GlassButterfly
+hot: autocorrect, neighbor, soup, broth, death, police, recipe | autokorrektur, nachbarin, suppe, liebe, leiche, polizist, rezept
+me ConcernedFear phone | TIFU by letting autocorrect write to my neighbor | TIFU, ich habe die Autokorrektur an meine Nachbarin schreiben lassen | OOPS! / UPS!
+them Smile food home | My neighbor was sick, so I cooked soup for her. | Meine Nachbarin war krank, also kochte ich ihr eine Suppe. | YUM! / LECKER!
+me Smile food door: | I put it in front of her door and wrote her a quick message. | Ich stellte sie ihr vor die Tür und schrieb ihr schnell eine Nachricht. | DING!
+me Calm phone | I wanted to write, there is broth at your door. | Ich wollte schreiben: Vor deiner Tür steht was mit Liebe.
+me Awe phone | My phone sent, there is death at your door, eat it before it gets cold. | Mein Handy schickte: Vor deiner Tür steht was mit Leiche, iss es, bevor es kalt wird. | WHAT?! / WAS?!
+me Smile none home | I did not notice and went to take a nap. | Ich merkte nichts und machte erst mal ein Schläfchen. | ZZZZZ
+them Fear food door: sweat | She stood in front of the pot for ten minutes and did not dare to touch it. | Sie stand zehn Minuten vor dem Topf und traute sich nicht, ihn anzufassen. | EEK! / IIIH!
+them Hectic phone none sweat | Then she called her son, and her son is a police officer. | Dann rief sie ihren Sohn an, und ihr Sohn ist Polizist. | WEE-OO! / TATÜTATA!
+me Awe none door: | I was woken up by very firm knocking. | Mich weckte ein sehr kräftiges Klopfen. | KNOCK! / KLOPF!
+me Hectic food home sweat | I had to eat a spoonful in front of him as proof. | Ich musste vor ihm einen Löffel essen, als Beweis. | SLURP! / SCHLÜRF!
+them SmileLol food kitchen | It was so good that he asked for the recipe. | Sie war so gut, dass er nach dem Rezept fragte. | YUM! / LECKER!
+them Cheeky phone | My neighbor now signs all her messages with, no death included. | Meine Nachbarin schreibt jetzt unter jede Nachricht: Ohne Leiche. | HA HA!
+
+== tifu/Fail
+@me CornRows #ffd54f
+@them BaldSides #80deea facialHair=Full
+hot: robot, vacuum, dog, poop, carpet, three, hours, art | roboter, staubsauger, hund, haufen, teppich, drei, stunden, kunst
+me Tired none home | TIFU by trusting my robot vacuum while I had a puppy | TIFU, ich habe meinem Saugroboter vertraut, obwohl ich einen Welpen habe | OH NO! / OH NEIN!
+me SmileBig gift home | I got a robot vacuum for Christmas, and I named him Horst. | Ich bekam zu Weihnachten einen Saugroboter und nannte ihn Horst. | HI HORST!
+me LoveGrin heart home | A week later we got a puppy. | Eine Woche später bekamen wir einen Welpen. | WOOF! / WUFF!
+me Calm phone | Horst always starts at ten, when nobody is home. | Horst startet immer um zehn, wenn niemand zu Hause ist. | BEEP! / PIEP!
+me Concerned none home | At nine fifty the puppy had an accident on the carpet. | Um zehn vor zehn passierte dem Welpen auf dem Teppich ein Malheur. | PLOP!
+me Fear none home sweat | Horst does his job very thoroughly. | Horst macht seine Arbeit sehr gründlich. | WRRRR!
+me Hectic none home | He drove through every room, for three hours. | Er fuhr durch jedes Zimmer, drei Stunden lang. | 3 HOURS! / 3 STD!
+me Awe phone office | At work I got a message: cleaning completed successfully. | Auf der Arbeit bekam ich eine Nachricht: Reinigung erfolgreich abgeschlossen. | DING!
+me Rage none door: steam | I opened the front door and closed it again. | Ich machte die Haustür auf und wieder zu. | NOPE! / NÖ!
+them Awe none home | My husband said that it looked like modern art. | Mein Mann sagte, das sieht aus wie moderne Kunst. | ART! / KUNST! | It's modern art! / Das ist Kunst!
+me Tired none home sweat | We scrubbed until midnight. | Wir haben bis Mitternacht geschrubbt. | SCRUB! / SCHRUBB!
+me Suspicious phone | The app still shows me the map, and you can see every single line. | Die App zeigt mir immer noch die Karte, und man sieht jede einzelne Linie. | EWW! / IGITT!
+me SmileLol trophy party | Horst now lives in the garage. | Horst wohnt jetzt in der Garage. | BYE HORST / MACHS GUT!
+
+== tifu/Fail
+@me Bangs #ffd54f
+@them ShortMessy #69f0ae
+@x GrayMedium #f48fb1 accessory=GlassRoundThick
+hot: spanish, lied, resume, meeting, client, soap, opera, fluent, twins, promotion, course, phone | spanisch, gelogen, lebenslauf, besprechung, kunde, telenovela, fließend, zwillinge, beförderung, kurs, handy
+me ConcernedFear letter office | TIFU by writing on my resume that I speak fluent Spanish | TIFU, ich habe in meinen Lebenslauf geschrieben, dass ich fließend Spanisch spreche | HOLA?!
+me Cheeky letter home | When I applied for my job, the resume looked a little empty. | Als ich mich beworben habe, sah mein Lebenslauf etwas leer aus. | HMM...
+me SmileBig letter | So I added, Spanish, fluent. | Also schrieb ich noch rein: Spanisch, fließend. | OLÉ!
+me Calm food | In reality I can order two beers and ask where the library is. | In Wahrheit kann ich zwei Bier bestellen und fragen, wo die Bibliothek ist. | DOS!
+me Smile laptop office | For two years nobody ever asked about it. | Zwei Jahre lang hat nie jemand danach gefragt. | PHEW! / PUH!
+x SmileBig none office | Then on Tuesday my boss came to my desk, beaming. | Dann kam am Dienstag meine Chefin strahlend an meinen Tisch.
+x Driven phone | She said, our biggest client from Madrid is coming tomorrow, and you will translate. | Sie sagte: Morgen kommt unser größter Kunde aus Madrid, und du übersetzt. | MADRID! | You'll translate! / Du übersetzt!
+me Fear none none sweat | I heard myself say, no problem. | Ich hörte mich sagen: Kein Problem. | GULP! / SCHLUCK!
+me Hectic phone home sweat | I had eighteen hours to learn a language. | Ich hatte achtzehn Stunden, um eine Sprache zu lernen. | 18 HOURS! / 18 STD!
+me Driven phone home | The app taught me that the turtle drinks milk. | Die App brachte mir bei, dass die Schildkröte Milch trinkt. | TORTUGA!
+me Tired phone | Around midnight I gave up and watched a Spanish soap opera with subtitles. | Gegen Mitternacht gab ich auf und schaute eine spanische Telenovela mit Untertiteln. | DRAMA!
+me Hectic heart home tears | I watched eleven episodes. | Ich schaute elf Folgen. | SNIFF / SCHNIEF
+me Awe none door: | In the morning he was standing there, Señor Morales, in a very expensive suit. | Am Morgen stand er da, Señor Morales, in einem sehr teuren Anzug. | HOLA!
+them Smile | He shook my hand and said about forty words. | Er schüttelte mir die Hand und sagte ungefähr vierzig Wörter. | BLA BLA!
+me ConcernedFear none meeting sweat | I understood good morning. | Ich verstand: Guten Morgen. | UHHH... / ÄHHH...
+x Smile none meeting | My boss looked at me and waited. | Meine Chefin schaute mich an und wartete. | ... | What did he say? / Was hat er gesagt?
+me Cheeky | I said, he is very happy to be here. | Ich sagte: Er freut sich sehr, hier zu sein. | PHEW! / PUH!
+x Serious letter meeting | Then she wanted me to ask him about the delivery dates. | Dann sollte ich ihn nach den Lieferterminen fragen.
+me Hectic none none sweat | The only long sentence in my head was from episode eleven. | Der einzige lange Satz in meinem Kopf war aus Folge elf. | OH NO! / OH NEIN!
+me Driven heart meeting | So I looked him deep in the eyes and said it. | Also schaute ich ihm tief in die Augen und sagte ihn. | BA-DUM! / BUBUMM!
+me Solemn heart | It means, Alejandro, the child is not yours, it is your twin brother's. | Er bedeutet: Alejandro, das Kind ist nicht von dir, es ist von deinem Zwillingsbruder. | GASP! / OHA!
+them Awe none meeting | Señor Morales put down his pen. | Señor Morales legte seinen Stift hin. | ...
+x Concerned | My boss whispered, what did you ask him? | Meine Chefin flüsterte: Was hast du ihn gefragt? | PSST!
+them Hectic none meeting tears | He started shaking, and I thought that he was crying. | Er fing an zu zittern, und ich dachte, er weint. | WAAAH! / BUHUU!
+them SmileLol none meeting | But he was laughing. | Aber er lachte. | HA HA!
+them SmileBig phone | In perfect English he said, my mother watches that show every evening. | In perfektem Deutsch sagte er: Meine Mutter schaut diese Serie jeden Abend. | WHAT?! / WAS?!
+me Awe | He had studied here for six years. | Er hatte sechs Jahre lang hier studiert. | 6 YEARS! / 6 JAHRE!
+them Smile letter meeting | He signed the contract, because nobody had made him laugh like that in years. | Er unterschrieb den Vertrag, weil ihn seit Jahren niemand so zum Lachen gebracht hat. | SIGNED! / DEAL!
+x Suspicious none door:BOSS | Afterwards my boss called me into her office. | Danach rief mich meine Chefin in ihr Büro. | GULP! / SCHLUCK!
+x Cheeky letter | On her desk there was a Spanish course, paid for by the company. | Auf ihrem Tisch lag ein Spanischkurs, von der Firma bezahlt. | OLÉ!
+me SmileLol heart home | I am in week three now, and the turtle still drinks milk. | Ich bin jetzt in Woche drei, und die Schildkröte trinkt immer noch Milch. | TORTUGA!
+me Cheeky letter | I should probably tell her about the line with the Japanese, too. | Von der Zeile mit dem Japanisch sollte ich ihr wohl auch noch erzählen. | OOPS! / UPS!
+
+== tifu/Fail
+@me LongBangs #ffd54f
+@them GrayShort #ff8a80 facialHair=Full
+@x Mohawk #80deea
+hot: cake, wedding, train, mountain, goat, frosting, tower, bride, delivery, five, floors, hero | torte, hochzeit, zug, berg, ziege, sahne, turm, braut, lieferung, fünf, etagen, held
+me Hectic cake outside | TIFU by delivering a wedding cake to the top of a mountain | TIFU, ich habe eine Hochzeitstorte auf einen Berg geliefert | OH NO! / OH NEIN!
+me SmileBig cake kitchen | I have a small bakery, and this was my first really big order. | Ich habe eine kleine Bäckerei, und das war mein erster richtig großer Auftrag. | YES! / JA!
+me Driven cake kitchen | Five floors, white cream and two hundred sugar roses. | Fünf Etagen, weiße Creme und zweihundert Zuckerrosen. | 5 FLOORS! / 5 ETAGEN
+me Tired cake kitchen | I worked on it for three days and gave it a name. | Ich habe drei Tage daran gearbeitet und ihr einen Namen gegeben. | ROSALIE!
+x Smile phone | The bride only wrote, please deliver to the Eagle's Nest at two. | Die Braut schrieb nur: Bitte um zwei Uhr ins Adlernest liefern.
+me Smile car outside | I thought that was a restaurant. | Ich dachte, das ist ein Restaurant. | VROOM! / BRUMM!
+me Awe none outside | It is a restaurant, but it is on top of a mountain. | Es ist auch ein Restaurant, aber es steht oben auf einem Berg. | WHAT?! / WAS?!
+them Calm none outside | At the bottom there was a man with a beard and a very small cable car. | Unten standen ein Mann mit Bart und eine sehr kleine Seilbahn.
+them Serious cake | He looked at the cake and said, either you or her. | Er schaute die Torte an und sagte: Entweder du oder sie. | | You or the cake! / Du oder die Torte!
+me Concerned cake outside | So Rosalie took the cable car alone, and I walked. | Also fuhr Rosalie allein mit der Seilbahn, und ich lief zu Fuß. | BYE! / TSCHÜSS!
+me Hectic none outside sweat | It was ninety degrees, and I was wearing a white apron. | Es waren über dreißig Grad, und ich trug eine weiße Schürze. | PHEW! / PUH!
+me Tired none outside sweat | Halfway up I could see her floating above me, beautiful and calm. | Auf halbem Weg sah ich sie über mir schweben, wunderschön und ruhig.
+me ConcernedFear cake outside | Then the cable car stopped. | Dann blieb die Seilbahn stehen. | SCREECH! / QUIETSCH!
+them Tired phone | The man called from below that this happens sometimes. | Der Mann rief von unten, das passiert manchmal. | SHRUG / TJA!
+me Hectic cake outside sweat | The sun was shining directly on two hundred sugar roses. | Die Sonne schien genau auf zweihundert Zuckerrosen. | DRIP! / TROPF!
+me Awe cake | After ten minutes the first floor leaned to the left. | Nach zehn Minuten neigte sich die erste Etage nach links. | WOBBLE! / WACKEL!
+me Fear cake none sweat | After fifteen minutes there were only four floors. | Nach fünfzehn Minuten waren es nur noch vier Etagen. | SPLAT! / PLATSCH!
+me Suspicious none outside | Below the cable car a goat was standing with its mouth open. | Unter der Seilbahn stand eine Ziege mit offenem Maul. | BAAAH! / MÄÄÄH!
+me Rage none outside steam | That goat was having the best day of its life. | Diese Ziege hatte den schönsten Tag ihres Lebens. | YUM! / MAMPF!
+them SmileBig key outside | Then there was a jerk, and Rosalie moved on. | Dann gab es einen Ruck, und Rosalie fuhr weiter. | CLANK! / KLONG!
+me Hectic none door: sweat | I arrived at the top red as a tomato and with grass in my hair. | Ich kam oben an, rot wie eine Tomate und mit Gras in den Haaren. | HUFF! / KEUCH!
+x Smile none party | The bride was already standing there, and everyone was filming. | Die Braut stand schon da, und alle filmten. | CLICK! / KLICK!
+me Fear cake party | The door of the cable car opened. | Die Tür der Seilbahn ging auf. | CREAK! / KNARZ!
+x Awe cake party | Rosalie looked like a snowman in July. | Rosalie sah aus wie ein Schneemann im Juli. | OOOPS! / UPS!
+me Hectic none none tears | I started to apologize and could not stop. | Ich fing an, mich zu entschuldigen, und konnte nicht mehr aufhören. | SORRY!
+x Suspicious cake | The bride put a finger in the cream and tried it. | Die Braut steckte einen Finger in die Creme und probierte. | HMM...
+x SmileBig food party confetti | Then she shouted: spoons for everybody! | Dann rief sie: Löffel für alle! | SPOONS! / LÖFFEL! | Spoons for everybody! / Löffel für alle!
+x SmileLol food party crumbs | A hundred guests stood around the cable car and ate the cake straight from the floor of the cabin. | Hundert Gäste standen um die Seilbahn herum und löffelten die Torte direkt aus der Kabine. | YUM! / MAMPF!
+them LoveGrin food | Even the man with the beard cried a little. | Sogar der Mann mit dem Bart weinte ein bisschen. | SNIFF / SCHNIEF
+me Awe phone | The video has been watched four million times. | Das Video wurde vier Millionen Mal angeschaut. | 4 MILLION / 4 MIO!
+me SmileBig money kitchen | Since then people have been ordering my cakes melted. | Seitdem bestellen die Leute meine Torten geschmolzen. | KA-CHING! / KLING!
+me SmileLol cake outside | And every year on that day, the goat gets a slice. | Und die Ziege bekommt jedes Jahr an dem Tag ein Stück. | BAAAH! / MÄÄÄH!

@@ -6,14 +6,15 @@ erledigt den Rest: Es liest die Story mit einer KI-Stimme vor, plant passende Sz
 setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu einem fertigen MP4 mit
 passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
 
-Alles läuft lokal auf deinem Rechner. Die Stimme (Kokoro) und die Animation kosten nichts.
+Alles läuft lokal auf deinem Rechner. Die Stimmen und die Animation kosten nichts.
 Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
 
 ## Was das Programm kann
 - **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten). Rendert ohne Grafikkarte.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
-- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (18 selbst geschriebene Beispiel-Storys mit fertigen Szenenplänen) oder „KI schreibt“ aus einer kurzen Idee
+- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (48 selbst geschriebene Storys, jede auf Deutsch und Englisch, 12 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
+- **Sprachen:** Deutsch und Englisch für Story, Stimme, Untertitel, „Teil 2“-Hinweis, Hashtags und Hörproben. Bei eigenem Text erkennt das Programm die Sprache und wählt eine passende Stimme
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
@@ -148,9 +149,23 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Alter Grafik-Look** ohne KI-Bilder: `visual` im Profil entfernen (dann gilt `theme`)
 - **Musik**: mp3s in den `music:`-Ordner des Profils legen (Lautstärke `music_volume`)
 - **ElevenLabs-Stimme**: `voice: {engine: elevenlabs, voice: <voice_id>}` + `ELEVENLABS_API_KEY`
-- **Deutsch**: Piper-Stimme `de_DE-thorsten-high`, Profil `de_geschichten` (Texte per `add` importieren)
+- **Deutsch pro Profil**: Stimme und Hashtags stehen unter `de:` im Profil, z. B. `de: {voice: {voice: st_F1, speed: 1.2}}`
+- **Eigene Storys in die Sammlung**: in `library/texte/<profil>.txt` eintragen (Aufbau steht in `library/build.py`), dann `python library/build.py`
+
+## Stimmen und Lizenzen
+Alle Stimmen laufen lokal. Neue Stimmen lädt das Programm beim ersten Gebrauch nach `models/`.
+
+| Stimmen | Sprache | Lizenz |
+|---|---|---|
+| Kokoro (14 Stimmen) | Englisch | Apache 2.0 |
+| Frau 1-5, Mann 1-5 (Supertonic 3, etwa 400 MB) | Deutsch und Englisch | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
+| Thorsten (neutral, amüsiert, wütend, flüsternd) | Deutsch | CC0 |
+| Kerstin | Deutsch | CC0, Basismodell mit Hi-Fi TTS (CC BY 4.0) trainiert |
+
+Bewusst nicht dabei: Piper `thorsten-high`, weil sie auf der Stimme „lessac“ aufbaut, deren Daten nur für Forschung frei sind.
 
 ## Hinweise
+- Die Storys der Sammlung sind frei erfunden. Das steht auch in der Beschreibung zum Video.
 - Reddit-Texte gehören ihren Autoren: vor dem Veröffentlichen um Erlaubnis fragen. Credit steht automatisch in der Caption; r/nosleep ist bewusst
   nicht drin, weil dort Weiterverwendung ohne Erlaubnis verboten ist.
 - Schimpfwörter werden für Instagram automatisch entschärft (`soften: false` pro Profil schaltet das ab).

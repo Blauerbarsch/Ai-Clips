@@ -7,7 +7,11 @@ STRONG = {"never", "always", "suddenly", "police", "dead", "died", "blood", "mon
           "screaming", "lawyer", "cops", "divorce", "pregnant", "cheating", "cheated", "wedding", "everything",
           "nothing", "nobody", "everyone", "refused", "furious", "revenge", "karma", "human", "humans",
           "humanity", "war", "alien", "aliens", "laughed", "silence", "door", "knife", "gun", "dark",
-          "midnight", "manager", "boss", "fire", "lied", "lie", "secret", "thousand", "million", "free"}
+          "midnight", "manager", "boss", "fire", "lied", "lie", "secret", "thousand", "million", "free",
+          "nie", "niemals", "immer", "plötzlich", "polizei", "tot", "blut", "geld", "gekündigt", "gefeuert", "schrie",
+          "anwalt", "scheidung", "schwanger", "betrogen", "hochzeit", "alles", "nichts", "niemand", "alle", "rache",
+          "mensch", "menschen", "menschheit", "krieg", "lachte", "stille", "tür", "messer", "dunkel", "mitternacht",
+          "chef", "chefin", "feuer", "gelogen", "lüge", "geheimnis", "tausend", "millionen", "kostenlos"}
 
 
 def _ass_time(t):
@@ -23,7 +27,7 @@ def ass_color(hex_color, alpha="00"):
 
 
 def is_dialogue(text):
-    return bool(re.match(r"^[\"“]", text.strip()))
+    return bool(re.match(r"^[\"“„»]", text.strip()))
 
 
 def word_times(timeline):
@@ -38,7 +42,7 @@ def word_times(timeline):
         weights = []
         for w in toks:
             core = re.sub(r"[^\w']", "", w)
-            wt = max(1.0, len(re.findall(r"[aeiouy]+", core.lower()))) + 0.15 * len(core)
+            wt = max(1.0, len(re.findall(r"[aeiouyäöü]+", core.lower()))) + 0.15 * len(core)
             if re.search(r"[,;:—-]$", w):
                 wt += 1.2
             if re.fullmatch(r"\d+", core):
@@ -110,7 +114,7 @@ def caption_events(words, theme, accent, accent2, font_size, max_words=3, emphas
             for wj, (_, _, txt, _) in enumerate(g):
                 disp = txt.upper().replace("{", "(").replace("}", ")")
                 if dlg:
-                    disp = disp.replace('"', "").replace("“", "").replace("”", "")
+                    disp = disp.replace('"', "").replace("“", "").replace("”", "").replace("„", "")
                 emph = is_emphasis(txt, emphasis_words)
                 size = int(font_size * (1.22 if emph else 1.0))
                 if wj == wi:

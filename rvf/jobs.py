@@ -3,6 +3,7 @@ import datetime as dt
 import hashlib
 import os
 
+from . import lang as langs
 
 FORMATS = {
     "9:16 (Reels, TikTok, Shorts)": (1080, 1920),
@@ -17,8 +18,9 @@ VISUALS = set(LOOKS.values())  # alte Werte (lowpoly, diorama) springen auf 2D-C
 
 def visual_or_default(v):
     return v if v in VISUALS else "cartoon"
-VOICES = ["am_michael", "am_adam", "am_puck", "am_onyx", "am_fenrir", "af_heart", "af_bella", "af_nicole",
-          "af_sarah", "af_sky", "bm_lewis", "bm_george", "bf_emma", "bf_isabella"]
+
+
+VOICES = list(langs.VOICES)
 
 
 def size_for(fmt, quality):
@@ -29,7 +31,8 @@ def size_for(fmt, quality):
 
 def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Shorts)", quality="1080p",
                parts="auto", part_seconds=85, voice=None, speed=None, captions=True, visual="cartoon",
-               author=None, subreddit=None, plan=None, log=print, progress=None):
+               author=None, subreddit=None, plan=None, log=print, progress=None, language=None, fiction=False):
+    """language: "de", "en" oder None/"auto" (am Text erkannt). fiction: Hinweis „frei erfunden“ in die Beschreibung."""
     import factory  # lazy: factory importiert diese Datei nicht
     prof = cfg["profiles"][profile]
     w, h = size_for(fmt, quality)
@@ -45,7 +48,8 @@ def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Sh
                 json.dump(plan, f)
     outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
-            "captions": captions, "visual": visual_or_default(visual), "outdir": outdir, "max_parts": 10}
+            "captions": captions, "visual": visual_or_default(visual), "outdir": outdir, "max_parts": 10,
+            "fiction": fiction, "language": langs.pick(language, title + "\n" + body)}
     outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log, progress=progress)
     if not outputs:
         raise RuntimeError(reason or "Kein Video erzeugt")

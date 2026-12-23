@@ -24,6 +24,7 @@ import soundfile as sf
 import yaml
 
 from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
+from rvf import lang as langs
 from rvf import llm, planner, storage
 from rvf.db import DB
 
@@ -239,7 +240,7 @@ def build_scene_track(out, plan, starts, sent_ids, duration, prof, g, tmp):
     render3d.mixed_track(out_segs, out, g["width"], g["height"], g["fps"], tmp)
 
 
-def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_family, sid, minimal=False):
+def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_family, sid, minimal=False, lang="en"):
     """Eine ASS-Datei mit allen animierten Ebenen: Untertitel, Orb, Fortschritt, HUD, Outro."""
     th = motion.THEMES[prof.get("theme", "cosmos")]
     acc, acc2 = prof["accent_color"], prof.get("accent2", th["accent2"])
@@ -257,7 +258,8 @@ def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_f
         env, efps = motion.envelope(audio, tts.SR)
         ev += motion.orb_events(env, efps, acc, y=440, r=78, start=card_end)
         ev += motion.hud_events(th["hud"], duration, acc, acc2, prof["display_name"])
-    outro = f"FOLLOW FOR PART {tl[-1][2].split()[-1].rstrip('!')} ➜" if has_next else "FOLLOW FOR MORE ➜"
+    outro = (langs.t(lang, "follow_banner", n=tl[-1][2].split()[-1].rstrip("!")) if has_next
+             else langs.t(lang, "more_banner")) + " ➜"
     ev += motion.outro_events(outro, tl[-1][0] if has_next else max(0, duration - 2.2), duration, acc2, W=W, H=H)
     with open(path, "w", encoding="utf-8") as f:
         f.write(subs.ass_header(W, H, font_family, fs, acc, th["box"]))
@@ -306,10 +308,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     if opts.get("part_seconds"):
         g["max_part_seconds"] = float(opts["part_seconds"])
     prof = {**prof, "voice": {**prof["voice"]}}
-    if opts.get("voice"):
-        prof["voice"]["voice"] = opts["voice"]
-    if opts.get("speed"):
-        prof["voice"]["speed"] = float(opts["speed"])
+    lang = langs.pick(opts.get("language") or prof.get("language"), row["title"] + "\n" + row["body"])
+    prof["voice"] = langs.resolve_voice(prof, lang, opts.get("voice"), opts.get("speed"), log)
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     if prof.get("visual") not in ("cartoon",):  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
@@ -323,8 +323,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     step("Stimme wird geladen", 1)
     eng = tts.get_engine(voice, g["models_dir"])
     soften = prof.get("soften", True)
-    title = textproc.clean(row["title"], soften)
-    body_sents = textproc.sentences(textproc.clean(row["body"], soften))
+    title = textproc.clean(row["title"], soften, lang)
+    body_sents = textproc.sentences(textproc.clean(row["body"], soften, lang))
     if not body_sents:
         raise ValueError("Leerer Text nach Bereinigung")
 
@@ -385,14 +385,15 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     outputs = []
     for pi, idx in enumerate(parts, 1):
         clips, pauses = [], []
-        title_text = title if pi == 1 else f"Part {pi}. {title}"
+        title_text = title if pi == 1 else langs.t(lang, "part", n=pi, title=title)
         clips.append((title_clip if pi == 1 else synth(title_text), title_text))
         pauses.append(g["title_pause"])
         for i in idx:
             clips.append(body[i])
             pauses.append(sp)
         if pi < n:
-            clips.append((synth(f"Follow for part {pi + 1}!"), f"Follow for part {pi + 1}!"))
+            follow = langs.t(lang, "follow", n=pi + 1)
+            clips.append((synth(follow), follow))
             pauses.append(0.6)
         else:
             pauses[-1] = 0.8
@@ -403,7 +404,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         if prof.get("visual") == "cartoon":
             mp4 = os.path.join(outdir, stem + ".mp4")
             sent_ids = [0] + [i + 1 for i in idx]
-            outro = ((f"FOLLOW FOR PART {pi + 1}!", tl[-1][0]) if pi < n else None)
+            outro = ((langs.t(lang, "follow_banner", n=pi + 1) + "!", tl[-1][0]) if pi < n else None)
             lo, span = 25 + 75 * (pi - 1) / n, 75 / n
             label = f"Teil {pi}/{n}: " if n > 1 else ""
             names = {"browser": "Render-Browser wird vorbereitet", "bundle": "Video wird vorbereitet",
@@ -416,7 +417,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             log(f"    Rendern{' ' + label.strip(': ') if label else ''} ({duration:.0f}s Video) ...")
             with tempfile.TemporaryDirectory() as tmp:
                 build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
-                                    g, row, f"PART {pi}/{n}" if n > 1 else "", outro, g.get("captions", True), tmp,
+                                    g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
                                     progress=part_progress)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
@@ -430,11 +431,11 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             ass = os.path.join(tmp, "overlay.ass")
             scene3d = prof.get("visual") in ("diorama", "lowpoly")
             write_overlay(ass, audio, tl, duration, card_end, pi < n, prof, g, font_family, row["id"],
-                          minimal=scene3d)
+                          minimal=scene3d, lang=lang)
             png = os.path.join(tmp, "card.png")
             card.make_card(png, row["title"], row["subreddit"], row["author"], row["score"] or 0,
                            prof["display_name"], prof["accent_color"], g["font"],
-                           f"Part {pi}/{n}" if n > 1 else None)
+                           langs.t(lang, "part_label", n=pi, of=n).title() if n > 1 else None)
             mp4 = os.path.join(outdir, stem + ".mp4")
             if scene3d:
                 # Satzindex (0 = Titel, 1.. = Story-Sätze) -> Startzeit in diesem Part
@@ -454,12 +455,17 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,
                                     "-frames:v", "1", "-q:v", "3", os.path.join(outdir, f"{stem}_still{k}.jpg")],
                                    check=True)
-        caption = [row["title"] + (f" (Part {pi}/{n})" if n > 1 else ""), ""]
+        caption = [row["title"] + (" " + langs.t(lang, "caption_part", n=pi, of=n) if n > 1 else ""), ""]
         if pi < n:
-            caption.append(f"Follow {prof.get('handle_hint', '')} for Part {pi + 1}!".replace("  ", " "))
+            caption.append(langs.t(lang, "caption_follow", handle=prof.get("handle_hint", ""), n=pi + 1).replace("  ", " "))
         if row["author"]:
-            caption.append(f"Story by u/{row['author']}" + (f" on r/{row['subreddit']}" if row["subreddit"] else ""))
-        caption += ["", prof.get("hashtags", "")]
+            caption.append(langs.t(lang, "caption_author", author=row["author"])
+                           + (langs.t(lang, "caption_sub", sub=row["subreddit"]) if row["subreddit"] else ""))
+        if opts.get("fiction"):
+            caption.append(langs.t(lang, "fiction"))
+        if langs.VOICES.get(voice.get("voice"), {}).get("ai_label"):
+            caption.append(langs.t(lang, "ai_voice"))
+        caption += ["", langs.hashtags(prof, lang)]
         with open(os.path.join(outdir, stem + ".txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(caption).strip() + "\n")
         outputs.append(mp4)

@@ -1,0 +1,133 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== creepyencounters/Grusel | night
+@me Medium #ffd54f
+@them Beanie #90caf9
+hot: baby, monitor, voice, sleeping, neighbors, unplugged | babyfon, stimme, schläft, nachbarn, stecker
+me ConcernedFear phone home | Someone was singing through our baby monitor | Jemand hat durch unser Babyfon gesungen | LA LA LA
+me Tired phone home | Our son was six months old and slept badly. | Unser Sohn war sechs Monate alt und schlief schlecht. | YAWN / GÄHN
+me Smile | One night he cried, and then he suddenly stopped. | Eines Nachts weinte er, und dann hörte er plötzlich auf.
+me LoveGrin phone | Over the monitor I heard my wife singing to him. | Über das Babyfon hörte ich, wie meine Frau ihm etwas vorsang. | LA LA LA
+me Calm | I turned around to go back to sleep. | Ich drehte mich um und wollte weiterschlafen.
+me Fear none none sweat | My wife was lying next to me. | Meine Frau lag neben mir. | WAIT... / MOMENT...
+me Hectic none door: sweat | I have never run down a hallway that fast. | Ich bin noch nie so schnell durch einen Flur gerannt. | RUN! / LAUF!
+me Awe none home | The room was empty, the window was closed, and our son was sleeping. | Das Zimmer war leer, das Fenster war zu, und unser Sohn schlief. | ...
+me Suspicious key | The police checked every door and found nothing. | Die Polizei prüfte jede Tür und fand nichts.
+them Serious laptop office | The technician said somebody had hacked the monitor from outside. | Der Techniker sagte, jemand hat das Babyfon von außen gehackt. | HACKED! / GEHACKT!
+me Tired gift | That almost calmed me down, so we bought one without internet. | Das beruhigte mich fast, also kauften wir eins ohne Internet.
+me Concerned phone home | Last night I heard the song again. | Letzte Nacht hörte ich das Lied wieder. | LA LA LA
+me Fear phone none sweat | The new monitor was still in its box. | Das neue Babyfon war noch in der Verpackung. | EEK! / IIIH!
+
+== LetsNotMeet/Grusel | night
+@me ShortVolumed #ffd54f
+@them HatHip #b39ddb facialHair=Full
+hot: taxi, driver, locked, wrong, photo, plate | taxi, fahrer, verriegelt, falsch, foto, kennzeichen
+me Concerned car outside | My taxi driver called me while I was sitting in his taxi | Mein Taxifahrer rief mich an, während ich in seinem Taxi saß | RING! / KLINGEL!
+me Tired phone outside | It was two in the morning, and I had ordered a taxi with an app. | Es war zwei Uhr nachts, und ich hatte über eine App ein Taxi bestellt.
+me Smile car outside | A dark car stopped, and the driver said my name. | Ein dunkles Auto hielt an, und der Fahrer sagte meinen Namen. | | Are you Lea? / Bist du Lea?
+me Calm car | I got in the back and looked at my phone. | Ich stieg hinten ein und schaute auf mein Handy.
+them Blank car outside | He drove off without starting the meter. | Er fuhr los, ohne die Uhr anzumachen. | ...
+me Suspicious phone | After two minutes my phone rang. | Nach zwei Minuten klingelte mein Handy. | RING! / KLINGEL!
+x Calm phone | A man said, good evening, I am your driver, I am standing outside, where are you? | Ein Mann sagte: Guten Abend, ich bin Ihr Fahrer, ich stehe vor der Tür, wo sind Sie?
+me Fear none none sweat | I looked up, and the driver was looking at me in the mirror. | Ich schaute hoch, und der Fahrer sah mich im Rückspiegel an. | GULP! / SCHLUCK!
+me Cheeky phone | I said as cheerfully as I could: hi Dad, yes, I sent you the license plate. | Ich sagte so fröhlich wie möglich: Hallo Papa, ja, das Kennzeichen habe ich dir geschickt. | HI DAD! / HALLO PAPA
+them Serious car | He did not say a word, but he slowed down. | Er sagte kein Wort, aber er wurde langsamer. | CLICK / KLICK
+me Hectic none outside sweat | At the next red light I jumped out and ran into a gas station. | An der nächsten roten Ampel sprang ich raus und rannte in eine Tankstelle. | RUN! / LAUF!
+x Serious phone | The real driver stayed on the phone with me until the police came. | Der echte Fahrer blieb am Telefon, bis die Polizei kam. | | Stay on the line! / Bleiben Sie dran!
+me ConcernedFear | To this day I do not know how the other one knew my name. | Bis heute weiß ich nicht, woher der andere meinen Namen kannte. | EEK! / IIIH!
+@x GrayShort #69f0ae
+
+== Glitch_in_the_Matrix/Grusel | night
+@me LongCurly #ffd54f
+@them LongCurly #ff8a80
+hot: photo, booth, stranger, me, scar, date, tomorrow | foto, automat, fremde, narbe, datum, morgen
+me Awe letter | The photo booth printed a picture of me that was never taken | Der Fotoautomat druckte ein Bild von mir, das nie gemacht wurde | FLASH! / BLITZ!
+me Smile none party | There is an old photo booth in our train station. | In unserem Bahnhof steht ein alter Fotoautomat.
+me SmileBig money | For fun I threw in some coins and made four silly faces. | Aus Spaß warf ich ein paar Münzen rein und schnitt vier Grimassen. | FLASH! / BLITZ!
+me Suspicious letter | But five pictures came out. | Aber es kamen fünf Bilder raus. | 5?!
+me Concerned letter | On the fifth one I was looking straight into the camera, very seriously. | Auf dem fünften schaute ich ganz ernst direkt in die Kamera. | ...
+them Blank | My hair was wet, and I had a cut above my eye. | Meine Haare waren nass, und ich hatte eine Wunde über dem Auge.
+me Awe | I touched my forehead, and there was nothing. | Ich fasste mir an die Stirn, und da war nichts. | HUH?! / HÄ?!
+me Cheeky | I told myself that the machine was just broken. | Ich sagte mir, der Automat ist einfach kaputt.
+me Fear none outside sweat | The next evening it was raining, and I slipped on the stairs in front of the station. | Am nächsten Abend regnete es, und ich rutschte auf der Treppe vor dem Bahnhof aus. | WHAM! / RUMMS!
+me Hectic none door: | In the restroom I looked in the mirror. | Auf der Toilette schaute ich in den Spiegel. | EEK! / IIIH!
+them Blank | Wet hair, and a cut above my eye. | Nasse Haare und eine Wunde über dem Auge. | ...
+me ConcernedFear money | I went back to the booth, but I did not dare to put in a coin. | Ich ging zurück zu dem Automaten, aber ich traute mich nicht, Geld reinzuwerfen.
+me Fear letter none sweat | There was already a picture in the slot, and I left it there. | Im Fach lag schon ein Bild, und ich habe es liegen lassen. | NOPE! / NIE MEHR!
+
+== Thetruthishere/Grusel | night
+@me Short #ffd54f accessory=GlassRoundThick
+@them Beanie #90caf9 facialHair=Full
+@x GrayShort #ffab40
+hot: tower, forest, radio, voice, light, ladder, eleven, night, door, fire, logbook, cabin | turm, wald, funkgerät, stimme, licht, leiter, elf, nacht, tür, feuer, logbuch, hütte
+me ConcernedFear none outside | I spent one summer alone in a fire tower, and somebody answered my radio | Ich war einen Sommer allein auf einem Feuerwachturm, und jemand antwortete auf meinem Funkgerät | KRRRK...
+me Smile none outside | The job sounded like a dream. | Der Job klang wie ein Traum.
+me Calm none outside | Three months in the forest, one tower, and no people. | Drei Monate Wald, ein Turm und keine Menschen.
+x Serious phone office | My boss only gave me two rules. | Mein Chef gab mir nur zwei Regeln mit. | 2 RULES! / 2 REGELN
+x Serious phone | Report on the radio every evening at eight. | Melde dich jeden Abend um acht über Funk.
+x Suspicious none door: | And pull up the ladder at night. | Und zieh nachts die Leiter hoch. | | Pull up the ladder! / Zieh die Leiter hoch!
+me SmileLol | I thought that was because of the bears. | Ich dachte, das ist wegen der Bären. | HA HA!
+me LoveGrin coffee outside | The first weeks were wonderful. | Die ersten Wochen waren wunderbar.
+me Calm phone | Every evening at eight I said, tower eleven, all quiet. | Jeden Abend um acht sagte ich: Turm elf, alles ruhig. | KRRRK
+x Calm phone | And every evening a man's voice answered, understood, eleven, good night. | Und jeden Abend antwortete eine Männerstimme: Verstanden, elf, gute Nacht. | | Good night, eleven. / Gute Nacht, elf.
+me Smile phone | It was nice to hear somebody. | Es tat gut, jemanden zu hören.
+them Calm phone | After a month the voice started to ask questions. | Nach einem Monat fing die Stimme an, Fragen zu stellen. | HMM?
+them Smile coffee | It asked what I was cooking and if I was sleeping well. | Sie fragte, was ich koche und ob ich gut schlafe.
+me Cheeky phone | I thought he was just bored, too. | Ich dachte, ihm ist auch nur langweilig.
+them Blank phone | Then one evening it said, you forgot the ladder yesterday. | Dann sagte sie eines Abends: Du hast gestern die Leiter vergessen. | WAIT... / MOMENT... | You forgot the ladder. / Du hast sie vergessen.
+me Fear none none sweat | I had really forgotten it. | Ich hatte sie wirklich vergessen. | GULP! / SCHLUCK!
+me ConcernedFear none outside sweat | The next tower is forty miles away. | Der nächste Turm ist sechzig Kilometer entfernt. | 40 MILES! / 60 KM!
+me Suspicious phone | I told myself that he had simply guessed. | Ich redete mir ein, dass er nur geraten hat.
+me Driven key | From then on I pulled the ladder up while it was still light. | Ab da zog ich die Leiter hoch, solange es noch hell war. | CLANK! / KLONG!
+me Awe none outside | A week later I saw a small light between the trees. | Eine Woche später sah ich ein kleines Licht zwischen den Bäumen. | BLINK
+me Fear none none sweat | It was exactly under my tower, and it did not move. | Es war genau unter meinem Turm, und es bewegte sich nicht. | ...
+me Hectic phone none sweat | I grabbed the radio and whispered that somebody was there. | Ich nahm das Funkgerät und flüsterte, dass da jemand ist. | HELP! / HILFE!
+them Blank phone | The voice answered, I know. | Die Stimme antwortete: Ich weiß. | ... | I know. / Ich weiß.
+me Fear phone none sweat | And I heard it twice, once from the radio and once from below. | Und ich hörte sie zweimal, einmal aus dem Funkgerät und einmal von unten. | EEK! / IIIH!
+me Hectic none home sweat | I sat in the middle of the room until sunrise and did not make a sound. | Ich saß bis Sonnenaufgang mitten im Raum und gab keinen Ton von mir. | SHHH / PSSST
+me Tired car outside | In the morning my boss brought new supplies. | Am Morgen brachte mein Chef neue Vorräte. | HONK! / HUP!
+x Suspicious | He asked why I had never reported in. | Er fragte, warum ich mich nie gemeldet habe. | WHAT?! / WAS?!
+me Awe phone | I said that I had, every evening at eight. | Ich sagte, doch, jeden Abend um acht.
+x ConcernedFear phone none sweat | He turned the radio around and opened it. | Er drehte das Funkgerät um und machte es auf. | CLICK / KLICK
+x Fear phone none sweat | There was no battery inside, and there never had been. | Es war keine Batterie drin, und es war nie eine drin gewesen. | EMPTY! / LEER!
+me Fear car outside sweat | I packed my things in four minutes. | Ich packte meine Sachen in vier Minuten. | BYE! / WEG HIER!
+me Blank none home | Today I live in the middle of a loud city, on the ninth floor. | Heute wohne ich mitten in einer lauten Stadt, im neunten Stock.
+them Blank | But sometimes, at eight in the evening, somebody in the hallway says, good night, eleven. | Aber manchmal, abends um acht, sagt jemand im Treppenhaus: Gute Nacht, elf. | ... | Good night, eleven. / Gute Nacht, elf.
+
+== LetsNotMeet/Grusel | night
+@me MediumLong #ffd54f
+@them HatHip #b39ddb
+@x Bun #80deea
+hot: notes, wall, apartment, neighbor, knocking, empty, behind, key, landlord, camera, wardrobe, handwriting | zettel, wand, wohnung, nachbarin, klopfen, leer, dahinter, schlüssel, vermieter, kamera, schrank, handschrift
+me Concerned letter home | I found notes in my new apartment, and they were written to me | Ich fand Zettel in meiner neuen Wohnung, und sie waren an mich geschrieben | HUH?! / HÄ?!
+me SmileBig key home | The apartment was cheap, bright and right in the center. | Die Wohnung war günstig, hell und mitten in der Stadt. | JACKPOT!
+me Suspicious | I should have been suspicious right there. | Da hätte ich schon misstrauisch werden müssen. | HMM...
+me Smile letter kitchen | On the first day I found a yellow note in a kitchen drawer. | Am ersten Tag fand ich in der Küchenschublade einen gelben Zettel.
+me Calm letter kitchen | It said, the left burner gets hotter than you think. | Darauf stand: Die linke Herdplatte wird heißer, als du denkst. | TSSS!
+me LoveGrin | I thought it was sweet of the last tenant. | Ich fand das nett von der Vormieterin. | AWW! / OOOH!
+me Smile letter home | The second note was in the bathroom. | Der zweite Zettel war im Bad.
+me Calm letter | It said, if you hear knocking, do not knock back. | Darauf stand: Wenn es klopft, klopf nicht zurück. | KNOCK! / KLOPF!
+me SmileLol | I laughed and thought of old pipes. | Ich lachte und dachte an alte Rohre. | HA HA!
+me ConcernedFear none home sweat | On the third night there was knocking. | In der dritten Nacht klopfte es. | KNOCK! / KLOPF!
+me Suspicious | Three times, very politely, from the wall behind my wardrobe. | Dreimal, ganz höflich, aus der Wand hinter meinem Schrank. | 3 TIMES / 3 MAL
+me Cheeky | I was half asleep, and I knocked back. | Ich schlief noch halb, und ich klopfte zurück. | KNOCK! / KLOPF!
+me Fear none none sweat | On the other side somebody took a deep breath. | Auf der anderen Seite holte jemand tief Luft. | HHHHH...
+me Driven none door:12 | In the morning I rang at my neighbor's door to complain. | Am Morgen klingelte ich bei meiner Nachbarin, um mich zu beschweren. | DING DONG
+x Smile coffee door:12 | She was a friendly woman, and she showed me her side of the wall. | Sie war eine nette Frau und zeigte mir ihre Seite der Wand.
+x Concerned none home | There was a full bookshelf in front of it. | Davor stand ein volles Bücherregal. | HMM...
+me Suspicious letter | Then we measured, just for fun. | Dann haben wir gemessen, nur zum Spaß.
+x Awe none home | Between her wall and my wall, almost three feet were missing. | Zwischen ihrer Wand und meiner Wand fehlte fast ein Meter. | GASP! / OH NEIN!
+me Fear none none sweat | That night I slept at a friend's place. | In dieser Nacht schlief ich bei einer Freundin. | NOPE! / NIE MEHR!
+me Driven phone home | But before that I set up my phone and let it film. | Aber vorher stellte ich mein Handy auf und ließ es filmen. | REC!
+me Awe phone | On the video nothing happens for four hours. | Auf dem Video passiert vier Stunden lang nichts. | ...
+me Hectic phone home sweat | Then the back of the wardrobe slides to the side. | Dann schiebt sich die Rückwand vom Schrank zur Seite. | CREAK! / KNARZ!
+them Blank none home | A man comes out, in socks, and looks at my empty bed. | Ein Mann kommt raus, auf Socken, und schaut auf mein leeres Bett. | ...
+them Calm letter home | He sits down at my desk and writes something. | Er setzt sich an meinen Schreibtisch und schreibt etwas. | SCRIBBLE / KRITZEL
+me Hectic phone none sweat | The police were there twenty minutes after my call. | Die Polizei war zwanzig Minuten nach meinem Anruf da. | WEE-OO! / TATÜTATA!
+me ConcernedFear food home | Behind the wall they found a mattress, canned food and a peephole. | Hinter der Wand fanden sie eine Matratze, Konserven und ein Guckloch. | EEK! / IIIH!
+x Fear none door: sweat | The man was not there. | Der Mann war nicht da. | GONE! / WEG!
+me Suspicious phone | The landlord finally gave me the number of the last tenant. | Der Vermieter gab mir endlich die Nummer der Vormieterin.
+me Smile phone | I wanted to thank her for the warnings. | Ich wollte mich bei ihr für die Warnungen bedanken. | THANKS! / DANKE!
+x Awe phone | She asked, what notes? | Sie fragte: Welche Zettel? | WHAT?! / WAS?! | What notes? / Welche Zettel?
+me Fear letter home sweat | On my desk there was still the last one, in the same handwriting. | Auf meinem Schreibtisch lag noch der letzte, in derselben Handschrift. | GULP! / SCHLUCK!
+them Blank letter | It said, you knocked back. | Darauf stand: Du hast zurückgeklopft. | KNOCK! / KLOPF! | You knocked back. / Du hast geklopft.

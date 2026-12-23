@@ -1,0 +1,130 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== TalesFromTechSupport/Arbeit
+@me Twists #ffd54f accessory=GlassRoundThick
+@them GrayBun #f48fb1
+hot: printer, haunted, cat, midnight, ghost, paper | drucker, verflucht, katze, mitternacht, geist, papier
+them Fear letter office | The customer said that her printer was haunted | Die Kundin sagte, in ihrem Drucker spukt es | BOO! / BUH!
+them ConcernedFear phone | An older lady called and whispered so that the printer would not hear her. | Eine ältere Dame rief an und flüsterte, damit der Drucker sie nicht hört. | PSST!
+them Hectic letter none sweat | She said that it prints on its own every night. | Sie sagte, er druckt jede Nacht von allein. | PRINT! / RATTER!
+them Fear letter | Always the same message, just the letter J, over and over. | Immer dieselbe Nachricht, nur der Buchstabe J, immer und immer wieder. | JJJJJJJ
+me Suspicious laptop office | I checked everything from here and found no error. | Ich prüfte alles von hier aus und fand keinen Fehler. | HMM...
+me Calm phone | So I asked her what stands next to the computer. | Also fragte ich sie, was neben dem Computer steht.
+them Smile coffee home | She said, a lamp, a cup and the heater. | Sie sagte: eine Lampe, eine Tasse und die Heizung.
+me Cheeky phone | I asked if she has a cat. | Ich fragte, ob sie eine Katze hat. | MEOW? / MIAU? | Do you have a cat? / Haben Sie eine Katze?
+them Awe | There was a long silence. | Es war lange still. | ...
+them SmileLol laptop | The cat slept on the warm keyboard every night, with one paw on the J. | Die Katze schlief jede Nacht auf der warmen Tastatur, mit einer Pfote auf dem J. | PURR! / SCHNURR!
+them Serious | She asked me if I could still come and take a look at the ghost. | Sie fragte, ob ich trotzdem mal nach dem Geist schauen kann.
+me SmileBig food home confetti | I did, there was cake, and the ghost sat on my lap. | Ich kam vorbei, es gab Kuchen, und der Geist saß auf meinem Schoß. | MEOW! / MIAU!
+
+== TalesFromRetail/Arbeit
+@me Buns #ffd54f
+@them Pomp #ff8a80
+@x GrayShort #69f0ae
+hot: owner, friend, discount, fired, manager, name | besitzer, freund, rabatt, gefeuert, chef, name
+them Contempt money | He said he was best friends with the owner, and the owner was standing right next to him | Er sagte, er ist der beste Freund vom Besitzer, und der Besitzer stand direkt neben ihm | OOPS! / UPS!
+them Serious none door:SHOP | A man in a suit wanted fifty percent off a coffee machine. | Ein Mann im Anzug wollte fünfzig Prozent Rabatt auf eine Kaffeemaschine. | 50%!
+me Calm coffee | I told him kindly that there was no sale. | Ich sagte ihm freundlich, dass es gerade kein Angebot gibt.
+them Contempt | He laughed and said that he was the owner's best friend. | Er lachte und sagte, er ist der beste Freund vom Besitzer. | | We're best friends! / Wir sind beste Freunde!
+x Suspicious gift | Behind him an older man in a sweater was sorting coffee filters. | Hinter ihm sortierte ein älterer Mann im Pullover gerade Kaffeefilter ein. | HMM?
+me Cheeky | I asked what the owner was like. | Ich fragte, wie der Besitzer denn so ist.
+them Smile | He said, oh, a great guy, we play golf every Sunday. | Er sagte: Ach, ein super Typ, wir spielen jeden Sonntag Golf. | GOLF!
+x Awe | The man in the sweater raised his eyebrows. | Der Mann im Pullover zog die Augenbrauen hoch. | OH?
+them Angry phone none steam | Then he threatened that one call would be enough to get me fired. | Dann drohte er, ein Anruf reicht, und ich bin gefeuert. | FIRED! / GEFEUERT!
+x Cheeky | The man in the sweater said, please call me, I would love to know how I play golf. | Der Mann im Pullover sagte: Rufen Sie mich ruhig an, ich wüsste gern, wie ich Golf spiele. | BOOM! / BUMM!
+them Hectic none none sweat | I have never seen a face change its color so quickly. | Ich habe noch nie ein Gesicht so schnell die Farbe wechseln sehen. | GULP! / SCHLUCK!
+them Tired coffee door:EXIT | He left without the machine. | Er ging ohne die Maschine. | BYE! / TSCHÜSS!
+x SmileLol coffee party confetti | The owner gave it to me for Christmas. | Der Besitzer hat sie mir zu Weihnachten geschenkt. | CHEERS! / PROST!
+
+== MaliciousCompliance/Arbeit
+@me ShortMessy #ffd54f
+@them BaldSides #80deea accessory=GlassRoundThick
+hot: meeting, email, forty, people, minutes, money, snacks | besprechung, mail, vierzig, leute, minuten, geld, kekse
+them Serious none meeting | My boss scheduled a meeting about too many meetings | Mein Chef setzte eine Besprechung an, weil es zu viele Besprechungen gibt | MEETING!
+me Tired laptop office | In our company there is a meeting for everything. | In unserer Firma gibt es für alles eine Besprechung. | SIGH... / SEUFZ...
+them Driven letter meeting | On Monday forty of us were invited to talk about why nobody gets anything done. | Am Montag wurden vierzig Leute eingeladen, um zu klären, warum keiner zum Arbeiten kommt. | 40!
+them Serious laptop meeting | The presentation had sixty slides. | Die Präsentation hatte sechzig Folien. | 60?!
+me Tired coffee meeting | On slide nine, somebody next to me fell asleep. | Bei Folie neun schlief neben mir jemand ein. | ZZZZZ
+me Suspicious phone | So I did the math on my phone. | Also rechnete ich auf meinem Handy nach. | HMM...
+me Awe money | Forty people, two hours, and everyone's pay. | Vierzig Leute, zwei Stunden und dazu das Gehalt von allen. | KA-CHING! / KLING!
+me Cheeky none meeting | At the end the boss asked if there were any questions. | Am Ende fragte der Chef, ob es noch Fragen gibt. | | Any questions? / Noch Fragen?
+me Calm money meeting | I said that this meeting had just cost more than our new printer. | Ich sagte, dass diese Besprechung gerade mehr gekostet hat als unser neuer Drucker. | OUCH! / AUTSCH!
+them Awe none meeting | You could have heard a paper clip drop. | Man hätte eine Büroklammer fallen hören. | ...
+them SmileBig | He said that was a brilliant point. | Er sagte, das ist ein genialer Punkt. | GENIUS! / GENIAL!
+them Driven letter office | He immediately scheduled a meeting about it. | Er setzte dazu sofort eine Besprechung an. | NOOO! / NEIIIN!
+me SmileLol food meeting | But now there are cookies. | Aber jetzt gibt es Kekse. | YUM! / LECKER!
+
+== TalesFromTechSupport/Arbeit
+@me ShortWavy #ffd54f accessory=GlassRoundThick
+@them GrayShort #ffab40 facialHair=MoustacheThin
+@x Bun #f48fb1
+hot: server, crash, every, thursday, camera, plug, vacuum, night, cleaner, sign, experts, cable | server, absturz, jeden, donnerstag, kamera, stecker, staubsauger, nacht, putzfrau, schild, experten, kabel
+them Rage laptop office | Our server died every Thursday at nine, and six experts could not find out why | Unser Server fiel jeden Donnerstag um neun aus, und sechs Experten fanden nicht raus, warum | CRASH! / KRACH!
+me Smile laptop office | I was new in the company and responsible for the coffee machine and the password list. | Ich war neu in der Firma und zuständig für die Kaffeemaschine und die Passwortliste.
+them Hectic laptop office sweat | The big problem was the server. | Das große Problem war der Server. | HELP! / HILFE!
+me Awe laptop | Every Thursday evening at exactly nine it went off, and five minutes later it was back. | Jeden Donnerstagabend um Punkt neun ging er aus, und fünf Minuten später war er wieder da. | 9:00! / 21:00!
+them Angry money | Each crash cost thousands, because all orders were lost. | Jeder Absturz kostete Tausende, weil alle Bestellungen weg waren. | MINUS!
+them Serious phone office | So the boss hired an expert. | Also holte der Chef einen Experten.
+x Contempt laptop | The expert said that it was a virus. | Der Experte sagte, es ist ein Virus. | VIRUS!
+x Serious gift | The second one said that it was the heat, and he sold us a cooling system. | Der zweite sagte, es ist die Hitze, und er verkaufte uns eine Kühlung. | BRRR!
+x Suspicious | The third one spoke of cosmic radiation. | Der dritte sprach von kosmischer Strahlung. | WHAT?! / WAS?!
+them Tired money office | After six experts there was no money left, but the problem was still there. | Nach sechs Experten war das Geld weg, aber das Problem war noch da. | ZERO! / NULL!
+them Hectic none meeting | In the meeting the boss asked if anybody had one last idea. | In der Besprechung fragte der Chef, ob irgendwer noch eine letzte Idee hat. | ANYONE? / JEMAND?
+me Cheeky | I raised my hand and asked if anyone had ever just sat next to it. | Ich hob die Hand und fragte, ob sich mal jemand einfach danebengesetzt hat. | | Just sit next to it? / Einfach danebensetzen?
+x SmileLol none meeting | The experts laughed. | Die Experten lachten. | HA HA!
+me Calm food | On Thursday I sat down in the server room with a sandwich. | Am Donnerstag setzte ich mich mit einem Brot in den Serverraum. | MUNCH! / MAMPF!
+me Tired laptop | Seven o'clock, nothing. | Sieben Uhr, nichts. | ...
+me Tired laptop | Eight o'clock, still nothing. | Acht Uhr, immer noch nichts. | YAWN / GÄHN
+me Suspicious none door:IT | At two minutes to nine the door opened. | Um zwei Minuten vor neun ging die Tür auf. | CREAK! / KNARZ!
+x Smile none door:IT | A very friendly cleaning lady came in and hummed a song. | Eine sehr nette Putzfrau kam rein und summte ein Lied. | LA LA LA
+x Smile gift | She was pushing an old vacuum cleaner. | Sie schob einen alten Staubsauger vor sich her. | RATTLE! / RUMPEL!
+me Awe none none sweat | She looked for a power outlet, and there was only one. | Sie suchte eine Steckdose, und es gab nur eine. | OH NO... / OH NEIN...
+me Hectic | In slow motion I saw her hand reach for the plug. | In Zeitlupe sah ich, wie ihre Hand nach dem Stecker griff. | NOOO! / NEIIIN!
+x Calm laptop | Click, the server was off. | Klick, der Server war aus. | CLICK! / KLICK!
+x SmileBig none none steam | She vacuumed for exactly five minutes, very thoroughly. | Sie saugte genau fünf Minuten, sehr gründlich. | VROOOM! / WRUMM!
+x Smile laptop | Then she plugged it back in and wished me a nice evening. | Dann steckte sie ihn wieder ein und wünschte mir einen schönen Abend. | CLICK! / KLICK! | Have a nice evening! / Schönen Abend noch!
+me SmileLol | I laughed so hard that I dropped my sandwich. | Ich lachte so sehr, dass mir das Brot runterfiel. | HA HA!
+them Serious letter meeting | On Friday the boss wanted my report. | Am Freitag wollte der Chef meinen Bericht.
+me Cheeky letter meeting | It had one line, and the solution cost three fifty. | Er hatte eine Zeile, und die Lösung kostete drei Euro fünfzig. | 3.50! / 3,50!
+me SmileBig key | A second power strip. | Eine zweite Steckdosenleiste. | TADA! / TADAA!
+them Awe money | The boss was quiet for a while and looked at the bills of the experts. | Der Chef war eine Weile still und schaute auf die Rechnungen der Experten. | OUCH! / AUTSCH!
+x LoveGrin cake party confetti | The cleaning lady got flowers, because she was the only one who had always done her job. | Die Putzfrau bekam Blumen, weil sie als Einzige immer ihre Arbeit gemacht hatte. | BRAVO!
+me SmileBig trophy office | And I am now officially responsible for the server. | Und ich bin jetzt offiziell für den Server zuständig. | YES! / JA!
+me Cheeky food | I still bring a sandwich on Thursdays, just to be safe. | Donnerstags bringe ich immer noch ein Brot mit, nur zur Sicherheit. | MUNCH! / MAMPF!
+
+== TalesFromRetail/Arbeit
+@me MediumBangs #ffd54f
+@them GrayMedium #b39ddb accessory=SunglassWayfarer
+@x FlatTop #69f0ae
+hot: hotel, review, star, towels, minibar, suite, free, upgrade, duck, manager, receipt, bathtub | hotel, bewertung, stern, handtücher, minibar, suite, kostenlos, upgrade, ente, chef, rechnung, badewanne
+them Contempt phone | The guest wanted everything for free, so I gave her exactly what she wrote down | Die Dame wollte alles umsonst, also gab ich ihr genau das, was sie aufgeschrieben hatte | FREE! / GRATIS!
+me Smile key door:DESK | I work at the front desk of a small hotel. | Ich arbeite an der Rezeption von einem kleinen Hotel.
+them Driven gift door:DESK | On Friday a lady arrived with five suitcases for one night. | Am Freitag kam eine Dame mit fünf Koffern für eine Nacht. | THUD! / RUMMS!
+them Serious phone | Her first sentence was, I have forty thousand followers. | Ihr erster Satz war: Ich habe vierzigtausend Follower. | 40,000! / 40.000!
+them Contempt key | Her second sentence was that she only sleeps in suites. | Ihr zweiter Satz war, dass sie nur in Suiten schläft. | | I only do suites. / Ich nehme nur Suiten.
+me Calm letter | She had booked the smallest single room, with a coupon. | Gebucht hatte sie das kleinste Einzelzimmer, mit einem Gutschein. | HMM...
+them Angry phone none steam | If I did not upgrade her, there would be one star. | Wenn ich ihr kein besseres Zimmer gebe, gibt es einen Stern. | 1 STAR! / 1 STERN!
+me Cheeky | I said I would see what I could do. | Ich sagte, ich schaue mal, was ich tun kann.
+x Concerned none office | My manager said that she should get what she wants, in writing please. | Mein Chef sagte, sie soll bekommen, was sie will, aber bitte schriftlich. | IN WRITING / SCHRIFTL.
+me Smile letter | So I gave her our wish form. | Also gab ich ihr unser Wunschformular. | TADA! / TADAA!
+them Cheeky letter | She filled out both sides and signed it without reading. | Sie füllte beide Seiten aus und unterschrieb, ohne zu lesen. | SCRIBBLE / KRITZEL
+me Awe letter | First wish, the highest room in the building. | Erster Wunsch: das höchste Zimmer im Haus.
+me Cheeky key | That is a little chamber under the roof, next to the elevator motor. | Das ist eine kleine Kammer unter dem Dach, neben dem Motor vom Aufzug. | WRRRR!
+them Awe none door: | Second wish, absolutely no other guests on the floor. | Zweiter Wunsch: auf keinen Fall andere Gäste auf der Etage.
+me SmileLol | Nobody else wants to sleep up there anyway. | Da oben will sowieso niemand schlafen. | HA HA!
+me Calm letter | Third wish, a bath with a duck. | Dritter Wunsch: ein Bad mit Ente.
+them Suspicious | I think she meant the food. | Ich glaube, sie meinte das Essen. | HMM?
+me SmileBig gift | She got a yellow one that squeaks. | Sie bekam eine gelbe, die quietscht. | SQUEAK! / QUIETSCH!
+me Cheeky letter | Fourth wish, to be woken by nature. | Vierter Wunsch: von der Natur geweckt werden.
+x Smile none outside | Our neighbor has a rooster, and his name is Kevin. | Unser Nachbar hat einen Hahn, und der heißt Kevin. | KEVIN!
+them Hectic none outside sweat | Kevin starts at four thirty. | Kevin fängt um halb fünf an. | COCK-A-DOO / KIKERIKI!
+them Rage none door:DESK steam | At five she stood in front of me in a bathrobe with the duck in her hand. | Um fünf stand sie im Bademantel vor mir, mit der Ente in der Hand. | SQUEAK! / QUIETSCH!
+them Angry | She wanted to speak to the manager. | Sie wollte den Chef sprechen. | MANAGER! / CHEF! | Get me the manager! / Ich will den Chef!
+x Calm letter | He came, read the form and nodded at every line. | Er kam, las das Formular und nickte bei jeder Zeile. | CHECK! / ERLEDIGT!
+x Smile letter | He said, everything was done exactly as you wished. | Er sagte: Es wurde alles genau nach Ihren Wünschen erledigt.
+them Awe letter | She looked at her own signature for a long time. | Sie schaute lange auf ihre eigene Unterschrift. | ...
+them Cheeky phone | Then she posted a photo of the duck. | Dann postete sie ein Foto von der Ente. | CLICK! / KLICK!
+them SmileBig heart none confetti | It was her most successful post of the year. | Es war ihr erfolgreichster Beitrag des Jahres. | VIRAL!
+me Awe phone office | On Monday three people called and asked for the room with the duck. | Am Montag riefen drei Leute an und wollten das Zimmer mit der Ente. | RING! / KLINGEL!
+x SmileLol money | It is booked out until August, and it now costs double. | Es ist bis August ausgebucht und kostet jetzt das Doppelte. | KA-CHING! / KLING!
+me SmileBig trophy party confetti | Kevin gets extra corn. | Kevin bekommt eine Extraportion Mais. | YUM! / KIKERIKI!
