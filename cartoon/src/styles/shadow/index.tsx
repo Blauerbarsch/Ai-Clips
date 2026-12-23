@@ -2,7 +2,7 @@
 import React from "react";
 import { interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "../../Auto";
-import { fitSize, isRtl, upper } from "../../fonts";
+import { channelTag, fitSize, isRtl, upper } from "../../fonts";
 import { thing } from "../../furniture";
 import { Comic, StageW } from "../../kit";
 import { FEAR, mix, poseAt, Pt, RAGE, shade, snap } from "../../puppet";
@@ -126,7 +126,7 @@ const TopBar: NonNullable<Style["TopBar"]> = ({ sub, hideUntil }) => {
   return (
     <div style={{ position: "absolute", left: 60, width: SW - 120, top: 74, opacity: interpolate(f / fps, [hideUntil, hideUntil + 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
       <div style={{ height: 8, background: "rgba(255,255,255,0.16)" }}><div style={{ height: 8, width: `${(f / durationInFrames) * 100}%`, background: RED, boxShadow: `0 0 18px ${RED}` }} /></div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}><div style={{ ...tag, color: "#dfe7f5" }}>r/{sub || "stories"}</div>{part && <div style={{ ...tag, color: RED }}>{part}</div>}</div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}><div style={{ ...tag, color: "#dfe7f5" }}>{channelTag(sub)}</div>{part && <div style={{ ...tag, color: RED }}>{part}</div>}</div>
     </div>
   );
 };
@@ -137,7 +137,7 @@ const TitleCard: NonNullable<Style["TitleCard"]> = ({ title, sub, part, end, lan
   const o = Math.min(1, t * 5) * interpolate(t, [end - 0.3, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) * (0.75 + 0.25 * flicker(t + 5, "title")), size = title.length > 90 ? 66 : title.length > 55 ? 76 : 94;
   return (
     <div style={{ position: "absolute", left: 0, right: 0, top: 1000, height: 920, background: "linear-gradient(rgba(5,7,13,0), rgba(5,7,13,0.9) 26%, rgba(5,7,13,0.92))", opacity: o, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ display: "flex", gap: 22, marginBottom: 26 }}><div style={{ ...tag, color: "#fff", background: "#b3170f" }}>r/{sub || "stories"}</div>{part && <div style={{ ...tag, color: RED, boxShadow: `inset 0 0 0 4px ${RED}` }}>{part}</div>}</div>
+      <div style={{ display: "flex", gap: 22, marginBottom: 26 }}><div style={{ ...tag, color: "#fff", background: "#b3170f" }}>{channelTag(sub)}</div>{part && <div style={{ ...tag, color: RED, boxShadow: `inset 0 0 0 4px ${RED}` }}>{part}</div>}</div>
       <div style={{ ...COMIC, width: Math.min(SW - 130, 960), direction: isRtl(lang) ? "rtl" : "ltr", textAlign: "center", fontSize: size, lineHeight: "var(--comic-line, 1.1)" as any, color: "#f3f6ff", filter: `drop-shadow(0 0 22px ${shade(RED, -0.25)})` }}>{upper(title, lang)}</div>
     </div>
   );

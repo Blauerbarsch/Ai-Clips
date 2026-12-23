@@ -17,6 +17,28 @@ STYLE = ("You write gripping first-person stories in the style of popular Reddit
          "No markdown, no headings, no hashtags, no emojis, no comments about your work. "
          "In German: natural everyday German as people really speak it, correct grammar (articles, gender, cases), never word-for-word English phrasing.")
 
+# „Was wäre, wenn du …“: ein Erzähler spricht die Zuschauer an, die Figuren im Bild reden nicht.
+WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...', to be read aloud by one narrator in a short video. "
+          "Always present tense, always addressing the viewer directly as 'you' (German: informal 'du', never 'Sie'), never 'I', no "
+          "dialogue lines. Short dry sentences of 5 to 14 words, a joke in every third sentence, understatement, lists of three. "
+          "Structure: the title is the what-if question itself (German: \"Was wäre, wenn du ...?\"). Then a dry joke about how "
+          "unprepared the viewer is, the place and time, three things that are missing, the one advantage the viewer has, a first "
+          "attempt that works a little, a second attempt with real materials step by step, a setback, and as the last sentence an "
+          "open question. Every technical, historical and scientific fact must be true. If you are not sure about a fact, leave it "
+          "out. Never invent numbers. No markdown, no headings, no hashtags, no emojis, no comments about your work. "
+          "The comedy comes from failing at simple things, not from action: no fires, fights, villains or danger of death at the "
+          "end. Never begin more than two sentences in a row with 'you' or 'du'; begin with the place, the thing, the time or the "
+          "other person instead. No feelings like pride or despair, only dry observation. "
+          "In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.\n"
+          "This is the tone (another topic, never reuse its content):\n"
+          "German: „Leider hast du nie richtig zugesehen, wie eine Pizza entsteht. Das Mehl hier ist braun und grob, und ein Teil davon "
+          "ist Stein aus der Mühle. Dann fällt dir ein, dass Hefe das Bier zum Schäumen bringt. Also bittest du den Brauer um den Schaum "
+          "aus seinem Fass. Er hat schon vieles verkauft, aber noch nie den Schaum. Eine Hälfte ist schwarz, die andere ist perfekt. Es "
+          "kostet dich eine Münze und deinen linken Schuh.“\n"
+          "English: \"Sadly, you have never really watched a pizza being made. The flour here is brown and coarse, and some of it is stone "
+          "from the mill. The brewer has sold many things, but never the foam. It costs you one coin and your left shoe.\"")
+STYLES = {"reddit": STYLE, "whatif": WHATIF}
+
 OUTLINE = {"type": "object", "properties": {
     "title": {"type": "string"}, "people_and_places": {"type": "string"},
     "beats": {"type": "array", "items": {"type": "string"}}},
@@ -82,7 +104,7 @@ def split_title(text):
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
-def write_long(job, outline, words, language, extra="", epilogue=False):
+def write_long(job, outline, words, language, extra="", epilogue=False, style=STYLE):
     """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan. epilogue: danach EDIT und UPDATE anhängen."""
     beats, body = outline["beats"], ""
     main = round(words * 0.72) if epilogue else words
@@ -102,7 +124,7 @@ def write_long(job, outline, words, language, extra="", epilogue=False):
             user += f"The story so far ends like this:\n...{tail(body, 130)}\n\n"
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
                  + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ") + end)
-        body = _join(body, _sized(job, user, per, body))
+        body = _join(body, _sized(job, user, per, body, style))
         job.show(body)
     if epilogue:
         job.step(f"Schreibe Abschnitt {total} von {total}", total - 1, total)
@@ -113,7 +135,7 @@ def write_long(job, outline, words, language, extra="", epilogue=False):
                 "changes the picture)\n"
                 "- then one or two paragraphs, the first starting with \"UPDATE:\" (days later: what happened next, how "
                 "the conflict ends, a strong last line).\nDo not repeat the post.")
-        body = _join(body, _with_labels(_sized(job, user, per, body)))
+        body = _join(body, _with_labels(_sized(job, user, per, body, style)))
         job.show(body)
     return body
 
@@ -122,12 +144,12 @@ def _join(a, b):
     return f"{a}\n\n{b}".strip()
 
 
-def _sized(job, user, words, before):
+def _sized(job, user, words, before, style=STYLE):
     """Ein Abschnitt; liegt die Länge weit daneben, ein zweiter Versuch, der bessere gewinnt."""
     prefix = before + "\n\n" if before else ""
-    res = ask(job, STYLE, user, words, prefix=prefix)
+    res = ask(job, style, user, words, prefix=prefix)
     if not 0.7 * words <= count_words(res) <= 1.5 * words:
-        again = ask(job, STYLE, f"{user}\n\nYour last try had {count_words(res)} words. It has to be about {words} words.",
+        again = ask(job, style, f"{user}\n\nYour last try had {count_words(res)} words. It has to be about {words} words.",
                     words, prefix=prefix)
         res = min(res, again, key=lambda t: abs(count_words(t) - words))
     return res
@@ -225,15 +247,19 @@ def read_wish(prompt, parts=0, part_seconds=60):
     return n, max(15, round(per)), True
 
 
-def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None):
-    job = job or NullJob()
+def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None, kind="reddit", shape=""):
+    """kind: Erzählweise aus STYLES. shape: fester Aufbau aus einem Preset, zusätzlich zum Wunsch."""
+    job, style = job or NullJob(), STYLES[kind]
     language = lang_code(language)
     parts = max(1, int(parts or 1))
     # 8 % gehen für Titel, Teil-Ansagen und Pausen drauf
     words = max(60, int(seconds_total * 0.92 * words_per_second(language, speed)))
-    epilogue = bool(_EDIT.search(prompt))
+    wish = f"{shape}\n{prompt}"
+    epilogue = kind == "reddit" and bool(_EDIT.search(wish))
     rules = [f"Wish of the creator (follow it; numbers about length are already taken care of): {prompt}"]
-    if _AITA.search(prompt):
+    if shape:
+        rules.append(f"Structure of the whole story:\n{shape}")
+    if _AITA.search(wish):
         rules.append("Write it exactly like a post on r/AmItheAsshole: the title asks "
                      + ("„Bin ich das Arschloch, weil …?“" if language == "de" else "\"AITA for ...?\"" if language == "en"
                         else "\"Am I the asshole for ...?\" in the language of the story")
@@ -244,15 +270,19 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     extra = "\n".join(rules)
     idea = f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n{extra}"
 
-    def finish(title, body):            # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
+    def finish(title, body):
+        if language == "de" and _AITA.search(wish):
+            title = _aita_de(title)
+            body = re.sub(r"\b(?:die|der|das) Arschlose\b", "das Arschloch", body)
         body = without_title(title, body)
+        # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
         if llm.is_local() and language != "en":
             body = proofread(job, body, language)
         return latin(title, language), body
 
     if words <= (300 if llm.is_local() else 4000) and not epilogue:
         job.step("Schreibe Story")
-        title, body = split_title(ask(job, STYLE + "\nAnswer format: the Reddit-style post title on the first line, then "
+        title, body = split_title(ask(job, style + "\nAnswer format: the title on the first line, then "
                                                    "an empty line, then the story.", idea, words))
         return finish(title, body)
     size = 420 if llm.is_local() else 1500
@@ -263,11 +293,16 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     job.step("Plane den Ablauf", 0, n + epilogue)
     end = ("the last beat ends unresolved with the question to the readers; the resolution comes later in an update"
            if epilogue else "the resolution only in the last beat")
-    outline = ask_json(job, STYLE, f"{idea}\n\nDo not write the story yet. Plan it: a Reddit-style title, the people "
+    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title, the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
                        f"what happens, with rising tension and {end}.", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
-    return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue))
+    return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style))
+
+
+def _aita_de(title):
+    """„Bin ich die Arschlose, weil …“ und ähnliche Erfindungen des Modells: feste Frage davor."""
+    return re.sub(r"^\W*bin ich (?:hier )?(?:das|die|der)?\s*[\w-]+(?: [\w-]+)?,? (weil|wenn|dass)\b", r"Bin ich das Arschloch, \1", title.strip(), flags=re.I)
 
 
 def _need_beats(d):

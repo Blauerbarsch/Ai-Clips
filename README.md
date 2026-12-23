@@ -31,10 +31,12 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
 - **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
-- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (54 selbst geschriebene Storys, jede auf Deutsch und Englisch, 15 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
+- **Presets:** in „Erstellen“ anklicken, fertig: Thema, Aufbau, Länge, Parts, Stil, Stimme, Sprache und Profil sind eingestellt, das lokale Sprachmodell schreibt die Story. Zum Beispiel „AITA mit Edit und Update“ (3 Parts, etwa 3 Minuten). Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
+- **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
+- **Story-Quellen:** Presets, eigener Text, die eingebaute Story-Sammlung (58 selbst geschriebene Storys, jede auf Deutsch und Englisch, viele davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Sprachen:** 50 Sprachen für Story, Stimme, Untertitel (auch kyrillisch, arabisch, indische Schriften, Chinesisch, Japanisch, Koreanisch), „Teil 2“-Hinweis, Hörproben und „Text bearbeiten“. Die Sprache deines Textes wird erkannt. Außer Englisch und einer deutschen Stimme lädst du Stimmen erst per Klick, siehe [Stimmen und Lizenzen](#stimmen-und-lizenzen)
-- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
+- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, whatif (Was wäre, wenn), jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
@@ -76,7 +78,7 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 
 ## Benutzen
 - **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
-- **Erstellen:** Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
+- **Erstellen:** Preset anklicken und „Schreiben und rendern“, oder selbst eine Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
 - **Aktualisieren** in der Seitenleiste zeigt mit einer Zahl an, wenn es eine neue Version gibt.
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.
@@ -123,6 +125,13 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
 - Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
+
+### Presets
+Die eingebauten Presets stehen in `rvf/presets.py`, eigene in `stories/presets.json` (bleibt beim Aktualisieren erhalten). Ein eigenes Preset
+merkt sich Themen, Aufbau und alles, was in „Erstellen“ rechts eingestellt ist. Ohne Thema wird gewürfelt, zuletzt benutzte Themen kommen
+erst später wieder dran. Prüfe bei „Was wäre, wenn“ die Fakten, das Sprachmodell kann sich irren.
+
+Für Entwickler: `presets.catalog(base)` listet alle Presets, `presets.job(base, cfg, id, language=…, topic=…)` schreibt eine Story und liefert die Felder für `POST /api/render`.
 
 ### Fremde Beiträge verarbeiten
 Ein übernommener Reddit-Beitrag startet mit **Frei nacherzählen**: Das Modell notiert nur die Handlung und schreibt

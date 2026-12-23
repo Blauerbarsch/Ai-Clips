@@ -26,7 +26,8 @@ FACES = ["Calm", "Smile", "SmileBig", "SmileLol", "Cute", "Cheeky", "LoveGrin", 
          "Tired", "Solemn", "Blank", "EyesClosed", "Driven", "Monster"]
 ANIMS = ["idle", "walk", "sneak", "laugh", "shake", "sob", "jump"]
 BGS = ["blue", "yellow", "green", "red", "purple", "pink", "teal", "orange", "night", "gray"]
-SETTINGS = ["none", "kitchen", "office", "meeting", "door", "home", "outside", "party"]
+PAST = ["village", "market"]     # frühere Zeiten (gezeichnet in cartoon/src/past.tsx)
+SETTINGS = ["none", "kitchen", "office", "meeting", "door", "home", "outside", "party"] + PAST
 SPACE = ["bridge", "corridor", "engine", "planet", "space", "station"]
 SETTINGS += SPACE
 ITEMS = ["none", "lunchbox", "chili", "food", "phone", "money", "heart", "broken_heart", "letter", "laptop", "cake",
@@ -82,6 +83,7 @@ Building blocks (use ONLY these):
 - enter: walk in from left/right, or none. flip = mirror (to face the other character)
 - backgrounds bg: {", ".join(BGS)}; burst = spinning comic rays (use for energetic moments, not every scene)
 - setting (background props): {", ".join(SETTINGS)}; setting_label = text on the door sign (max 4 letters, e.g. HR, BOSS).
+  Only for stories set long ago (Middle Ages and similar): village (thatched huts, castle), market (market stall).
   Only for sci-fi: bridge (spaceship command deck), corridor (ship hallway), engine (engine room), planet (alien world),
   space (outside among the stars), station (space station hall)
 - item (big prop in the middle): {", ".join(ITEMS)}; item_label = short sticker text on it (max 18 chars) or ""
@@ -101,6 +103,8 @@ Rules:
   Earth. Give aliens and robots the right species, crew members the species astronaut, and use the items ship, console,
   laser, helmet, planet and the sounds laser, alarm, beep, hiss (airlock), warp (ship takes off), beam (teleport).
   Never use sci-fi settings, items or species in normal stories.
+- Some stories have no "I": a narrator tells the viewer what "you" (German: "du") would do. Then the main character is
+  the viewer, id "me": show "me" living through it, talk is always false, and use bubbles rarely.
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
 
@@ -232,6 +236,11 @@ SPACE_ITEMS = [(r"\b(ship|spaceship|raumschiff|schiff)", "ship"), (r"\b(laser|we
                (r"\b(computer|signal|scanner|screen|console|bildschirm|konsole)", "console"),
                (r"\b(helmet|space suit|helm\b|raumanzug)", "helmet"), (r"\b(planet|mars\b|earth|erde\b)", "planet"),
                (r"\b(tape|klebeband)", "tape")]
+# Frühere Zeiten: gilt nur, wenn die Story klar dort spielt
+PAST_STORY = (r"\b(middle ages|medieval|peasant|blacksmith|castle|knight|year 1\d{3}\b|in 1[0-6]\d\d\b|mittelalter|bauer\b|bauern\b|schmied|"
+              r"burg\b|ritter|jahr 1\d{3}\b)")
+PAST_SETS = [(r"\b(market|stall|merchant|markt|stand\b|händler)", "market"),
+             (r"\b(village|castle|baker|blacksmith|peasant|dorf|burg\b|bäcker|schmied|bauer)", "village")]
 SPACE_SFX = {"laser": "laser", "console": "beep", "ship": "warp"}
 
 
@@ -257,7 +266,13 @@ def fallback(title, sentences):
             r"\b(alien|außerirdisch)", text) else "robot" if re.search(r"\brobot", text) else "astronaut"}
         if cast["them"]["species"] == "astronaut":
             cast["them"]["hair"] = "ShortMessy"
-    scenes, setting = [], "bridge" if space else "home"
+    whole = " ".join([title] + sentences).lower()
+    past = not space and len(re.findall(PAST_STORY, whole)) >= 2
+    # „Was wäre, wenn du …“: kein Ich-Erzähler, die Hauptfigur ist der Zuschauer
+    you = len(re.findall(r"\b(you|your|du|dich|dir|dein\w*)\b", whole)) > 3 * len(re.findall(r"\b(i|my|me|ich|mich|mir|mein\w*)\b", whole))
+    if you:
+        me_re = r"\b(you|your|du|dich|dir|dein\w*)\b"
+    scenes, setting = [], "bridge" if space else "village" if past else "home"
     for i, s in enumerate([title] + sentences):
         low = s.lower()
         face, anim, word, sfx, part = None, "idle", "", "none", "none"
@@ -267,7 +282,7 @@ def fallback(title, sentences):
                 break
         if face is None:
             face, anim, word, sfx = idle_beats[i % len(idle_beats)] if i % 2 else ("Smile", "idle", "", "none")
-        for pat, st in SPACE_SETS if space else set_words:
+        for pat, st in SPACE_SETS if space else PAST_SETS if past else set_words:
             if re.search(pat, low):
                 setting = st
                 break
@@ -290,18 +305,18 @@ def fallback(title, sentences):
         if two:
             actors = [{"id": "me", "x": -0.8, "size": "full", "body": rnd.choice(BODY_FULL[:5]),
                        "face": "Calm", "face2": face if who == "me" else "Awe", "anim": "idle",
-                       "anim2": anim if who == "me" else "none", "talk": True, "flip": False, "enter": "none"},
+                       "anim2": anim if who == "me" else "none", "talk": not you, "flip": False, "enter": "none"},
                       {"id": "them", "x": 0.8, "size": "full", "body": rnd.choice(BODY_FULL[:5]),
                        "face": "Suspicious", "face2": face, "anim": "idle", "anim2": anim, "talk": False,
                        "flip": True, "enter": "right" if i % 3 == 0 else "none"}]
             who = "them"
         elif item != "none":
             actors = [{"id": who, "x": -0.7, "size": "full", "body": rnd.choice(BODY_FULL[:5]), "face": "Calm",
-                       "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me", "flip": False,
+                       "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me" and not you, "flip": False,
                        "enter": "left" if i % 4 == 1 else "none"}]
         else:
             actors = [{"id": who, "x": 0, "size": "close", "body": rnd.choice(BODY_CLOSE[:8]), "face": "Calm",
-                       "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me", "flip": False,
+                       "face2": face, "anim": "idle", "anim2": anim, "talk": who == "me" and not you, "flip": False,
                        "enter": "none"}]
         scenes.append({"first_sentence": i, "last_sentence": i, "bg": BGS[8] if space and i % 2 == 0 else BGS[i % 8], "burst": bool(word) and i % 2 == 1,
                        "setting": setting if space else "none" if (i == 0 or actors[0]["size"] == "close" and i % 2) else setting,

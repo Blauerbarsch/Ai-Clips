@@ -3,7 +3,7 @@ import React from "react";
 import { random } from "remotion";
 import { at, Props } from "../../furniture";
 import { shade } from "../../puppet";
-import { isSpace, spaceSet } from "../../space";
+import { isShared, sharedSet } from "../../past";
 import { Extra } from "./figure";
 import { ink, line } from "./ink";
 
@@ -33,10 +33,10 @@ export const Room: React.FC<{ bg: string; kind: string; label?: string; t: numbe
       {[-420, -140, 140, 420].map((x, i) => <Extra key={i} x={cx + x} y={FLOOR + 40} s={0.74} t={t * 1.6} seed={i * 3} />)}{wide && [-far, far].map((x, i) => <Extra key={i} x={cx + x} y={FLOOR + 40} s={0.8} t={t * 1.6} seed={i + 7} />)}</g>; break;
   }
   const n = Math.ceil(SW / 200) + 6;
-  if (isSpace(kind)) return (
+  if (isShared(kind)) return (
     <g>
       <defs><radialGradient id={`${uid}l`} cx="0.5" cy="0.45" r="0.75"><stop offset="0.45" stopColor="#12101c" stopOpacity={0} /><stop offset="1" stopColor="#12101c" stopOpacity={0.5} /></radialGradient></defs>
-      {spaceSet(b, b, kind, { SW, floor: FLOOR, t, bg, label })}
+      {sharedSet(b, b, kind, { SW, floor: FLOOR, t, bg, label })}
       <rect width={SW} height={1920} fill={`url(#${uid}l)`} />
     </g>
   );
