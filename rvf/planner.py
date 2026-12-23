@@ -9,17 +9,17 @@ from . import llm
 from .scenes import normalize
 
 
-def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log=print):
-    """simple = kompletter Ersatzplan mit genau einer Szene pro Satz."""
+def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log=print, tick=None):
+    """simple = kompletter Ersatzplan mit genau einer Szene pro Satz. tick() darf eine Ausnahme werfen und bricht so ab."""
     try:
-        return _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log)
+        return _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick)
     except llm.LLMError as e:   # Modell aus o. ä.: trotzdem ein Video liefern
         log(f"    Kein Szenenplan vom Sprachmodell: {e}")
         log("    Nutze den einfachen Szenenplan.")
         return {**simple, "fallback": True}
 
 
-def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log):
+def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick):
     llm.require()
     texts = [title] + sentences
     n = len(texts)
@@ -38,7 +38,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     story = "\n".join(texts)[:24000]
     head = llm.chat_json(system + "\n\nSTEP 1: Define only the head of the plan (the recurring characters, 1 to 5, and the "
                          "other fields of the schema). No scenes yet. Use short lowercase character ids.",
-                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7)
+                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7, cancelled=tick)
     cast = {c["id"]: {k: v for k, v in c.items() if k != "id" and v not in ("none", "None")}
             for c in head["cast"]} if keyed else head["cast"]
     out, failed = [], 0
@@ -61,7 +61,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
             llm.chat_json(system + "\n\nSTEP 2: The characters are fixed. Plan the scenes for the given sentences only.",
                           f"{channel}Characters: {json.dumps(head['cast'], ensure_ascii=False)}\n\n{before}"
                           f"Plan scenes for sentences {a} to {b - 1}:\n{lines}", schema, check=check,
-                          max_tokens=(b - a) * 450 + 500, temperature=0.7)
+                          max_tokens=(b - a) * 450 + 500, temperature=0.7, cancelled=tick)
             part = _shift(normalize({"scenes": _shift(found, -a)}, b - a)["scenes"], a)
         except llm.LLMError as e:
             log(f"    Satz {a + 1} bis {b}: einfacher Plan ({e})")

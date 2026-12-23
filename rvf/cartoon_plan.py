@@ -87,10 +87,10 @@ Rules:
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
 
-def plan(title, sentences, prof, log=print):
+def plan(title, sentences, prof, log=print, tick=None):
     """Szenenplan vom Sprachmodell; ohne Modell der einfache Ersatzplan (Merker "fallback")."""
     simple = fallback(title, sentences)
-    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, simple, log)
+    return planner.plan(title, sentences, prof, SYSTEM, HEAD, SCENE, _fix_scene, simple, log, tick)
 
 
 def _pick(val, allowed, default):

@@ -12,7 +12,7 @@ STYLE = ("You write gripping first-person stories in the style of popular Reddit
          "narrator in a short video. Plain spoken language, short sentences, concrete details, dialogue in quotes, a "
          "strong hook in the first sentence and a satisfying ending. Paragraphs of 2 to 4 sentences. "
          "No markdown, no headings, no hashtags, no emojis, no comments about your work. "
-         "In German: natural everyday German as people really speak it, never word-for-word English phrasing.")
+         "In German: natural everyday German as people really speak it, correct grammar (articles, gender, cases), never word-for-word English phrasing.")
 
 OUTLINE = {"type": "object", "properties": {
     "title": {"type": "string"}, "people_and_places": {"type": "string"},
@@ -39,7 +39,7 @@ def ask(job, system, user, words, prefix="", temperature=1.0):
                          on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist")))
 
 
-def ask_json(job, system, user, schema, check=None, max_tokens=4000, temperature=0.9):
+def ask_json(job, system, user, schema, check=None, max_tokens=4000, temperature=0.7):
     return llm.chat_json(system, user, schema, check=check, max_tokens=max_tokens, temperature=temperature,
                          cancelled=job.cancelled,
                          on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist"))

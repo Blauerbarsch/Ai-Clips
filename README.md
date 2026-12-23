@@ -7,15 +7,18 @@ setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu e
 passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
 
 Alles läuft lokal auf deinem Rechner. Die Stimme (Kokoro) und die Animation kosten nichts.
-Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro Video an.
+Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
 
 ## Was das Programm kann
 - **Drei Stile:** 2D-Comic (Standard, gezeichnete Sticker-Figuren mit viel Mimik), Low-Poly-3D und Diorama (KI-Bilder über ComfyUI)
 - **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (18 selbst geschriebene Beispiel-Storys mit fertigen Szenenplänen) oder „KI schreibt“ aus einer kurzen Idee
+- **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
+- **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
 - **Aktualisieren-Knopf:** holt die neueste Version aus diesem Repo; Videos und eigene Einstellungen bleiben erhalten
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
 
@@ -46,15 +49,45 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
 
-### Claude (optional, empfohlen)
-„KI schreibt“ und gute Szenenpläne für eigene Texte brauchen einen Anthropic-API-Schlüssel (console.anthropic.com).
-Trage ihn in der Oberfläche unter **Einstellungen** ein. Ohne Schlüssel funktionieren eigene Texte mit einem
-einfacheren Szenenplan, und die Story-Sammlung sieht trotzdem gut aus.
+### Speicherort und NAS (SMB)
+Unter **Einstellungen → Speicherort** wählst du, wohin fertige Videos kopiert werden:
+- **Ordner wählen:** jeder Ordner auf dem PC, auch USB-Laufwerke und schon eingebundene Freigaben. Unter Bazzite sieht
+  die Distrobox auch später eingebundene Freigaben des Rechners (über `/run/host`).
+- **Netzwerk-Freigabe (SMB):** Gerät, Freigabe, Benutzername und Passwort eintragen. AI Clips spricht direkt mit dem NAS,
+  einbinden ist nicht nötig. Geht unter Linux und Windows gleich.
+
+Gerendert wird immer lokal, danach wird kopiert. Ist das NAS weg, bleibt das Video im Programmordner, die Oberfläche zeigt
+einen Hinweis und AI Clips versucht es alle paar Minuten neu. Vorhandene Dateien werden nie überschrieben.
+Einstellungen und Passwort liegen in `~/.config/ai-clips/` (nur für den eigenen Benutzer lesbar, unverschlüsselt), nie im Programmordner.
+
+### Lokales Sprachmodell (Standard)
+AI Clips spricht mit [Ollama](https://ollama.com) unter `http://127.0.0.1:11434` und benutzt das Modell `gemma4:12b`
+(rund 8 GB, passt in 16 GB Grafikspeicher, kann Deutsch und Englisch). Einmalig laden: `ollama pull gemma4:12b`.
+Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM Studio, llama.cpp und andere Programme
+mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
+
+- AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
+- Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
+- Während ein Diorama-Video die Grafikkarte braucht, wartet die Textbearbeitung.
+- **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
+
+### Fremde Beiträge verarbeiten
+Ein übernommener Reddit-Beitrag startet mit **Frei nacherzählen**: Das Modell notiert nur die Handlung und schreibt
+daraus eine neue Geschichte mit neuen Namen, Orten und Sätzen, ohne beim Schreiben das Original zu sehen. Das verringert das
+Risiko, ist aber keine rechtliche Garantie. Sicher ist nur die Erlaubnis des Autors.
+
+Für Entwickler: Andere Bereiche der Oberfläche übergeben Texte mit
+`window.editText({title, body, source}, {start: true, language: "de", target_words: 300, use: true})`.
+Alle Optionen stehen oben in `rvf/text_ui.js`, die Web-Schnittstelle (`/api/llm`, `/api/text/…`) in `rvf/textapi.py`.
+
+### Claude (freiwillig)
+Wer möchte, wählt unter **Einstellungen → Sprachmodell** Claude aus und trägt einen Schlüssel von console.anthropic.com ein.
+Das kostet wenige Cent pro Video. AI Clips wechselt nie von allein zu Claude.
 
 ## Ordner
 | Ordner/Datei | Inhalt |
 |---|---|
-| `output/` | fertige Videos und Beschreibungstexte |
+| `output/` | fertige Videos und Beschreibungstexte (dazu der gewählte Speicherort) |
 | `config.yaml` / `config.local.yaml` | Profile und Einstellungen / deine eigenen Änderungen |
 | `library/` | Story-Sammlung (`build.py` erzeugt `stories.json`) |
 | `cartoon/` | 2D-Comic-Renderer (Remotion) |
@@ -65,7 +98,7 @@ einfacheren Szenenplan, und die Story-Sammlung sieht trotzdem gut aus.
 ## Details zum Diorama-Look
 Jede Story spielt in einer handgebauten Miniatur-Welt mit schlichten Figuren (runde Köpfe, Punktaugen).
 Pro Szene (alle 4–7 s) erzeugt die Pipeline:
-1. **Szenenplan** – Claude liest die Story, legt die Figuren einmal fest (gleiches Aussehen in jeder Szene)
+1. **Szenenplan** – das Sprachmodell liest die Story, legt die Figuren einmal fest (gleiches Aussehen in jeder Szene)
    und schreibt pro Szene einen Bild- und einen Bewegungs-Prompt
 2. **Szenenbild** – Flux schnell in deinem ComfyUI (wenige Sekunden pro Bild auf einer 4080 Super)
 3. **Echte Bewegung** – Wan 2.2 macht aus dem Bild einen 4-s-Clip (Figuren und Kamera bewegen sich)
@@ -89,13 +122,21 @@ Jede Nische hat ihre eigene Lichtstimmung (`scene_light` in `config.yaml`).
 
 ### Kosten pro Video
 - Bilder + Bewegung: 0 € (läuft auf deiner GPU)
-- Szenenplan mit Claude: wenige Cent pro Story
+- Szenenplan: 0 € mit dem lokalen Modell, mit Claude wenige Cent pro Story
 - Stimme: 0 € (Kokoro lokal)
 
-## Reddit-Abruf und ComfyUI einrichten (fortgeschritten)
+## Beiträge von Reddit
+Reddit lässt Programme keine Beiträge mehr frei laden: Der Abruf ohne Zugang ist gesperrt, neue Zugänge gibt es
+seit dem 31.10.2026 nicht mehr, und die bestehenden enden im März 2027. AI Clips umgeht das nicht. So geht es trotzdem:
+1. Seite **Reddit** öffnen, Subreddit und Sortierung wählen, „Bei Reddit öffnen“ klicken.
+2. Dort Titel und Text eines Beitrags markieren und kopieren.
+3. In AI Clips einfügen. Titel, Text, Autor und Subreddit werden erkannt und lassen sich ändern.
+4. „In Erstellen übernehmen“ klicken. Lange Texte werden in Parts geteilt.
+
+Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
+
+## ComfyUI einrichten (fortgeschritten)
 ```bash
-export REDDIT_CLIENT_ID=...  REDDIT_CLIENT_SECRET=...   # kostenlose "script"-App: reddit.com/prefs/apps
-ant auth login                               # für den Szenenplan (oder ANTHROPIC_API_KEY setzen)
 ```
 
 ### ComfyUI vorbereiten (RTX 4080 Super)
@@ -115,7 +156,7 @@ Tempo/Qualität der Clips: `video_width`, `video_height`, `video_frames`, `video
 
 ## Kommandozeile
 ```bash
-python factory.py fetch                      # alle Profile: neue Storys in die Queue
+python factory.py fetch                      # nur mit altem, freigegebenem Reddit-Zugang
 python factory.py produce --count 3          # je Profil 3 Videos rendern (+ --preview für Standbilder)
 python factory.py run --count 2              # beides, ideal für einen täglichen Cronjob
 python factory.py add --profile hfy --file story.txt --author name --subreddit HFY   # eigene Story
@@ -133,7 +174,7 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Deutsch**: Piper-Stimme `de_DE-thorsten-high`, Profil `de_geschichten` (Texte per `add` importieren)
 
 ## Hinweise
-- Reddit-Texte gehören ihren Autoren: Credit steht automatisch in der Caption; r/nosleep ist bewusst
+- Reddit-Texte gehören ihren Autoren: vor dem Veröffentlichen um Erlaubnis fragen. Credit steht automatisch in der Caption; r/nosleep ist bewusst
   nicht drin, weil dort Weiterverwendung ohne Erlaubnis verboten ist.
 - Schimpfwörter werden für Instagram automatisch entschärft (`soften: false` pro Profil schaltet das ab).
 - Bei Instagram das Label "Mit KI erstellt" setzen (KI-Stimme).

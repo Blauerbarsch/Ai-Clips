@@ -1,0 +1,49 @@
+// Rendert die Komposition AutoStory mit Fortschrittsmeldungen (eine JSON-Zeile pro Schritt).
+// Aufruf: node render.mjs <props.json> <out.mp4> [concurrency]
+import { bundle } from "@remotion/bundler";
+import { ensureBrowser, renderMedia, selectComposition } from "@remotion/renderer";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const [propsFile, out, conc] = process.argv.slice(2);
+const inputProps = JSON.parse(fs.readFileSync(propsFile, "utf8"));
+const say = (o) => process.stdout.write(JSON.stringify(o) + "\n");
+// Wie remotion.config.ts: eigener Chrome nur, wenn vorhanden; sonst Remotions Headless-Shell.
+const chrome = process.env.REMOTION_CHROME || "/usr/bin/google-chrome";
+const browserExecutable = fs.existsSync(chrome) ? chrome : null;
+const fail = (e) => {
+  say({ step: "error", error: String(e && e.stack ? e.stack : e).slice(0, 3000) });
+  process.exit(1);
+};
+process.on("uncaughtException", fail);
+process.on("unhandledRejection", fail);
+
+try {
+  say({ step: "browser", pct: 0 });
+  await ensureBrowser({ browserExecutable });
+  say({ step: "bundle", pct: 0 });
+  const serveUrl = await bundle({
+    entryPoint: path.join(here, "src", "index.ts"),
+    publicDir: path.join(here, "public"),
+    onProgress: (p) => say({ step: "bundle", pct: p }),
+  });
+  const composition = await selectComposition({ serveUrl, id: "AutoStory", inputProps, browserExecutable });
+  say({ step: "render", pct: 0, frames: composition.durationInFrames });
+  let last = -1;
+  await renderMedia({
+    composition, serveUrl, codec: "h264", crf: 20, outputLocation: out, inputProps, browserExecutable,
+    concurrency: conc ? Number(conc) : null,
+    onProgress: ({ progress, renderedFrames, encodedFrames }) => {
+      const pct = Math.floor(progress * 100);
+      if (pct !== last) {
+        last = pct;
+        say({ step: "render", pct, rendered: renderedFrames, encoded: encodedFrames, frames: composition.durationInFrames });
+      }
+    },
+  });
+  say({ step: "done", pct: 100 });
+} catch (e) {
+  fail(e);
+}

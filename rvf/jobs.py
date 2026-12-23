@@ -25,7 +25,7 @@ def size_for(fmt, quality):
 
 def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Shorts)", quality="1080p",
                parts="auto", part_seconds=85, voice=None, speed=None, captions=True, visual="cartoon",
-               author=None, subreddit=None, plan=None, log=print):
+               author=None, subreddit=None, plan=None, log=print, progress=None):
     import factory  # lazy: factory importiert diese Datei nicht
     prof = cfg["profiles"][profile]
     w, h = size_for(fmt, quality)
@@ -43,7 +43,7 @@ def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Sh
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
             "captions": captions, "visual": visual, "outdir": outdir, "max_parts": 10}
     with llm.gpu_reserved(visual == "diorama"):   # ComfyUI braucht die Grafikkarte für sich allein
-        outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log)
+        outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log, progress=progress)
     if not outputs:
         raise RuntimeError(reason or "Kein Video erzeugt")
     return outputs
