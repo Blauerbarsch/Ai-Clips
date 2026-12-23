@@ -31,10 +31,34 @@ def _resample(audio, sr_in, sr_out=SR):
     return np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype(np.float32)
 
 
+def _espeak_data(path, name):
+    """Aussprache-Daten für eSpeak. Unter Windows kann eSpeak Ordner mit Umlauten (C:\\Users\\Jörg) nicht öffnen: dann den
+    kurzen Windows-Namen nehmen oder, wenn es keinen gibt, eine Kopie (20 MB) unter C:\\ProgramData anlegen."""
+    path = str(path)
+    if os.name != "nt" or path.isascii():
+        return path
+    import ctypes
+    buf = ctypes.create_unicode_buffer(1024)
+    if ctypes.windll.kernel32.GetShortPathNameW(path, buf, len(buf)) and buf.value.isascii():
+        return buf.value
+    version = os.path.getsize(os.path.join(path, "phondata"))    # nach einem Update passt die alte Kopie nicht mehr
+    dest = os.path.join(os.environ.get("ProgramData") or "C:\\ProgramData", "AI Clips", f"{name}-{version}", "espeak-ng-data")
+    if not os.path.isfile(os.path.join(dest, "phontab")):
+        tmp = f"{dest}.{os.getpid()}"
+        shutil.copytree(path, tmp, dirs_exist_ok=True)
+        try:
+            os.rename(tmp, dest)
+        except OSError:     # ein zweiter Prozess war schneller
+            shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
 class KokoroTTS:
     def __init__(self, models_dir):
-        from kokoro_onnx import Kokoro
-        self.k = Kokoro(os.path.join(models_dir, "kokoro-v1.0.onnx"), os.path.join(models_dir, "voices-v1.0.bin"))
+        import espeakng_loader
+        from kokoro_onnx import EspeakConfig, Kokoro
+        self.k = Kokoro(os.path.join(models_dir, "kokoro-v1.0.onnx"), os.path.join(models_dir, "voices-v1.0.bin"),
+                        espeak_config=EspeakConfig(data_path=_espeak_data(espeakng_loader.get_data_path(), "kokoro")))
 
     def synth(self, text, voice):
         audio, sr = self.k.create(text, voice=voice["voice"], speed=voice.get("speed", 1.0),
@@ -79,7 +103,9 @@ def ensure_piper(models_dir, name):
 
 class PiperTTS:
     def __init__(self, models_dir, name):
-        self.v = _piper_module().PiperVoice.load(ensure_piper(models_dir, name))
+        mod = _piper_module()
+        data = _espeak_data(os.path.join(os.path.dirname(mod.__file__), "espeak-ng-data"), "piper")
+        self.v = mod.PiperVoice.load(ensure_piper(models_dir, name), espeak_data_dir=data)
 
     def synth(self, text, voice):
         SynthesisConfig = _piper_module().SynthesisConfig

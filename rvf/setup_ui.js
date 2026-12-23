@@ -3,6 +3,7 @@
   const post = (a, b = {}) => api("/api/setup/" + a, b);
   const page = $("pg-setup");
   let S = null, T = null, timer = null;
+  const GERMAN = "voice:de_DE-thorsten-medium";
 
   page.innerHTML = `
     <div class="card" id="su-head" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -40,7 +41,7 @@
     const todo = actions().filter(a => a.missing);
     $("su-dot").className = "dot " + (S.ready ? "ok" : "bad");
     $("su-title").textContent = S.ready ? "Alles bereit, du kannst Videos rendern" : S.bad === 1 ? "1 Punkt fehlt noch" : S.bad + " Punkte fehlen noch";
-    $("su-sub").textContent = S.ready ? (todo.length ? "Es gibt nur noch freiwillige Extras." : "Es gibt nichts zu tun.") : "Klick auf „Alles einrichten“. Du siehst vorher, was geladen wird.";
+    $("su-sub").textContent = S.ready ? (todo.length ? "Es gibt nur noch freiwillige Extras." : "Es gibt nichts zu tun.") : running() ? "Fehlende Teile werden gerade geladen. Das dauert ein paar Minuten." : "Klick auf „Alles einrichten“. Du siehst vorher, was geladen wird.";
     $("su-all").disabled = running() || !todo.length; $("su-check").disabled = running();
     $("su-need").innerHTML = S.items.filter(i => i.need).map(row).join("");
     $("su-opt").innerHTML = S.items.filter(i => !i.need).map(row).join("");
@@ -102,5 +103,12 @@
   $("su-try").onclick = () => run(["test"]);
 
   /* Beim allerersten Start von selbst öffnen, danach nur noch die Zahl in der Seitenleiste */
-  load().then(() => { if (S && !S.seen) { post("seen").catch(() => {}); go("setup"); } });
+  load().then(() => {
+    // Windows-Setup: Nötiges ohne Nachfrage laden, Umfang und Lizenzen standen schon im Setup. Nach einem Fehler entscheidet der Nutzer.
+    if (S && S.release && !S.ready && !S.task) {
+      const ids = S.items.filter(i => i.need && i.state === "bad").flatMap(i => i.actions).filter(a => a.missing).map(a => a.id);
+      if (actions().some(a => a.id === GERMAN && a.missing)) ids.push(GERMAN);
+      go("setup"); if (ids.length) run(ids);
+    }
+    if (S && !S.seen) { post("seen").catch(() => {}); go("setup"); } });
 })();

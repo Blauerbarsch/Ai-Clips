@@ -1,0 +1,15 @@
+﻿AI Clips turns stories into finished videos for Reels, TikTok and Shorts. Everything runs on your PC.
+
+1. Click "Next" and "Install".
+2. AI Clips starts. On first start it downloads missing parts by itself, about 750 MB in total. You can see the progress.
+3. Done.
+
+Downloaded on first start:
+- Remotion (draws the videos). Free for individuals and companies with up to 3 people, even for paid work. Larger companies need their own licence: https://www.remotion.dev/docs/license
+- Chrome Headless Shell (render browser), Chromium licence (BSD)
+- Kokoro (English voices), Apache 2.0
+- Thorsten (German voice), CC0
+
+Finished videos are stored in "Videos\AI Clips" and are kept when you remove the program.
+
+Included open source programs and their licences are listed in LIZENZEN.md after installation.
