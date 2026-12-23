@@ -3,7 +3,8 @@ import type React from "react";
 import type { AutoProps, Scene, SceneProps } from "../Auto";
 import type { ToonProps } from "../kit";
 
-export type ActorProps = ToonProps & { id: string; index: number }; // index = Platz in der Besetzung (0 = erste Figur)
+// index = Platz in der Besetzung (0 = erste Figur), cast = alle Figuren der Story
+export type ActorProps = ToonProps & { id: string; index: number; cast: AutoProps["cast"] };
 export type BackdropProps = { bg: string; setting: string; c1: string; c2: string; floor?: string; floorY?: number; burst?: boolean; spin?: number };
 
 export type Style = {
@@ -11,6 +12,7 @@ export type Style = {
   Backdrop?: React.FC<BackdropProps>;
   Setting?: React.FC<{ bg: string; kind: string; label?: string; floorY: number }>;
   Item?: React.FC<{ kind: string; label?: string }>;
+  itemY?: number; // Höhe der Gegenstände (Mitte), sonst 1130
   Scene?: React.FC<SceneProps>; // ersetzt die ganze Szene (Figuren, Hintergrund, Wörter)
   Overlay?: React.FC; // liegt über allen Szenen, unter Untertiteln und Titelkarte (Korn, Papier, Vignette)
   Captions?: React.FC<{ words: AutoProps["words"]; from: number; hot?: RegExp | null; lang: string }>;

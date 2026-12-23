@@ -126,7 +126,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
     if (moveX) anims.unshift([moveX[1], "idle"]);
     const tf = TALK[a.face] ?? "Explaining";
     return (
-      <Figure key={a.id + i} {...(look as any)} id={a.id} index={Object.keys(cast).indexOf(a.id)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
+      <Figure key={a.id + i} {...(look as any)} id={a.id} cast={cast} index={Object.keys(cast).indexOf(a.id)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
         talk={a.talk ? [[0.05, dur - 0.15]] : []} x={x} y={y} h={h} crop={close} anim={anim as any} anims={anims}
         flip={a.flip} moveX={moveX} enter={moveX ? undefined : 0} />
     );
@@ -143,7 +143,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
         {sc.setting === "meeting" && <MeetingTable x={cx - 540} />}
         {toons}
         {sc.item && sc.item !== "none" && (
-          <Pop at={0.25} x={ix} y={1130} wobble={3} damping={7}>
+          <Pop at={0.25} x={ix} y={style.itemY ?? 1130} wobble={3} damping={7}>
             <Thing kind={sc.item} label={sc.item_label || undefined} />
           </Pop>
         )}
