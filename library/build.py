@@ -3,15 +3,17 @@ samt fertigem 2D-Comic-Szenenplan, damit sie auch ohne Sprachmodell gut aussehen
 Deutsch und Englisch. Neue Storys kommen in library/texte/<profil>.txt, danach: python library/build.py
 
 Aufbau einer Story in library/texte/<profil>.txt:
-  == Subreddit | night                 (oder: englisch/deutsch; night = dunkle Hintergründe)
-  @me Bun #ffd54f accessory=GlassAviator   (Figuren: me, them, x; Frisuren usw. siehe rvf/cartoon_plan.py)
+  == Subreddit | night                 (oder: englisch/deutsch; night = dunkle Hintergründe;
+                                        space = Weltraum: ein Ort gilt weiter, bis ein neuer kommt)
+  @me Bun #ffd54f accessory=GlassAviator species=astronaut   (Figuren: me, them, x; Frisuren usw. siehe rvf/cartoon_plan.py)
   hot: wort, wort | wort, wort         (hervorgehobene Wörter englisch | deutsch)
   wer Gesicht [Gegenstand Ort Effekt] | englischer Satz | deutscher Satz | COMIC / WORT | Sprechblase / deutsch
 Die erste Zeile ist der Titel. Jede Zeile ist genau ein Satz. „-“ oder „none“ = nichts.
 
 Die ersten 18 Storys stehen unten im Code, ihre deutsche Fassung in library/texte/deutsch_basis.txt.
 Zeile dort: (Satz, wer, Gesicht, Comic-Wort, Gegenstand, Ort, Effekt[, Sprechblase])
-wer: me | them | both | x (dritte Person) ; Ort: none/kitchen/office/meeting/door:XX/home/outside/party"""
+wer: me | them | both | x (dritte Person) ; Ort: none/kitchen/office/meeting/door:XX/home/outside/party,
+Weltraum: bridge/corridor/engine/planet/space/station, mit Schild z. B. corridor:DECK_9 (englisch/deutsch: station:SCHOOL/SCHULE)"""
 import json
 import os
 import re
@@ -25,17 +27,16 @@ ANIM = {"SmileLol": "laugh", "Rage": "shake", "VeryAngry": "shake", "Angry": "sh
         "ConcernedFear": "shake", "Fear": "shake", "SmileBig": "jump", "Cheeky": "idle", "LoveGrin": "jump"}
 SFX = {"SmileLol": "boing", "Rage": "boom", "VeryAngry": "boom", "Hectic": "wahwah", "ConcernedFear": "scratch",
        "Fear": "scratch", "Awe": "scratch", "SmileBig": "tada", "Cheeky": "ding", "Suspicious": "boing"}
+SPACE_SFX = {"ConcernedFear": "alarm", "Fear": "alarm", "Awe": "beep"}
 BGS = ["blue", "yellow", "green", "pink", "purple", "teal", "orange", "red"]
 FULL = ["ShirtPantsWB", "CrossedArmsWB", "PointingFingerWB", "WalkingWB", "BlazerPantsWB"]
 CLOSE = ["Shirt", "Hoodie", "Coffee", "Device", "Explaining", "PointingUp", "ArmsCrossed", "Sweater"]
 
 
-def scene(i, line, night):
+def scene(i, line, night, space=False):
     text, who, face, word, item, setting, fx, *rest = line
     bubble = rest[0] if rest else ""
-    label = ""
-    if setting.startswith("door:"):
-        setting, label = "door", setting[5:]
+    setting, _, label = setting.partition(":")
     anim = ANIM.get(face, "idle")
     actors = []
     if who == "both":
@@ -58,17 +59,26 @@ def scene(i, line, night):
             "setting": setting, "setting_label": label, "actors": actors, "word": word, "item": item,
             "item_label": "", "item_x": 0.55, "bubble_actor": main if bubble else "", "bubble": bubble,
             "particles": fx, "particles_actor": main, "punch": bool(word), "beat": 0.55,
-            "beat_sfx": SFX.get(face, "pop") if word else "none"}
+            "beat_sfx": ({**SFX, **SPACE_SFX} if space else SFX).get(face, "pop") if word else "none"}
 
 
-def story(profile, sub, title, cast, lines, hot, night=False, lang="en"):
+def story(profile, sub, title, cast, lines, hot, night=False, space=False, lang="en"):
+    k = lang == "de"   # Schild am Ort: corridor:DECK_9 oder englisch/deutsch, corridor:LAW/RECHT
+    lines = [(*ln[:5], ln[5].split(":")[0] + (":" + (ln[5].split(":")[1].split("/") * 2)[k].replace("_", " ")
+                                              if ":" in ln[5] else ""), *ln[6:]) for ln in lines]
+    if space:   # der letzte Ort gilt weiter, bis ein neuer kommt
+        now, moved = "bridge", []
+        for ln in lines:
+            now = now if ln[5] == "none" else ln[5]
+            moved.append((*ln[:5], now, *ln[6:]))
+        lines = moved
     body = " ".join(l[0] for l in lines[1:])
     got = textproc.sentences(textproc.clean(body, True, lang))
     if len(got) != len(lines) - 1:
         bad = next((l[0] for l in lines[1:] if len(textproc.sentences(textproc.clean(l[0], True, lang))) != 1), "?")
         raise SystemExit(f"„{title}“: {len(got)} Sätze statt {len(lines) - 1}, Problem bei: {bad}")
     return {"profile": profile, "subreddit": sub, "lang": lang, "title": title, "body": body,
-            "plan": {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night) for i, l in enumerate(lines)]}}
+            "plan": {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night, space) for i, l in enumerate(lines)]}}
 
 
 def _check(cond, what, title):
@@ -91,10 +101,11 @@ def read_texts(path, profile):
                 for k, lang in enumerate(("en", "de")):
                     lines = cur["lines"][k]
                     pair.append(story(profile, cur["sub"][min(k, len(cur["sub"]) - 1)], lines[0][0], cur["cast"], lines,
-                                      cur["hot"][k], cur["night"], lang))
+                                      cur["hot"][k], cur["night"], cur["space"], lang))
                 out.append(pair)
             head = [x.strip() for x in raw[2:].split("|")]
-            cur = {"sub": head[0].split("/"), "night": "night" in head[1:], "cast": {}, "hot": [[], []], "lines": [[], []]}
+            cur = {"sub": head[0].split("/"), "night": "night" in head[1:], "space": "space" in head[1:], 
+                   "cast": {}, "hot": [[], []], "lines": [[], []]}
         elif raw.startswith("@"):
             cid, hair, color, *extra = raw[1:].split()
             cur["cast"][cid] = {"hair": hair, "color": color, **dict(e.split("=") for e in extra)}
@@ -117,7 +128,7 @@ def german_base(path, english):
         blocks = [b.strip().splitlines() for b in re.split(r"^= ", f.read(), flags=re.M)[1:]]
     _check(len(blocks) == len(english), f"{len(blocks)} statt {len(english)} Storys", path)
     out = []
-    for (sub, *rows), (profile, sub_en, title, cast, lines, _, night) in zip(blocks, english):
+    for (sub, *rows), (profile, sub_en, title, cast, lines, _, night, space) in zip(blocks, english):
         _check(len(rows) == len(lines), f"{len(rows)} statt {len(lines)} Sätze", title)
         new = []
         for row, old in zip(rows, lines):
@@ -126,7 +137,7 @@ def german_base(path, english):
             new.append((text, *old[1:3], word or old[3], *old[4:7], bubble))
         hot = sorted({w.strip(".,!?:").lower() for n in new[1:] for w in n[0].split() if len(w) > 8})[:10]
         out.append(story(profile, "BIDA" if profile == "drama" else sub_en, new[0][0], cast, new, hot,
-                         night, "de"))
+                         night, space, "de"))
     return out
 
 
@@ -136,6 +147,7 @@ def validate(st):
     for c in plan["cast"].values():
         _check(c["hair"] in cp.HAIR + ["ShortScratch"], f"Frisur {c['hair']}", title)
         _check(c.get("accessory", "None") in cp.ACCESSORY, f"Accessoire {c.get('accessory')}", title)
+        _check(c.get("species", "human") in cp.SPECIES, f"Art {c.get('species')}", title)
         _check(c.get("facialHair", "None") in cp.FACIAL, f"Bart {c.get('facialHair')}", title)
     for sc in plan["scenes"]:
         for a in sc["actors"]:
@@ -153,49 +165,49 @@ C = lambda hair, color, **k: {"hair": hair, "color": color, **k}  # noqa: E731
 S = []
 
 
-def add(profile, sub, title, cast, lines, hot, night=False):
-    S.append((profile, sub, title, cast, lines, hot, night))
+def add(profile, sub, title, cast, lines, hot, night=False, space=False):
+    S.append((profile, sub, title, cast, lines, hot, night, space))
 
 
 # ---------------------------------------------------------------- hfy
 add("hfy", "HFY", "The aliens banned humans from the galactic cooking contest",
-    {"me": C("ShortMessy", "#ffd54f"), "them": C("Bald", "#b39ddb", accessory="GlassRoundThick")}, [
-    ("The aliens banned humans from the galactic cooking contest", "them", "Serious", "BANNED!", "none", "none", "none"),
-    ("Every year the Galactic Council holds a cooking contest, and every year a human wins.", "me", "SmileBig", "WINNER!", "trophy", "party", "confetti"),
-    ("The judges finally asked why our food tastes so intense.", "them", "Suspicious", "HMM...", "none", "meeting", "none"),
+    {"me": C("ShortMessy", "#ffd54f"), "them": C("Bald", "#b39ddb", accessory="GlassRoundThick", species="alien_squid")}, [
+    ("The aliens banned humans from the galactic cooking contest", "them", "Serious", "BANNED!", "none", "station", "none"),
+    ("Every year the Galactic Council holds a cooking contest, and every year a human wins.", "me", "SmileBig", "WINNER!", "trophy", "station", "confetti"),
+    ("The judges finally asked why our food tastes so intense.", "them", "Suspicious", "HMM...", "none", "station:JURY", "none"),
     ("Our chef calmly explained that humans eat plants that evolved to poison us.", "me", "Cheeky", "", "chili", "none", "none"),
-    ("The room went completely silent.", "them", "Awe", "...", "none", "meeting", "none"),
+    ("The room went completely silent.", "them", "Awe", "...", "none", "station:JURY", "none"),
     ("Then he added that we grow them on purpose, because the pain is fun.", "me", "SmileLol", "HA HA!", "none", "none", "none"),
     ("Three judges fainted on the spot.", "them", "ConcernedFear", "THUD!", "none", "none", "sweat"),
     ("The fourth judge tasted one ghost pepper and cried for an hour.", "them", "Hectic", "WAAAH!", "chili", "none", "tears"),
-    ("Humans are now officially classified as a spicy hazard.", "them", "Serious", "DANGER!", "skull", "door:LAW", "none"),
-    ("We printed it on t-shirts.", "me", "SmileBig", "YES!", "gift", "party", "confetti"),
-], ["galactic", "human", "poison", "silent", "fainted", "pepper", "cried", "hazard"], night=True)
+    ("Humans are now officially classified as a spicy hazard.", "them", "Serious", "DANGER!", "skull", "corridor:LAW/RECHT", "none"),
+    ("We printed it on t-shirts.", "me", "SmileBig", "YES!", "gift", "station", "confetti"),
+], ["galactic", "human", "poison", "silent", "fainted", "pepper", "cried", "hazard"], night=True, space=True)
 
 add("hfy", "HFY", "The alien crew learned why humans name their spaceships",
-    {"me": C("Bun", "#ffd54f"), "them": C("Mohawk", "#69f0ae")}, [
-    ("The alien crew learned why humans name their spaceships", "them", "Awe", "WHY?!", "none", "none", "none"),
-    ("My alien shipmate found me patting the wall of our engine room and whispering to it.", "both", "Suspicious", "PAT PAT", "none", "none", "none", "Good girl, Betsy"),
+    {"me": C("Bun", "#ffd54f", species="astronaut"), "them": C("Bald", "#69f0ae", species="alien_horned")}, [
+    ("The alien crew learned why humans name their spaceships", "them", "Awe", "WHY?!", "ship", "space", "none"),
+    ("My alien shipmate found me patting the wall of our engine room and whispering to it.", "both", "Suspicious", "PAT PAT", "none", "engine", "none", "Good girl, Betsy"),
     ("He asked if the ship was alive.", "them", "Concerned", "ALIVE?", "none", "none", "none"),
     ("I told him no, but she gets grumpy when you ignore her.", "me", "Cheeky", "", "none", "none", "none"),
     ("He laughed and called me a primitive.", "them", "SmileLol", "HA HA!", "none", "none", "none"),
-    ("Two days later, every system failed except ours.", "them", "ConcernedFear", "BOOM!", "bomb", "none", "steam"),
-    ("Betsy kept the lights on through the whole meteor storm.", "me", "SmileBig", "", "key", "none", "none"),
-    ("Now my shipmate brings her a snack every morning.", "them", "LoveGrin", "AWW!", "cake", "none", "none"),
+    ("Two days later, every system failed except ours.", "them", "ConcernedFear", "BOOM!", "console", "bridge", "steam"),
+    ("Betsy kept the lights on through the whole meteor storm.", "me", "SmileBig", "", "ship", "space", "none"),
+    ("Now my shipmate brings her a snack every morning.", "them", "LoveGrin", "AWW!", "cake", "engine", "none"),
     ("He swears it helps.", "them", "Smile", "", "none", "none", "none", "It works!"),
-], ["spaceships", "alive", "grumpy", "primitive", "failed", "betsy", "snack"], night=True)
+], ["spaceships", "alive", "grumpy", "primitive", "failed", "betsy", "snack"], night=True, space=True)
 
 add("hfy", "HFY", "Humans are the only species that pets dangerous animals",
-    {"me": C("Afro", "#ffd54f"), "them": C("BaldSides", "#80deea", facialHair="Goatee")}, [
-    ("Humans are the only species that pets dangerous animals", "them", "Awe", "WHAT?!", "none", "none", "none"),
+    {"me": C("Afro", "#ffd54f"), "them": C("Bald", "#80deea", species="alien_lizard")}, [
+    ("Humans are the only species that pets dangerous animals", "them", "Awe", "WHAT?!", "planet", "space", "none"),
     ("Our new alien ambassador visited a human zoo for the first time.", "them", "Smile", "", "none", "outside", "none"),
     ("She watched a little girl hug a giant dog that could eat her in one bite.", "them", "ConcernedFear", "EEK!", "heart", "outside", "sweat"),
-    ("The girl just giggled and kissed it on the nose.", "me", "SmileBig", "SMOOCH!", "none", "none", "none"),
-    ("The ambassador wrote a very panicked report to her home planet.", "them", "Hectic", "PANIC!", "letter", "office", "sweat"),
+    ("The girl just giggled and kissed it on the nose.", "me", "SmileBig", "SMOOCH!", "none", "outside", "none"),
+    ("The ambassador wrote a very panicked report to her home planet.", "them", "Hectic", "PANIC!", "letter", "bridge", "sweat"),
     ("Her report said that humans befriend predators for fun.", "them", "Fear", "", "letter", "none", "none"),
-    ("The reply came back the next day.", "them", "Suspicious", "BEEP!", "phone", "none", "none"),
+    ("The reply came back the next day.", "them", "Suspicious", "BEEP!", "console", "none", "none"),
     ("It said: do not, under any circumstances, make them angry.", "them", "Serious", "NOPE!", "skull", "none", "none"),
-], ["pets", "dangerous", "hug", "panicked", "predators", "angry"], night=True)
+], ["pets", "dangerous", "hug", "panicked", "predators", "angry"], night=True, space=True)
 
 # ---------------------------------------------------------------- revenge
 add("revenge", "pettyrevenge", "My coworker kept stealing my lunch, so I made it extremely spicy",

@@ -1,6 +1,7 @@
 // Orte im POV-Comic: ruhige Räume mit Tiefe statt Farbflächen. Alles sitzt um die Bildmitte und wächst im Querformat mit.
 import React from "react";
-import { L, O } from "./person";
+import { isSpace, spaceSet } from "../../space";
+import { L, O, pen } from "./person";
 
 const R: React.FC<{ x: number; y: number; w: number; h: number; r?: number; c: string; sw?: number }> = ({ x, y, w, h, r = 8, c, sw = 11 }) => <rect x={x} y={y} width={w} height={h} rx={r} fill={c} {...L} strokeWidth={sw} />;
 const T: React.FC<{ x: number; y: number; s: number; children: string; c?: string }> = ({ x, y, s, children, c = O }) => (
@@ -25,6 +26,7 @@ const Plant: React.FC<{ x: number; y: number }> = ({ x, y }) => (
 export const Place: React.FC<{ kind: string; label?: string; c1: string; c2: string; W: number; bg: string; f: number }> = ({ kind, label, c1, c2, W, bg, f }) => {
   const cx = W / 2, night = bg === "night";
   const wall = { fill: `color-mix(in srgb, ${c1} 58%, ${night ? "#1b1f4d" : "#efe7dc"})` }, low = { fill: `color-mix(in srgb, ${c2} 62%, ${night ? "#141742" : "#a89a92"})` };
+  if (isSpace(kind)) return spaceSet(pen, pen, kind, { SW: W, floor: 1230, t: f / 30, bg, label });
   if (kind === "outside") return (
     <g>
       <rect width={W} height={1920} style={{ fill: night ? "#27306b" : `color-mix(in srgb, ${c1} 45%, #c7ecfa)` }} />
@@ -57,7 +59,7 @@ export const Place: React.FC<{ kind: string; label?: string; c1: string; c2: str
 
 // Vordergrund, auf dem die Gegenstände stehen
 export const Desk: React.FC<{ kind: string; W: number; y?: number }> = ({ kind, W, y = 1400 }) => {
-  const stone = kind === "outside", c = stone ? ["#c9826b", "#dd9a82", "#a7634f"] : kind === "meeting" || kind === "office" ? ["#8a5a3c", "#a9714d", "#6f452c"] : kind === "party" ? ["#f3f0fa", "#fff", "#cfc6e6"] : ["#b9794a", "#d29560", "#96592f"];
+  const stone = kind === "outside" || kind === "planet" || kind === "space", c = isSpace(kind) ? (stone ? ["#8d7f95", "#a99bb0", "#71647a"] : ["#55648a", "#7a8bb5", "#404c6d"]) : stone ? ["#c9826b", "#dd9a82", "#a7634f"] : kind === "meeting" || kind === "office" ? ["#8a5a3c", "#a9714d", "#6f452c"] : kind === "party" ? ["#f3f0fa", "#fff", "#cfc6e6"] : ["#b9794a", "#d29560", "#96592f"];
   return (
     <g>
       <rect x={-20} y={y} width={W + 40} height={560} fill={c[0]} {...L} /><rect x={-20} y={y} width={W + 40} height={46} fill={c[1]} {...L} strokeWidth={8} />

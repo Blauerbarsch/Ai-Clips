@@ -41,6 +41,26 @@ class Stile(unittest.TestCase):
             for w in want:
                 self.assertRegex(src, rf'(\b{w}: \{{|case "{w}")')
 
+    def test_space(self):
+        src = os.path.join(BASE, "cartoon", "src")
+        with open(os.path.join(src, "space.tsx"), encoding="utf-8") as f:
+            space = f.read()
+        for w in cp.SPACE + cp.SPECIES[2:]:
+            self.assertIn(f'case "{w}"', space)
+        with open(os.path.join(src, "Auto.tsx"), encoding="utf-8") as f:
+            known = re.search(r"SFX_OK = new Set\(\[(.*?)\]", f.read())[1]
+        for w in cp.SFX[1:]:
+            self.assertIn(f'"{w}"', known)
+            self.assertTrue(os.path.exists(os.path.join(BASE, "cartoon", "public", f"sfx_{w}.wav")), w)
+
+    def test_fallback_only_goes_to_space_in_space_stories(self):
+        p = cp.fallback("Der Alien-Kapitän mag unser Raumschiff nicht", ["Wir landeten auf einem fremden Planeten.", "Ich hatte Angst."])
+        self.assertTrue(all(s["setting"] in cp.SPACE for s in p["scenes"]))
+        self.assertTrue(p["cast"]["them"]["species"].startswith("alien_"))
+        p = cp.fallback("My boss kept stealing my lunch", ["The shipping company called.", "He laughed at my new laptop."])
+        self.assertFalse(any(s["setting"] in cp.SPACE for s in p["scenes"]))
+        self.assertNotIn("species", p["cast"]["them"])
+
     def test_choice_only_on_last_part(self):
         def props(style):
             sc = {"start": 0, "end": 3, "setting": "home", "actors": [{"id": "a"}]}

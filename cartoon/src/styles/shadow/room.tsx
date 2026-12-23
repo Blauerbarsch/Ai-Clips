@@ -3,11 +3,18 @@ import React from "react";
 import { random } from "remotion";
 import { at, Brush, Props } from "../../furniture";
 import { Pt } from "../../puppet";
+import { isSpace, spaceSet } from "../../space";
 
 export const LIGHT: Record<string, string> = { blue: "#6d9fe6", yellow: "#f0b04a", green: "#52c98a", red: "#ff3a24", purple: "#a06bf0", pink: "#ff4f86", teal: "#3fc9c4", orange: "#ff8238", night: "#5f86e0", gray: "#a9bcd6" };
 export const FLOOR = 1230, FEET = 1450;
 const hex = (h: string) => { if (h.startsWith("rgb")) return h.match(/\d+/g)!.map(Number); let s = h.replace("#", ""); if (s.length === 3) s = [...s].map((c) => c + c).join(""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)); };
 export const mixc = (a: string, b: string, k: number) => { const p = hex(a), q = hex(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(",")})`; };
+// Alles Leuchtende im Weltraum (Fenster, Bildschirme, Lampen) strahlt in der Lichtfarbe der Szene
+const glowing = (L: string): Brush => {
+  const f = (c: string) => { const [r, g, b] = hex(c), v = (r * 0.3 + g * 0.6 + b * 0.1) / 255; return v < 0.25 ? mixc(L, "#05070d", 0.3) : mixc(L, "#ffffff", v * 0.75); };
+  const flat = dim(1);
+  return { rect: (x, y, w, h, c, r) => flat.rect(x, y, w, h, f(c), r), poly: (p, c) => flat.poly(p, f(c)), ell: (x, y, rx, ry, c) => flat.ell(x, y, rx, ry, f(c)), line: (p, c, w) => flat.line(p, f(c), w), text: (x, y, s, v, c) => flat.text(x, y, s, v, f(c)) };
+};
 const str = (p: Pt[]) => p.map((q) => q.join(",")).join(" ");
 /** Pinsel, der alles fast schwarz malt; k = wie viel Eigenfarbe übrig bleibt */
 export const dim = (k: number, edge?: string): Brush => {
@@ -52,8 +59,7 @@ export const Place: React.FC<{ kind: string; bg: string; label?: string; t: numb
       {[-430, -300, 330, 470].map((x, i) => <React.Fragment key={i}>{at(cx + x, 900 + (i % 2) * 90 + Math.sin(t + i) * 16, P.balloon(b, "#999999", t + i), 1.15)}</React.Fragment>)}</g>; break;
     default: back = halo(cx, 760, 780, 0.9);
   }
-  return (
-    <g>
+  const defs = (
       <defs>
         <radialGradient id={`${id}g`}><stop offset="0" stopColor={L} stopOpacity={0.75} /><stop offset="0.45" stopColor={L} stopOpacity={0.25} /><stop offset="1" stopColor={L} stopOpacity={0} /></radialGradient>
         <radialGradient id={`${id}p`} cx="0.5" cy="0.4" r="0.85"><stop offset="0" stopColor={mixc(L, "#ffffff", 0.5)} /><stop offset="0.5" stopColor={L} /><stop offset="1" stopColor={mixc(L, "#05070d", 0.6)} /></radialGradient>
@@ -61,6 +67,13 @@ export const Place: React.FC<{ kind: string; bg: string; label?: string; t: numb
         <linearGradient id={`${id}w`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#05070d" /><stop offset="0.55" stopColor={mixc("#0c1424", L, 0.16)} /><stop offset="1" stopColor="#070a13" /></linearGradient>
         <radialGradient id={`${id}f`}><stop offset="0" stopColor={mixc(L, "#c9d6ea", 0.5)} stopOpacity={0.3} /><stop offset="1" stopColor={L} stopOpacity={0} /></radialGradient>
       </defs>
+  );
+  if (isSpace(kind)) return (
+    <g>{defs}<g opacity={0.55 + 0.45 * fl}>{spaceSet(b, glowing(L), kind, { SW, floor: FLOOR, t, bg, label })}</g>{halo(cx, 640, 620, 0.5)}{wall}{!["planet", "space"].includes(kind) && spill(cx - 300, cx + 300, FLOOR)}</g>
+  );
+  return (
+    <g>
+      {defs}
       <rect width={SW} height={1920} fill={`url(#${id}w)`} />
       {!out && kind !== "none" && [...Array(Math.ceil(SW / 80))].map((_, i) => <rect key={i} x={i * 80} y={0} width={28} height={FLOOR} fill={L} opacity={0.035} />)}
       {wall}{back}

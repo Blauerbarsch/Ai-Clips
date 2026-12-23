@@ -9,8 +9,9 @@ import type { Pt } from "../../puppet";
 import { snap } from "../../puppet";
 import { cleanWord, COMIC, expandRooms, StoryContext, useCaptionGroup, useStage, wrap } from "../../stage";
 import type { Style } from "../types";
-import { headAt, INK, Stick } from "./figure";
-import { FEET, ink, Room, Speed, WALL } from "./room";
+import { headAt, Stick } from "./figure";
+import { INK, ink } from "./ink";
+import { FEET, Room, Speed, WALL } from "./room";
 
 const YELLOW = "#ffe14d";
 

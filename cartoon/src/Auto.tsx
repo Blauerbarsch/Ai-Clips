@@ -3,9 +3,11 @@ import React from "react";
 import { AbsoluteFill, CalculateMetadataFunction, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, interpolate, random } from "remotion";
 import { Audio } from "@remotion/media";
 import { comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts } from "./fonts";
-import { Backdrop, Bubble, Comic, INK, Particles, Pop, Punch, StageW, Toon } from "./kit";
+import { ComicActor } from "./aliens";
+import { Backdrop, Bubble, Comic, comic, INK, Particles, Pop, Punch, StageW } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
+import { isSpace, needsDome, spaceSet } from "./space";
 import { getStyle, StyleContext } from "./styles";
 import { StoryContext } from "./stage";
 
@@ -24,7 +26,7 @@ const titleFont = (lang: string) => (comicFamily(lang) === "Luckiest" ? "Inter" 
 export type AutoProps = {
   style?: string; width: number; height: number; duration: number; voice: string; music?: string; musicVolume?: number;
   subreddit: string; title: string; partLabel?: string; titleEnd: number; outroText?: string; outroStart?: number;
-  cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string }>;
+  cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string; species?: string }>;
   scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[]; lang?: string;
   choice?: { q: string; a: string; b: string }; choiceStart?: number; // Abstimmung am Ende (Stile mit "choice": true)
 };
@@ -51,9 +53,11 @@ export const TALK: Record<string, string> = {
 
 export const BUST = new Set(["ArmsCrossed", "BlazerBlackTee", "ButtonShirt", "Coffee", "Device", "DotJacket", "Dress", "Explaining", "FurJacket", "Gaming", "Geek", "Hoodie", "Killer", "Paper", "PocketShirt", "PointingUp", "PoloSweater", "Selena", "Shirt", "ShirtCoat", "ShirtFilled", "SportyShirt", "StripedShirt", "Sweater", "SweaterDots", "Thunder", "Turtleneck", "Whatever"]);
 
-export const Setting: React.FC<{ kind: string; label?: string; floorY: number }> = ({ kind, label }) => {
+export const Setting: React.FC<{ bg: string; kind: string; label?: string; floorY: number }> = ({ bg, kind, label, floorY }) => {
   const SW = React.useContext(StageW);
   const cx = SW / 2;
+  const t = useCurrentFrame() / 30;
+  if (isSpace(kind)) return <svg width={SW} height={1920} style={{ position: "absolute", inset: 0, overflow: "visible" }}>{spaceSet(comic, comic, kind, { SW, floor: floorY, t, bg, label })}</svg>;
   switch (kind) {
     case "kitchen":
       return (<><Plant x={cx - 480} y={1150} /><Fridge x={cx + 60} y={740} /></>);
@@ -103,7 +107,7 @@ export type SceneProps = { sc: Scene; cast: AutoProps["cast"]; idx: number; lang
 const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const SW = React.useContext(StageW);
   const style = React.useContext(StyleContext);
-  const Figure = style.Actor ?? Toon, Back = style.Backdrop ?? Backdrop, Place = style.Setting ?? Setting, Thing = style.Item ?? Item;
+  const Figure = style.Actor ?? ComicActor, Back = style.Backdrop ?? Backdrop, Place = style.Setting ?? Setting, Thing = style.Item ?? Item;
   const cx = SW / 2;
   const spread = Math.min(SW * 0.3, 700);
   const dur = sc.end - sc.start;
@@ -113,7 +117,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const n = sc.actors.length;
   const pos: Record<string, { x: number; y: number; h: number }> = {};
   const toons = sc.actors.map((a, i) => {
-    const look = cast[a.id] ?? { hair: "Short", color: "#ffd54f" };
+    const look: AutoProps["cast"][string] = cast[a.id] ?? { hair: "Short", color: "#ffd54f" };
     const close = a.size === "close" || BUST.has(a.body);
     const sh = n >= 3 ? 0.86 : 1;
     const h = (close ? 900 : 1060) * sh;
@@ -128,7 +132,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
     if (moveX) anims.unshift([moveX[1], "idle"]);
     const tf = TALK[a.face] ?? "Explaining";
     return (
-      <Figure key={a.id + i} {...(look as any)} id={a.id} cast={cast} index={Object.keys(cast).indexOf(a.id)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
+      <Figure key={a.id + i} {...(look as any)} id={a.id} dome={needsDome(sc.setting, look.species)} cast={cast} index={Object.keys(cast).indexOf(a.id)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
         talk={a.talk ? [[0.05, dur - 0.15]] : []} x={x} y={y} h={h} crop={close} anim={anim as any} anims={anims}
         flip={a.flip} moveX={moveX} enter={moveX ? undefined : 0} />
     );
@@ -259,7 +263,10 @@ const CutFlash: React.FC<{ cuts: number[] }> = ({ cuts }) => {
   return o > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: o * 0.6 }} /> : null;
 };
 
-const SFX_OK = new Set(["whoosh", "pop", "pop", "slap", "boing", "scratch", "sizzle", "ding", "boom", "wahwah", "tada"]);
+const SFX_OK = new Set(["whoosh", "pop", "pop", "slap", "boing", "scratch", "sizzle", "ding", "boom", "wahwah", "tada", "laser", "alarm", "beep", "hiss", "warp", "beam"]);
+
+// Weltraum-Gegenstände klingen, wenn sie erscheinen
+const ITEM_SFX: Record<string, string> = { ship: "warp", laser: "laser", console: "beep" };
 
 const TO_CLOSE: Record<string, string> = {
   ShirtPantsWB: "Shirt", WalkingWB: "Shirt", PointingFingerWB: "PointingUp", CrossedArmsWB: "ArmsCrossed", BlazerPantsWB: "BlazerBlackTee",
@@ -302,7 +309,7 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
     const dur = sc.end - sc.start;
     const beat = sc.start + Math.min(dur - 0.3, Math.max(0.2, (sc.beat ?? 0.5) * dur));
     if (i > 0) sfx.push([sc.start, "whoosh", 0.45]);
-    if (sc.item && sc.item !== "none") sfx.push([sc.start + 0.25, "pop", 0.55]);
+    if (sc.item && sc.item !== "none") sfx.push([sc.start + 0.25, ITEM_SFX[sc.item] ?? "pop", 0.55]);
     if (sc.bubble) sfx.push([sc.start + 0.3, "pop", 0.5]);
     if (sc.word) sfx.push([beat, sc.beat_sfx && SFX_OK.has(sc.beat_sfx) ? sc.beat_sfx : "boing", 0.6]);
     else if (sc.beat_sfx && SFX_OK.has(sc.beat_sfx)) sfx.push([beat, sc.beat_sfx, 0.6]);
