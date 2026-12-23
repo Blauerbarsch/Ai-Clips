@@ -13,6 +13,7 @@ Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, l
 - **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten), Früchte-Drama (sprechende Früchte mit Kleidung in derselben Comic-Welt) oder POV-Comic (alles aus den Augen der Hauptfigur, mit eigenen Händen im Bild). Alle rendern ohne Grafikkarte.
 - **Stil Strichmännchen:** runde Köpfe, Strichbeine, bunte Pullis und Räume mit Licht; die Figuren gestikulieren und reden im Takt der Stimme. Am Ende des letzten Parts stimmen die Zuschauer mit A oder B ab.
 - **Stil Papierfiguren:** gebastelter Trickfilm aus ausgeschnittenem Papier mit Musterklammern, Papierstruktur und Schnipsel-Schrift. Bewegt sich absichtlich ruckelig wie Legetrick.
+- **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (48 selbst geschriebene Storys, jede auf Deutsch und Englisch, 12 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
