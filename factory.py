@@ -23,7 +23,7 @@ import numpy as np
 import soundfile as sf
 import yaml
 
-from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
+from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles
 from rvf import lang as langs
 from rvf import llm, planner, setup, storage
 from rvf.db import DB
@@ -189,7 +189,7 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
     os.makedirs(jdir, exist_ok=True)
     try:
         sf.write(os.path.join(jdir, "voice.wav"), audio, tts.SR)
-        props = {"width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
+        props = {"style": prof["visual"], "width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
                  "voice": job + "/voice.wav", "music": "music.wav", "musicVolume": prof.get("music_volume", 0.13),
                  "subreddit": row.get("subreddit") or prof.get("subreddit_label", ""), "title": tl[0][2],
                  "partLabel": part_label or "", "titleEnd": round(tl[0][1] + 0.35, 3),
@@ -313,8 +313,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     prof["voice"] = langs.resolve_voice(prof, lang, opts.get("voice"), opts.get("speed"), log)
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
-    if prof.get("visual") not in ("cartoon",):  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
-        prof["visual"] = "cartoon"
+    prof["visual"] = styles.or_default(prof.get("visual"))  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)
 
@@ -333,7 +332,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         return tts.trim_silence(eng.synth(text, voice))
 
     plan = None
-    if prof.get("visual") == "cartoon":
+    if prof["visual"] in styles.STYLES:   # alle Stile zeichnen denselben Szenenplan
         plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.cartoon.json")
         if os.path.exists(plan_path):
             with open(plan_path, encoding="utf-8") as f:
@@ -401,8 +400,9 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         audio, tl = _assemble(clips, pauses)
         duration = len(audio) / tts.SR
         card_end = tl[0][1] + g["title_pause"] * 0.6
-        stem = f"{row['id']}_p{pi}" if n > 1 else row["id"]
-        if prof.get("visual") == "cartoon":
+        stem = row["id"] if prof["visual"] == "cartoon" else f"{row['id']}_{prof['visual']}"   # je Stil eine eigene Datei
+        stem += f"_p{pi}" if n > 1 else ""
+        if prof["visual"] in styles.STYLES:
             mp4 = os.path.join(outdir, stem + ".mp4")
             sent_ids = [0] + [i + 1 for i in idx]
             outro = ((langs.t(lang, "follow_banner", n=pi + 1) + "!", tl[-1][0]) if pi < n else None)

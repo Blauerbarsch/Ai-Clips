@@ -6,21 +6,22 @@ import { loadFont } from "@remotion/fonts";
 import { Backdrop, Bubble, Comic, INK, Particles, Pop, Punch, StageW, Toon } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
+import { getStyle, StyleContext } from "./styles";
 
 loadFont({ family: "Luckiest", url: staticFile("luckiest.woff2") });
 
-type Actor = {
+export type Actor = {
   id: string; x: number; size: "full" | "close"; body: string; face: string; face2?: string; anim: string; anim2?: string;
   talk: boolean; flip?: boolean; enter?: "none" | "left" | "right";
 };
-type Scene = {
+export type Scene = {
   start: number; end: number; bg: string; burst: boolean; setting: string; setting_label?: string;
   actors: Actor[]; word?: string; item?: string; item_label?: string; item_x?: number;
   bubble_actor?: string; bubble?: string; particles?: string; particles_actor?: string;
   punch?: boolean; beat?: number; beat_sfx?: string;
 };
 export type AutoProps = {
-  width: number; height: number; duration: number; voice: string; music?: string; musicVolume?: number;
+  style?: string; width: number; height: number; duration: number; voice: string; music?: string; musicVolume?: number;
   subreddit: string; title: string; partLabel?: string; titleEnd: number; outroText?: string; outroStart?: number;
   cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string }>;
   scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[];
@@ -33,22 +34,22 @@ export const calcAuto: CalculateMetadataFunction<AutoProps> = ({ props }) => ({
   fps: 30,
 });
 
-const BG: Record<string, [string, string, string]> = {
+export const BG: Record<string, [string, string, string]> = {
   blue: ["#4fc3f7", "#29b6f6", "#ffe0b2"], yellow: ["#ffd54f", "#ffca28", "#8d6e63"], green: ["#69f0ae", "#00e676", "#ffe0b2"],
   red: ["#ff5252", "#d50000", "#fff3e0"], purple: ["#b39ddb", "#9575cd", "#d7ccc8"], pink: ["#ff8a80", "#ff5252", "#fff3e0"],
   teal: ["#80deea", "#4dd0e1", "#ffe0b2"], orange: ["#ffab40", "#ff9100", "#fff3e0"], night: ["#283593", "#1a237e", "#5c6bc0"],
   gray: ["#b0bec5", "#90a4ae", "#eceff1"],
 };
 
-const TALK: Record<string, string> = {
+export const TALK: Record<string, string> = {
   Smile: "SmileTeeth", SmileBig: "SmileTeeth", Cute: "SmileTeeth", Cheeky: "SmileTeeth", LoveGrin: "LoveGrinTeeth", Calm: "Explaining",
   Angry: "VeryAngry", Rage: "VeryAngry", Serious: "Explaining", Contempt: "Explaining", Suspicious: "Explaining", Driven: "Explaining",
   Fear: "Hectic", ConcernedFear: "Hectic", Concerned: "Hectic", Awe: "Hectic", Tired: "Explaining", Solemn: "Explaining", Blank: "Explaining",
 };
 
-const BUST = new Set(["ArmsCrossed", "BlazerBlackTee", "ButtonShirt", "Coffee", "Device", "DotJacket", "Dress", "Explaining", "FurJacket", "Gaming", "Geek", "Hoodie", "Killer", "Paper", "PocketShirt", "PointingUp", "PoloSweater", "Selena", "Shirt", "ShirtCoat", "ShirtFilled", "SportyShirt", "StripedShirt", "Sweater", "SweaterDots", "Thunder", "Turtleneck", "Whatever"]);
+export const BUST = new Set(["ArmsCrossed", "BlazerBlackTee", "ButtonShirt", "Coffee", "Device", "DotJacket", "Dress", "Explaining", "FurJacket", "Gaming", "Geek", "Hoodie", "Killer", "Paper", "PocketShirt", "PointingUp", "PoloSweater", "Selena", "Shirt", "ShirtCoat", "ShirtFilled", "SportyShirt", "StripedShirt", "Sweater", "SweaterDots", "Thunder", "Turtleneck", "Whatever"]);
 
-const Setting: React.FC<{ kind: string; label?: string; floorY: number }> = ({ kind, label }) => {
+export const Setting: React.FC<{ kind: string; label?: string; floorY: number }> = ({ kind, label }) => {
   const SW = React.useContext(StageW);
   const cx = SW / 2;
   switch (kind) {
@@ -96,8 +97,11 @@ const Setting: React.FC<{ kind: string; label?: string; floorY: number }> = ({ k
   }
 };
 
-const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> = ({ sc, cast, idx }) => {
+export type SceneProps = { sc: Scene; cast: AutoProps["cast"]; idx: number };
+const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx }) => {
   const SW = React.useContext(StageW);
+  const style = React.useContext(StyleContext);
+  const Figure = style.Actor ?? Toon, Back = style.Backdrop ?? Backdrop, Place = style.Setting ?? Setting, Thing = style.Item ?? Item;
   const cx = SW / 2;
   const spread = Math.min(SW * 0.3, 700);
   const dur = sc.end - sc.start;
@@ -122,7 +126,7 @@ const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> =
     if (moveX) anims.unshift([moveX[1], "idle"]);
     const tf = TALK[a.face] ?? "Explaining";
     return (
-      <Toon key={a.id + i} {...(look as any)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
+      <Figure key={a.id + i} {...(look as any)} id={a.id} index={Object.keys(cast).indexOf(a.id)} body={a.body} face={a.face} faces={faces} talkFace={a.talk && tf !== a.face ? tf : undefined}
         talk={a.talk ? [[0.05, dur - 0.15]] : []} x={x} y={y} h={h} crop={close} anim={anim as any} anims={anims}
         flip={a.flip} moveX={moveX} enter={moveX ? undefined : 0} />
     );
@@ -133,14 +137,14 @@ const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> =
   const wordLeft = random(`w${idx}`) > 0.5;
   return (
     <>
-      <Backdrop c1={c1} c2={c2} floor={floor} floorY={1480} burst={sc.burst} spin={sc.burst ? 6 + random(`s${idx}`) * 14 : 0} />
+      <Back bg={sc.bg} setting={sc.setting} c1={c1} c2={c2} floor={floor} floorY={1480} burst={sc.burst} spin={sc.burst ? 6 + random(`s${idx}`) * 14 : 0} />
       <Punch at={sc.punch ? [beat] : []} amount={0.08}>
-        <Setting kind={sc.setting} label={sc.setting_label} floorY={1480} />
+        <Place bg={sc.bg} kind={sc.setting} label={sc.setting_label} floorY={1480} />
         {sc.setting === "meeting" && <MeetingTable x={cx - 540} />}
         {toons}
         {sc.item && sc.item !== "none" && (
           <Pop at={0.25} x={ix} y={1130} wobble={3} damping={7}>
-            <Item kind={sc.item} label={sc.item_label || undefined} />
+            <Thing kind={sc.item} label={sc.item_label || undefined} />
           </Pop>
         )}
         {sc.particles && sc.particles !== "none" && (
@@ -282,7 +286,9 @@ const expand = (scenes: Scene[]): Scene[] => {
 };
 
 export const AutoStory: React.FC<AutoProps> = (raw) => {
-  const p = { ...raw, scenes: React.useMemo(() => expand(raw.scenes), [raw.scenes]) };
+  const style = getStyle(raw.style);
+  const p = { ...raw, scenes: React.useMemo(() => (style.expand ?? expand)(raw.scenes), [raw.scenes, style]) };
+  const SceneView = style.Scene ?? AutoScene, Caps = style.Captions ?? Captions, Card = style.TitleCard ?? TitleCard, Bar = style.TopBar ?? TopBar;
   const { fps, width, height } = useVideoConfig();
   const SW = Math.round((1920 * width) / height);
   const k = height / 1920;
@@ -302,26 +308,27 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: SW, height: 1920, scale: `${k}`, transformOrigin: "0 0", overflow: "hidden" }}>
-        <StageW.Provider value={SW}>
+        <StageW.Provider value={SW}><StyleContext.Provider value={style}>
           {p.scenes.map((sc, i) => {
             const from = Math.round(sc.start * fps);
             const to = Math.round(sc.end * fps);
             return (
               <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`Szene ${i + 1}`}>
-                <AutoScene sc={sc} cast={p.cast} idx={i} />
+                <SceneView sc={sc} cast={p.cast} idx={i} />
               </Sequence>
             );
           })}
-          <CutFlash cuts={p.scenes.slice(1).map((s) => s.start)} />
-          <TopBar sub={p.subreddit} hideUntil={p.titleEnd} />
-          <TitleCard title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} />
-          {p.captions && <Captions words={p.words} from={p.titleEnd - 0.05} hot={hot} />}
+          {style.Overlay && <style.Overlay />}
+          {style.flash !== false && <CutFlash cuts={p.scenes.slice(1).map((s) => s.start)} />}
+          <Bar sub={p.subreddit} hideUntil={p.titleEnd} />
+          <Card title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} />
+          {p.captions && <Caps words={p.words} from={p.titleEnd - 0.05} hot={hot} />}
           {p.outroText && p.outroStart != null && (
             <Sequence from={Math.round(p.outroStart * fps)} layout="none">
               <Pop x={SW / 2} y={430} rot={-5} damping={6}><Stamp text={p.outroText} size={p.outroText.length > 12 ? 92 : 130} color="#ff4500" /></Pop>
             </Sequence>
           )}
-        </StageW.Provider>
+        </StyleContext.Provider></StageW.Provider>
       </div>
       <Audio src={staticFile(p.voice)} />
       {p.music && <Audio src={staticFile(p.music)} volume={p.musicVolume ?? 0.13} loop />}
