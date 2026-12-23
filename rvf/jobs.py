@@ -1,0 +1,39 @@
+"""Gemeinsamer Einstieg für Web-Oberfläche und ComfyUI-Nodes: eine Story + Einstellungen -> Video(s)."""
+import datetime as dt
+import hashlib
+import os
+
+FORMATS = {
+    "9:16 (Reels, TikTok, Shorts)": (1080, 1920),
+    "4:5 (Instagram Feed)": (1080, 1350),
+    "1:1 (Quadrat)": (1080, 1080),
+    "16:9 (YouTube)": (1920, 1080),
+}
+QUALITY = {"1080p": 1.0, "720p": 2 / 3, "1440p": 4 / 3}
+LOOKS = {"2D-Comic (Sticker-Cartoon)": "cartoon", "Low-Poly-3D": "lowpoly", "Diorama (KI-Bilder über ComfyUI)": "diorama"}
+VOICES = ["am_michael", "am_adam", "am_puck", "am_onyx", "am_fenrir", "af_heart", "af_bella", "af_nicole",
+          "af_sarah", "af_sky", "bm_lewis", "bm_george", "bf_emma", "bf_isabella"]
+
+
+def size_for(fmt, quality):
+    w, h = FORMATS.get(fmt, (1080, 1920))
+    f = QUALITY.get(quality, 1.0)
+    return int(w * f) // 2 * 2, int(h * f) // 2 * 2
+
+
+def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Shorts)", quality="1080p",
+               parts="auto", part_seconds=85, voice=None, speed=None, captions=True, visual="cartoon",
+               author=None, subreddit=None, log=print):
+    import factory  # lazy: factory importiert diese Datei nicht
+    prof = cfg["profiles"][profile]
+    w, h = size_for(fmt, quality)
+    sid = "prompt_" + hashlib.sha1((title + body).encode()).hexdigest()[:10]
+    row = {"id": sid, "title": title, "body": body, "author": author or "", "subreddit": subreddit or "",
+           "score": 0}
+    outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
+    opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
+            "captions": captions, "visual": visual, "outdir": outdir, "max_parts": 10}
+    outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log)
+    if not outputs:
+        raise RuntimeError(reason or "Kein Video erzeugt")
+    return outputs
