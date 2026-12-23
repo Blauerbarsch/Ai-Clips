@@ -19,6 +19,8 @@ from rvf import lang as langs  # noqa: E402
 
 VENV_PY = os.path.join(FACTORY_DIR, ".venv", "Scripts", "python.exe") if os.name == "nt" else \
     os.path.join(FACTORY_DIR, ".venv", "bin", "python")
+if os.path.exists(os.path.join(FACTORY_DIR, "python", "python.exe")):     # Windows-Setup
+    VENV_PY = os.path.join(FACTORY_DIR, "python", "python.exe")
 
 
 def _call(fn, **kwargs):

@@ -1,0 +1,48 @@
+name: Windows-Setup
+# Baut das Setup, prüft es auf einem echten Windows und legt bei einem Tag v* einen Release an.
+# Windows-Minuten sind im privaten Repo knapp (ein Lauf: 10 bis 15), deshalb kein Lauf bei jedem Push.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    branches: ["claude/project-thread-836uyt"]
+    paths: ["packaging/**", ".github/workflows/windows.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version bestimmen
+        run: |
+          $v = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.0.9-test.${{ github.run_number }}" }
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Ungültige Version: $v" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - name: Bauen
+        run: packaging\windows\build.ps1 -Version $env:VERSION -Repo "${{ github.repository }}"
+      - name: Prüfen
+        run: packaging\windows\test.ps1 -Version $env:VERSION
+      - name: Bilder und Testvideo aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruefung
+          path: shots
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Release anlegen
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $pre = if ($env:VERSION -match '-') { @("--prerelease") } else { @() }
+          gh release create "${{ github.ref_name }}" "dist\AI-Clips-Setup-$env:VERSION.exe" --verify-tag --title "AI Clips $env:VERSION" --notes-file packaging\release-text.md @pre
+          if ($LASTEXITCODE) { exit 1 }

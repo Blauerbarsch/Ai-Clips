@@ -1,9 +1,18 @@
-"""Aktualisieren-Knopf: holt die neueste Version aus dem Git-Repo (ai-clips) und startet die Oberfläche neu.
+"""Aktualisieren-Knopf: holt die neueste Version und startet die Oberfläche neu.
+
+- Git-Klon (Linux, install.sh): neueste Version aus dem Repo (ai-clips).
+- Windows-Setup (release.json statt .git): neuestes Setup aus den GitHub-Releases, mit geprüfter Prüfsumme. Das Setup
+  tauscht nur Programmdateien und startet AI Clips danach wieder.
 Eigene Dateien bleiben unberührt: config.local.yaml, output/, cache/, models/, factory.db sind in .gitignore."""
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.error
+import urllib.request
 
 
 def _git(base, *args, check=True):
@@ -13,7 +22,69 @@ def _git(base, *args, check=True):
     return r.stdout.strip()
 
 
+# ---------------------------------------------------------------- Windows-Setup
+def release(base):
+    """Inhalt von release.json, wenn AI Clips über das Setup installiert wurde, sonst None."""
+    if os.path.exists(os.path.join(base, ".git")):
+        return None
+    try:
+        with open(os.path.join(base, "release.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _key(v):
+    """Vergleichbare Version: 0.1.0-beta.2 < 0.1.0-beta.10 < 0.1.0. None, wenn es keine Version ist."""
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:-(.+))?", v or "")
+    if not m:
+        return None
+    pre = tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in m[4].split(".")) if m[4] else ()
+    return tuple(int(x) for x in m.groups()[:3]), not pre, pre
+
+
+def newer_releases(rel):
+    """Neuere Versionen mit Setup-Datei, neueste zuerst. Vorab-Versionen nur, wenn schon eine installiert ist."""
+    url = os.environ.get("AICLIPS_UPDATE_URL") or f"https://api.github.com/repos/{rel['repo']}/releases?per_page=30"
+    req = urllib.request.Request(url, headers={"User-Agent": "ai-clips", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            found = json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("Neue Versionen sind noch nicht öffentlich abrufbar." if e.code == 404 else
+                           f"GitHub antwortet gerade nicht (Fehler {e.code}). Bitte später noch einmal versuchen.") from e
+    except (OSError, ValueError) as e:
+        raise RuntimeError("GitHub ist nicht erreichbar. Bitte die Internetverbindung prüfen.") from e
+    now, out = _key(rel["version"]), []
+    for r in found:
+        k = _key(r.get("tag_name"))
+        if not k or k <= now or r.get("draft") or (not k[1] and now[1]):
+            continue
+        for a in r.get("assets", []):
+            if re.fullmatch(r"AI-Clips-Setup-.+\.exe", a["name"]) and str(a.get("digest")).startswith("sha256:"):
+                out.append({"key": k, "version": r["tag_name"].lstrip("v"), "url": a["browser_download_url"],
+                            "size": a["size"], "sha": a["digest"][7:], "text": (r.get("body") or "").strip()})
+                break
+    return sorted(out, key=lambda x: x["key"], reverse=True)
+
+
+def setup_file(new):
+    return os.path.join(tempfile.gettempdir(), "ai-clips-update", f"AI-Clips-Setup-{new['version']}.exe")
+
+
+def run_setup(path):
+    """Startet das Setup losgelöst. Es beendet AI Clips, tauscht die Programmdateien und startet es wieder."""
+    log = os.path.join(os.path.dirname(path), "setup.log")
+    subprocess.Popen([path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={log}"], close_fds=True,
+                     creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) |
+                     getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+
+
+# ---------------------------------------------------------------- gemeinsam
 def version(base):
+    rel = release(base)
+    if rel:
+        return {"version": rel["version"], "date": rel.get("date", "")}
     if not os.path.isdir(os.path.join(base, ".git")):
         return {"version": "ohne Git installiert", "date": ""}
     try:
@@ -25,6 +96,13 @@ def version(base):
 
 def check(base):
     """Wie viele neue Versionen liegen im Repo? (für den Zähler in der Seitenleiste)"""
+    rel = release(base)
+    if rel:
+        try:
+            new = newer_releases(rel)
+        except RuntimeError as e:
+            return {"behind": 0, "log": [], "error": str(e)}
+        return {"behind": len(new), "error": "", "log": [line for n in new for line in ("Version " + n["version"], n["text"], "") if line]}
     if not os.path.isdir(os.path.join(base, ".git")):
         return {"behind": 0, "error": "kein Git-Klon"}
     try:

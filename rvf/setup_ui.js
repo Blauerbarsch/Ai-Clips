@@ -3,6 +3,7 @@
   const post = (a, b = {}) => api("/api/setup/" + a, b);
   const page = $("pg-setup");
   let S = null, T = null, timer = null;
+  const GERMAN = "voice:de_DE-thorsten-medium";
 
   page.innerHTML = `
     <div class="card" id="su-head" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -102,5 +103,12 @@
   $("su-try").onclick = () => run(["test"]);
 
   /* Beim allerersten Start von selbst öffnen, danach nur noch die Zahl in der Seitenleiste */
-  load().then(() => { if (S && !S.seen) { post("seen").catch(() => {}); go("setup"); } });
+  load().then(() => {
+    // Windows-Setup: Nötiges ohne Nachfrage laden, Umfang und Lizenzen standen schon im Setup. Nach einem Fehler entscheidet der Nutzer.
+    if (S && S.release && !S.ready && !S.task) {
+      const ids = S.items.filter(i => i.need && i.state === "bad").flatMap(i => i.actions).filter(a => a.missing).map(a => a.id);
+      if (actions().some(a => a.id === GERMAN && a.missing)) ids.push(GERMAN);
+      go("setup"); if (ids.length) run(ids);
+    }
+    if (S && !S.seen) { post("seen").catch(() => {}); go("setup"); } });
 })();
