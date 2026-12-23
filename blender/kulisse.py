@@ -45,7 +45,7 @@ def main():
             S = stil.stoff()
             bau(S)
             nach(.035)
-            if not eigen:
+            if not eigen and n != "space":   # dort steht hinten der Sternenhimmel
                 fang(S)
             A.shoot("raum/" + n, (-W / 2, Z0, W / 2, Z0 + H), (0, 0), 200, crop=False)
     for n, bau in getattr(stil, "THEKEN", {}).items():
