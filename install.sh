@@ -84,6 +84,15 @@ else
   echo "Kein ~/ComfyUI gefunden – übersprungen."
 fi
 
+log "Git-Anmeldung für den Aktualisieren-Knopf"
+# Privates Repo: in der Distrobox die gh-Anmeldung des Hosts mitbenutzen (kein neues Token).
+if [ -f /run/.containerenv ] && command -v distrobox-host-exec >/dev/null 2>&1 \
+   && distrobox-host-exec gh auth status >/dev/null 2>&1; then
+  git -C "$DIR" config credential.helper '!distrobox-host-exec gh auth git-credential'
+elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+  git -C "$DIR" config credential.helper '!gh auth git-credential'
+fi
+
 chmod +x start.sh scripts/*.sh
 log "Fertig"
 echo "Start: Symbol „AI Clips“ im App-Menü/Desktop oder ./start.sh"
