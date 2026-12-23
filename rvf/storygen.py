@@ -3,10 +3,12 @@ Benutzt das eingestellte Sprachmodell (rvf/llm.py), normalerweise lokal. Lange S
 weil lokale Modelle in einem Rutsch zu kurz schreiben."""
 import re
 
+from . import lang as langs
 from . import llm
+from .textproc import tail
 
 WORDS_PER_SECOND = 2.7   # Kokoro bei Tempo ~1.15
-LANGUAGES = {"de": "German", "en": "English"}
+LANGUAGES = langs.LLM_NAMES
 
 STYLE = ("You write gripping first-person stories in the style of popular Reddit story posts, to be read aloud by a "
          "narrator in a short video. Plain spoken language, short sentences, concrete details, dialogue in quotes, a "
@@ -28,13 +30,19 @@ class NullJob:
 
 
 def lang_code(language, default="en"):
+    """Kürzel aus „de“, „German“, „Deutsch“ oder „de-DE“; unbekannt oder leer: default."""
     l = str(language or "").strip().lower()
-    return "de" if l.startswith(("de", "ger")) else "en" if l.startswith("en") else default
+    for names in (LANGUAGES, langs.LANGS, langs.NATIVE):
+        for code, name in names.items():
+            if l and l == name.lower():
+                return code
+    code = re.split(r"[-_]", l)[0]
+    return code if code in LANGUAGES else default
 
 
 def ask(job, system, user, words, prefix="", temperature=1.0):
     """Fließtext vom Modell, mit Live-Anzeige. words = erwartete Länge (begrenzt Endlosschleifen)."""
-    return tidy(llm.chat(system, user, max_tokens=int(words * 4 + 400), temperature=temperature,
+    return tidy(llm.chat(system, user, max_tokens=int(words * 6 + 400), temperature=temperature,
                          on_text=lambda t: job.show(prefix + t), cancelled=job.cancelled,
                          on_wait=lambda: job.step("Warte, bis das Video fertig gerendert ist")))
 
@@ -73,7 +81,7 @@ def write_long(job, outline, words, language, extra=""):
         user = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
                 f"People and places: {outline['people_and_places']}\n{extra}\n\nOutline of the whole story:\n{plan}\n\n")
         if body:
-            user += f"The story so far ends like this:\n...{' '.join(body.split()[-130:])}\n\n"
+            user += f"The story so far ends like this:\n...{tail(body, 130)}\n\n"
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
                  + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ")
                  + ("Bring the story to a satisfying end." if last else "Stop after this section, do not end the story yet."))

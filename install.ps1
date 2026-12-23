@@ -40,7 +40,7 @@ foreach ($f in "kokoro-v1.0.onnx", "voices-v1.0.bin") {
   }
 }
 & "$Dir\.venv\Scripts\python.exe" -m rvf.tts models
-if ($LASTEXITCODE -ne 0) { Write-Host "Deutsche Stimmen konnten nicht geladen werden, das Programm versucht es beim ersten Gebrauch erneut." }
+if ($LASTEXITCODE -ne 0) { Write-Host "Deutsche Stimmen konnten nicht geladen werden, das Programm lädt sie unter „Stile & Sounds“ per Klick." }
 
 Step "Renderer (Remotion + Low-Poly)"
 Push-Location cartoon; & "$NodeDir\npm.cmd" install --no-audit --no-fund; & "$NodeDir\npx.cmd" remotion browser ensure; Pop-Location

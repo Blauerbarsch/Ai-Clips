@@ -182,7 +182,7 @@ export const Comic: React.FC<{ size: number; color?: string; stroke?: number; ch
 }) => (
   <div
     style={{
-      fontFamily: "Luckiest",
+      fontFamily: "var(--comic, Luckiest)", fontWeight: "var(--comic-weight, 400)" as any,
       fontSize: size,
       color,
       WebkitTextStroke: `${stroke}px ${INK}`,
@@ -191,7 +191,8 @@ export const Comic: React.FC<{ size: number; color?: string; stroke?: number; ch
       lineHeight: 1,
       whiteSpace: "nowrap",
       textAlign: "center",
-      letterSpacing: 2,
+      letterSpacing: "var(--comic-gap, 2px)",
+      direction: "var(--comic-dir, ltr)" as any,
       ...style,
     }}
   >
