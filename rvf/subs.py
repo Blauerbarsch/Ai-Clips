@@ -2,6 +2,10 @@
 Schlüsselwörter größer + in Zweitfarbe mit kleinem Wackler, wörtliche Rede in
 Sprechblasen-Boxen. Das ist der Kern des eigenen Looks."""
 import re
+import unicodedata
+from functools import lru_cache
+
+from .textproc import CJK
 
 STRONG = {"never", "always", "suddenly", "police", "dead", "died", "blood", "money", "fired", "screamed",
           "screaming", "lawyer", "cops", "divorce", "pregnant", "cheating", "cheated", "wedding", "everything",
@@ -27,7 +31,40 @@ def ass_color(hex_color, alpha="00"):
 
 
 def is_dialogue(text):
-    return bool(re.match(r"^[\"“„»]", text.strip()))
+    return bool(re.match(r"^[\"“„»«「『]", text.strip()))
+
+
+@lru_cache(2)
+def _phrases(kana):
+    import budoux
+    return budoux.load_default_japanese_parser() if kana else budoux.load_default_simplified_chinese_parser()
+
+
+def tokens(text):
+    """Wörter für die Untertitel. Japanisch und Chinesisch werden in kurze Sinnabschnitte geteilt."""
+    kana, out = bool(re.search(r"[\u3040-\u30ff]", text)), []
+    for w in text.split():
+        parts = [w]
+        if re.search(f"[{CJK}]", w):
+            try:
+                parts = _phrases(kana).parse(w)
+            except ImportError:      # Paket fehlt noch: feste Stücke
+                parts = re.findall(r".{1,5}[、。！？，]*", w)
+        for p in parts:
+            if out and not re.search(r"[\w„“«\"¿¡「『]", p):   # einzelnes Satzzeichen, z. B. französisch „ !“
+                out[-1] += p
+            else:
+                out.append(p)
+    return out
+
+
+def _syllables(core):
+    if re.search(f"[{CJK}]", core):
+        return len(core)
+    base = "".join(c for c in unicodedata.normalize("NFD", core.lower()) if not unicodedata.combining(c))
+    if re.search(r"[a-zа-яαω]", base):
+        return len(re.findall(r"[aeiouyаеєиіоуыэюяәөүұαεηιουω]+", base))
+    return len(core) / 2.5            # Arabisch, Hindi, Koreanisch …: grob nach Länge
 
 
 def word_times(timeline):
@@ -35,15 +72,15 @@ def word_times(timeline):
     Rückgabe: [(start, end, wort, ist_dialog)]"""
     words = []
     for start, end, text in timeline:
-        toks = text.split()
+        toks = tokens(text)
         if not toks:
             continue
         dlg = is_dialogue(text)
         weights = []
         for w in toks:
             core = re.sub(r"[^\w']", "", w)
-            wt = max(1.0, len(re.findall(r"[aeiouyäöü]+", core.lower()))) + 0.15 * len(core)
-            if re.search(r"[,;:—-]$", w):
+            wt = max(1.0, _syllables(core)) + 0.15 * len(core)
+            if re.search(r"[,;:—،؛、，；：-]$", w):
                 wt += 1.2
             if re.fullmatch(r"\d+", core):
                 wt += len(core) * 0.8

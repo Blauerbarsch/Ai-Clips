@@ -5,7 +5,7 @@
        source  null oder {kind, id, url, subreddit, author}; bleibt bei jeder Bearbeitung unverändert
        opts    weglassen: Text nur öffnen. {start: true}: sofort bearbeiten, ohne weiteren Klick.
                op            "retell" (Standard bei fremden Beiträgen), "rephrase", "shorten", "lengthen", "translate", "custom"
-               language      "de" | "en" (sonst wie der Text)
+               language      Kürzel aus rvf/lang.py, z. B. "de", "en", "fr" (sonst wie der Text)
                target_words  gewünschte Länge, style = "" | casual | funny | dramatic | creepy | simple, wish = eigener Wunsch
                use           true: das fertige Ergebnis direkt in „Erstellen“ übernehmen
        Rückgabe true, oder false, wenn gerade noch ein Text bearbeitet wird.
@@ -17,10 +17,10 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
  const OPS=[["retell","Frei nacherzählen","neue Namen, Orte und Details","Nimmt nur die Grundidee und schreibt eine neue Geschichte daraus. Für fremde Beiträge ist das die Voreinstellung, weil der Originaltext dem Autor gehört. Eine rechtliche Garantie ist es nicht."],
   ["rephrase","Umformulieren","gleiche Handlung, neue Worte","Jeder Satz wird neu formuliert, Handlung und Namen bleiben. Bei fremden Beiträgen ist „Frei nacherzählen“ die sicherere Wahl."],
   ["shorten","Kürzen","auf eine Wunschlänge","Das Wichtigste und das Ende bleiben erhalten."],["lengthen","Verlängern","mehr Details und Dialoge","Die Handlung bleibt gleich, sie wird nur ausführlicher erzählt."],
-  ["translate","Übersetzen","Deutsch oder Englisch","Vollständig übersetzt, in natürlicher Sprache."],["split","In Parts teilen","für mehrere Videos","Der Text bleibt unverändert. Das Sprachmodell sucht spannende Schnittstellen, ohne Modell wird gleichmäßig geteilt."],
+  ["translate","Übersetzen","in jede angebotene Sprache","Vollständig übersetzt, in natürlicher Sprache. Am besten kann das lokale Modell Deutsch, Englisch und andere große Sprachen. Bei kleinen Sprachen macht es mehr Fehler, dort bitte jemanden gegenlesen lassen, der die Sprache spricht."],["split","In Parts teilen","für mehrere Videos","Der Text bleibt unverändert. Das Sprachmodell sucht spannende Schnittstellen, ohne Modell wird gleichmäßig geteilt."],
   ["custom","Eigener Wunsch","sag, was sich ändern soll","Beschreibe unten, was anders werden soll. Der Rest bleibt, wie er ist."]];
  let OP="rephrase",SRC=null,LANG="",HIST=[],TASK=null,BUSY=false,PARTS=[];
- const words=()=>$("tx-body").value.split(/\s+/).filter(Boolean).length;
+ const words=()=>countWords($("tx-body").value);
  const de=()=>{const t=" "+$("tx-body").value.slice(0,3000).toLowerCase()+" ";const c=r=>(t.match(r)||[]).length;return c(/\b(und|der|die|das|ich|nicht|ist|war|ein|eine)\b/g)>c(/\b(and|the|i|not|is|was|a|my|to|of)\b/g)};
  $("tx-ops").innerHTML=OPS.map(o=>`<button data-op="${o[0]}"><b>${o[1]}</b><span>${o[2]}</span></button>`).join("");
  $("tx-parts").innerHTML+=Array.from({length:19},(_,i)=>`<option>${i+2}</option>`).join("");
@@ -32,7 +32,7 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
  function info(){const n=words();$("tx-info").textContent=`${n} Wörter, etwa ${Math.round(n/2.7)} Sekunden gesprochen`;try{localStorage.setItem("aiclips_text",JSON.stringify({title:$("tx-title").value,body:$("tx-body").value,source:SRC,language:LANG}))}catch(e){}}
  function source(){$("tx-src").hidden=!SRC;if(!SRC)return;const u=/^https:\/\//.test(SRC.url||"")?SRC.url:"";$("tx-src").innerHTML=`Fremder Beitrag${SRC.author?" von u/"+esc(SRC.author):""}${SRC.subreddit?" aus r/"+esc(SRC.subreddit):""}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Original ansehen</a>`:""}<br>Der Text gehört dem Autor. Bitte nicht wörtlich verwenden.`}
  function put(d){$("tx-title").value=d.title||"";$("tx-body").value=d.body||"";SRC=d.source||null;LANG=d.language||"";source();info();suggest();parts([])}
- const cur=()=>({title:$("tx-title").value.trim(),body:$("tx-body").value.trim(),source:SRC,language:LANG||(de()?"de":"en")});
+ const cur=()=>({title:$("tx-title").value.trim(),body:$("tx-body").value.trim(),source:SRC,language:LANG});
  function push(){HIST.push(cur());HIST=HIST.slice(-30);$("tx-undo").disabled=false}
  function parts(p){PARTS=p;$("tx-partsbox").hidden=!p.length;$("tx-partlist").innerHTML=p.map((x,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b style="flex:1">${esc(x.title)}</b><span class="tiny">${x.words} Wörter · etwa ${Math.round(x.words/2.7)} s</span><button class="btn" data-tp="${i}">In „Erstellen“ übernehmen</button></div><textarea rows="7" data-tb="${i}">${esc(x.body)}</textarea></div>`).join("");
   document.querySelectorAll("[data-tb]").forEach(t=>t.oninput=()=>PARTS[+t.dataset.tb].body=t.value);

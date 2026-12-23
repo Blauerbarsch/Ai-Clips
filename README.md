@@ -14,7 +14,7 @@ Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, l
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (48 selbst geschriebene Storys, jede auf Deutsch und Englisch, 12 davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
-- **Sprachen:** Deutsch und Englisch für Story, Stimme, Untertitel, „Teil 2“-Hinweis, Hashtags und Hörproben. Bei eigenem Text erkennt das Programm die Sprache und wählt eine passende Stimme
+- **Sprachen:** 50 Sprachen für Story, Stimme, Untertitel (auch kyrillisch, arabisch, indische Schriften, Chinesisch, Japanisch, Koreanisch), „Teil 2“-Hinweis, Hörproben und „Text bearbeiten“. Die Sprache deines Textes wird erkannt. Außer Englisch und einer deutschen Stimme lädst du Stimmen erst per Klick, siehe [Stimmen und Lizenzen](#stimmen-und-lizenzen)
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
@@ -68,7 +68,7 @@ Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, `install.s
 | [Flux.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell), [Wan 2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache 2.0 | ja |
 
 Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf der Stimme „lessac“ auf, deren
-[Lizenz](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html) nur Forschung erlaubt.
+[Lizenz](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html) nur Forschung erlaubt. Alle weiteren Stimmen und Lizenzen stehen unter [Stimmen und Lizenzen](#stimmen-und-lizenzen).
 
 ## Benutzen
 - **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
@@ -184,16 +184,34 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Eigene Storys in die Sammlung**: in `library/texte/<profil>.txt` eintragen (Aufbau steht in `library/build.py`), dann `python library/build.py`
 
 ## Stimmen und Lizenzen
-Alle Stimmen laufen lokal. Neue Stimmen lädt das Programm beim ersten Gebrauch nach `models/`.
+Alle Stimmen laufen lokal. Unter **Stile & Sounds → Stimmen** wählst du eine Sprache, siehst Größe und Lizenz und klickst auf
+„Laden“. Was schon im Ordner `models/` liegt, zählt als geladen. In ComfyUI und auf der Kommandozeile wird eine fehlende
+Stimme beim ersten Gebrauch geladen.
 
-| Stimmen | Sprache | Lizenz |
-|---|---|---|
-| Kokoro (14 Stimmen) | Englisch | Apache 2.0 |
-| Frau 1-5, Mann 1-5 (Supertonic 3, etwa 400 MB) | Deutsch und Englisch | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
-| Thorsten (neutral, amüsiert, wütend, flüsternd) | Deutsch | CC0 |
-| Kerstin | Deutsch | CC0, Basismodell mit Hi-Fi TTS (CC BY 4.0) trainiert |
+| Stimmen | Sprachen | Größe | Lizenz |
+|---|---|---|---|
+| Kokoro (14 Stimmen) | Englisch | 354 MB | Apache 2.0 |
+| Supertonic 3 (Frau 1-5, Mann 1-5) | 31 Sprachen in einem Paket: Arabisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Hindi, Indonesisch, Italienisch, Japanisch, Koreanisch, Kroatisch, Lettisch, Litauisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch, Vietnamesisch | 400 MB | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
+| Piper: Thorsten (neutral oder mit Gefühl), Kerstin | Deutsch | je 63-77 MB | CC0 (Kerstin: Basismodell mit Hi-Fi TTS, CC BY 4.0) |
+| Piper: Chaowen, Edon, Ganji, Chitwan, Talesyntese, Nationalbibliothek | Chinesisch, Albanisch, Persisch, Nepalesisch, Norwegisch | je 63-77 MB | CC0 |
+| Piper: Universität Bangor, Maider, Antton, Talrómur, ISSAI | Walisisch, Baskisch, Isländisch, Kasachisch | je 63-128 MB | CC BY 4.0 |
+| Piper: Google-Stimmen, Ona | Afrikaans, Bengalisch, Gujarati, Kannada, Malayalam, Marathi, Nepalesisch, Singhalesisch, Tamil, Telugu, Katalanisch | je 63-77 MB | CC BY-SA |
 
-Bewusst nicht dabei: Piper `thorsten-high`, weil sie auf der Stimme „lessac“ aufbaut, deren Daten nur für Forschung frei sind.
+Bei CC BY und CC BY-SA steht die Namensnennung automatisch in der Beschreibung zum Video.
+
+**Qualität:** Jede Sprache wurde vorgelesen und mit einer Spracherkennung zurückgelesen. Das prüft nur, ob man die Wörter
+versteht, nicht ob es natürlich klingt. Muttersprachler haben nichts davon geprüft, auch nicht die kurzen Einblendungen
+wie „Folgt für Teil 2“ (`rvf/lang_data.py`).
+- **Gut verständlich:** alle Sprachen von Supertonic, dazu Afrikaans, Baskisch, Chinesisch, Kasachisch, Katalanisch, Norwegisch,
+  Persisch, Walisisch.
+- **Schwächer:** Albanisch, Isländisch, Kannada, Marathi, Nepalesisch.
+- **Schwach oder nicht sicher prüfbar:** Bengalisch, Gujarati, Malayalam, Singhalesisch, Tamil, Telugu.
+
+Bewusst nicht dabei: Piper `thorsten-high`, weil sie auf der Stimme „lessac“ aufbaut, deren Daten nur für Forschung frei
+sind. Thai, Hebräisch, Luxemburgisch und Kurdisch gibt es nur mit nicht kommerzieller Lizenz. Bei Urdu, Swahili, Georgisch
+und Armenisch ist die Lizenz der Aufnahmen unklar.
+
+**Schriften:** Baloo, Rubik, Dela Gothic One, Jua und Noto Sans (alle SIL Open Font License), Luckiest Guy (Apache 2.0).
 
 ## Hinweise
 - Die Storys der Sammlung sind frei erfunden. Das steht auch in der Beschreibung zum Video.

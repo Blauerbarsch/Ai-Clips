@@ -157,6 +157,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div><label>Sek. pro Part</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div></div>
    <div class="row"><div><label>Stimme</label><div style="display:flex;gap:6px"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div></div>
     <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
+   <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
    <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><span class="hint" id="est"></span></div>
   </div>
@@ -221,7 +222,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <p class="hint" id="tx-hint"></p>
    <div id="tx-o-len"><label for="tx-words">Neue Länge in Wörtern</label><input type="number" id="tx-words" min="20" max="15000" step="10"></div>
    <div id="tx-o-split" class="row"><div><label for="tx-parts">Anzahl Parts</label><select id="tx-parts"><option value="">passend zur Länge</option></select></div><div><label for="tx-secs">Sekunden pro Part</label><input type="number" id="tx-secs" min="15" max="180" step="5" value="60"></div></div>
-   <div class="row"><div id="tx-o-lang"><label for="tx-lang">Sprache danach</label><select id="tx-lang"><option value="">wie der Text</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+   <div class="row"><div id="tx-o-lang"><label for="tx-lang">Sprache danach</label><select id="tx-lang"><option value="">wie der Text</option></select></div>
     <div id="tx-o-style"><label for="tx-style">Ton</label><select id="tx-style"><option value="">unverändert</option><option value="casual">locker</option><option value="funny">lustig</option><option value="dramatic">dramatisch</option><option value="creepy">gruselig</option><option value="simple">ganz einfache Worte</option></select></div></div>
    <div id="tx-o-wish"><label for="tx-wish">Eigener Wunsch</label><textarea id="tx-wish" rows="2" placeholder="z. B. Die Chefin soll am Ende selbst gefeuert werden"></textarea></div>
    <div class="actions"><button class="btn pri" id="tx-go"><svg class="i"><use href="#i-zap"/></svg>Los</button><button class="btn" id="tx-stop" hidden>Abbrechen</button><span class="hint" id="tx-label"></span></div>
@@ -247,7 +248,9 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 <!-- STILE & SOUNDS -->
 <section class="page" id="pg-looks">
  <h2>Stile</h2><div class="lookbig" id="lookbig"></div>
- <h2>Stimmen</h2><p class="hint" style="margin-top:-4px">Die erste Hörprobe einer Stimme dauert ein paar Sekunden, danach ist sie gespeichert.</p><div class="sounds" id="vlist2"></div>
+ <h2>Stimmen</h2><p class="hint" style="margin-top:-4px">Alle Stimmen laufen auf deinem Rechner. Eine Sprache wird erst geladen, wenn du auf „Laden“ klickst. Die erste Hörprobe dauert ein paar Sekunden.</p>
+ <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><label for="vlang" style="margin:0">Sprache</label><select id="vlang" style="width:auto"></select></div>
+ <p class="hint" id="vnote" hidden></p><div class="sounds" id="vlist2"></div>
  <h2>Musik</h2><div class="sounds" id="mlist"></div>
  <h2>Soundeffekte</h2><p class="hint" style="margin-top:-4px">Setzt der 2D-Comic automatisch bei Schnitten, Comic-Wörtern und Gags.</p><div class="sounds" id="xlist"></div>
 </section>
@@ -294,7 +297,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 <dialog id="ask"><b id="askt" style="display:block;margin-bottom:8px"></b><p class="hint" id="askb" style="margin:0 0 16px"></p><div class="actions" style="justify-content:flex-end;margin:0"><button class="btn" id="askno">Abbrechen</button><button class="btn pri" id="askyes">OK</button></div></dialog>
 <dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
 <audio id="aud"></audio>
-<script>
+<script src="/voices.js"></script><script>
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
@@ -331,24 +334,28 @@ async function play(src,btn){const a=$("aud");if(PLAYING===src&&!a.paused){a.pau
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
- fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),Object.entries(o.languages),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
+ fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text)}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
  document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create")});
- $("vlist2").innerHTML=Object.entries(o.languages).map(([l,n])=>`<h2 style="grid-column:1/-1;margin:14px 0 0">${n}</h2>`+voicesFor(l).map(v=>{const x=o.voice_info[v];return `<div class="li" title="Lizenz: ${esc(x.license)}"><div class="tile b">${ICON("mic")}</div><div class="tx"><b>${esc(x.name)}</b><span class="tiny">${x.gender==="f"?"weiblich":"männlich"}, ${esc(x.note)}</span></div><button class="ib" data-voice="${v}" data-vlang="${l}" title="Anhören">${ICON("play")}</button></div>`}).join("")).join("");
- document.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>play(`/api/voice_sample?voice=${b.dataset.voice}&lang=${b.dataset.vlang}&speed=1.15`,b));
+ $("vlang").onchange=drawVoices;fill($("vlang"),langItems(),$("lang").value);drawVoices();
+ fill($("tx-lang"),[["","wie der Text"],...langItems()]);
  est();
 });
-const voicesFor=l=>OPT.voices.filter(v=>OPT.voice_info[v].langs.includes(l));
-function fillVoices(){fill($("voice"),voicesFor($("lang").value).map(v=>{const x=OPT.voice_info[v];return [v,`${x.name} (${x.gender==="f"?"weiblich":"männlich"}, ${x.note})`]}))}
-function syncProfile(){const p=OPT.profiles[$("profile").value].voices[$("lang").value];if(![...$("voice").options].some(o=>o.value===p.voice))$("voice").add(new Option(p.voice,p.voice));$("voice").value=p.voice;$("speed").value=p.speed}
+/* Sprachen mit geladener Stimme stehen oben */
+const langItems=()=>{const all=Object.keys(OPT.languages);return [...all.filter(langReady),...all.filter(l=>!langReady(l))].map(l=>[l,langName(l)])};
+function fillVoices(){fill($("voice"),voicesFor($("lang").value).map(v=>{const x=OPT.voice_info[v];return [v,`${x.name} (${x.gender==="f"?"weiblich":"männlich"}${x.note?", "+x.note:""})`]}))}
+function syncProfile(){const p=OPT.profiles[$("profile").value].voices[$("lang").value];if(![...$("voice").options].some(o=>o.value===p.voice))$("voice").add(new Option(p.voice,p.voice));$("voice").value=p.voice;$("speed").value=p.speed;voiceHint()}
+$("voice").onchange=()=>voiceHint();
 function setLang(l){$("lang").value=l;localStorage.lang=l;fillVoices();syncProfile()}
 $("lang").onchange=()=>{setLang($("lang").value);est()};
-/* Neuer Text: Sprache an häufigen kleinen Wörtern erkennen und umschalten */
-let LTEXT="";
-function autoLang(t){if(!OPT||t===LTEXT)return;LTEXT=t;const w=t.toLowerCase().match(/\p{L}+/gu)||[];if(w.length<8)return;
- const [a,b]=Object.entries(OPT.lang_words).map(([l,ws])=>[l,w.filter(x=>ws.includes(x)).length]).sort((x,y)=>y[1]-x[1]);if(a[1]>b[1]+2&&a[0]!==$("lang").value)setLang(a[0])}
+/* Neuer Text: Sprache erkennen und umschalten */
+let LTEXT="",LTIMER;
+function autoLang(t){if(!OPT||t===LTEXT)return;LTEXT=t;clearTimeout(LTIMER);if(t.trim().length<25)return;
+ LTIMER=setTimeout(async()=>{const {lang}=await api("/api/detect",{text:t.slice(0,6000)}).catch(()=>({}));if(lang&&t===LTEXT&&lang!==$("lang").value)setLang(lang)},400)}
+/* Wörter zählen, Japanisch und Chinesisch (ohne Leerzeichen) nach Sprechdauer wie rvf/textproc.py */
+function countWords(t){const cjk=t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[];return t.replace(/[\u3040-\u30ff\u3400-\u9fff]/g," ").split(/\s+/).filter(w=>cjk.length?/[\p{L}\p{N}]/u.test(w):w).length+Math.round(cjk.length/(/[\u3040-\u30ff]/.test(t)?2.6:1.7))}
 $("profile").onchange=syncProfile;
 $("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&lang=${$("lang").value}&speed=${(+$("speed").value||1).toFixed(2)}`,$("vplay"));
 $("captions").onclick=e=>e.currentTarget.classList.toggle("on");
@@ -359,7 +366,7 @@ api("/api/sounds").then(s=>{
 
 /* Modus und Text */
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
-function est(){autoLang($("story").value);const w=$("story").value.split(/\s+/).filter(Boolean).length;const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
