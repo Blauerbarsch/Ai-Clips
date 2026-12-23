@@ -32,7 +32,10 @@ export type ToonProps = {
   crop?: boolean; // nur Oberkörper
 };
 
-export const Toon: React.FC<ToonProps> = (p) => {
+export type MotionProps = Pick<ToonProps, "x" | "face" | "talkFace" | "talk" | "faces" | "anim" | "anims" | "enter" | "moveX">;
+
+// Bewegung einer Figur im aktuellen Bild (Mimikwechsel, Hüpfen, Zittern, Hereinlaufen), gemeinsam für alle Stile
+export const useMotion = (p: MotionProps) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = f / fps;
@@ -83,6 +86,11 @@ export const Toon: React.FC<ToonProps> = (p) => {
     sy = ph < 0.08 || ph > 0.92 ? 0.9 : 1.04;
     sx = 2 - sy;
   }
+  return { t, f, face, talking, anim, x, dx, dy, rot, sx, sy, pop };
+};
+
+export const Toon: React.FC<ToonProps> = (p) => {
+  const { face, x, dx, dy, rot, sx, sy, pop } = useMotion(p);
   const W = p.h * 0.56;
   const vb = p.crop
     ? { x: "0", y: "0", width: "850", height: "1200" }

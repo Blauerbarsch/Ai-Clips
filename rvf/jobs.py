@@ -4,6 +4,7 @@ import hashlib
 import os
 
 from . import lang as langs
+from . import styles
 
 FORMATS = {
     "9:16 (Reels, TikTok, Shorts)": (1080, 1920),
@@ -12,12 +13,8 @@ FORMATS = {
     "16:9 (YouTube)": (1920, 1080),
 }
 QUALITY = {"1080p": 1.0, "720p": 2 / 3, "1440p": 4 / 3}
-LOOKS = {"2D-Comic (Sticker-Cartoon)": "cartoon"}
-VISUALS = set(LOOKS.values())  # alte Werte (lowpoly, diorama) springen auf 2D-Comic um
-
-
-def visual_or_default(v):
-    return v if v in VISUALS else "cartoon"
+LOOKS = {s.get("comfy_name", s["name"]): k for k, s in styles.STYLES.items()}  # Namen in ComfyUI
+visual_or_default = styles.or_default
 
 
 VOICES = list(langs.VOICES)

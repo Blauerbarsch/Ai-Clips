@@ -1,0 +1,23 @@
+# Neuen Stil anlegen
+
+Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshalb kommen sich mehrere Stile nicht in die Quere.
+
+    cartoon/src/styles/<id>/style.json    Name, Text, order (Reihenfolge in der Oberfläche)
+    cartoon/src/styles/<id>/index.tsx     export default { Actor, Backdrop, ... } (siehe types.ts)
+    assets/previews/<id>.jpg              Vorschaubild, 720x1280 (dazu <id>.mp4, sobald es einen Clip gibt)
+
+`<id>`: nur a-z, 0-9 und _. Oberfläche, ComfyUI-Nodes und Renderer finden den Ordner von selbst.
+
+- Alle Stile zeichnen **denselben Szenenplan** (`rvf/cartoon_plan.py`). So geht jeder Stil mit allen Storys, Sprachen und Parts.
+  Jede Mimik, Haltung, Bewegung, jeder Ort und jeder Gegenstand aus dem Plan muss also etwas Sinnvolles zeigen.
+- Was ein Stil weglässt, kommt aus dem 2D-Comic. Oft reicht `Actor`. `Scene` ersetzt die ganze Szene.
+- `useMotion` (kit.tsx) liefert Mimikwechsel, Hüpfen, Zittern und Hereinlaufen. `rig.tsx` liefert Gesichter und Gelenke
+  für Figuren aus Formen: `faceOf`, `poseOf`, `Face`.
+- Schrift: überall `fontFamily: "var(--comic)"` statt „Luckiest“, sonst fehlen Buchstaben in vielen der 50 Sprachen.
+  `fonts.ts` hat dazu `upper`, `fitSize` und `isRtl` (Arabisch, Persisch von rechts nach links).
+- Bilder und Töne eines Stils liegen in `cartoon/public/<id>/`. Nur eigene oder frei nutzbare Bausteine, Quelle dazuschreiben.
+
+Prüfen mit Standbildern, ohne Video und ohne Stimme:
+
+    python scripts/stil_probe.py <id> --story hfy-01-de --out /tmp/probe      # ein Bild pro Szene
+    python scripts/stil_probe.py <id> --bogen --out /tmp/probe                # alle Gesichter und Haltungen
