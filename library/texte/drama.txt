@@ -1,0 +1,130 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== AmItheAsshole/BIDA
+@me Bun #ffd54f
+@them Bangs #ff8a80
+hot: vegan, dinner, cheese, midnight, fridge, secret | vegan, abendessen, käse, mitternacht, kühlschrank, geheimnis
+me Concerned food kitchen | AITA for telling everyone what my vegan roommate does at midnight? | BIDA, weil ich allen erzählt habe, was meine vegane Mitbewohnerin um Mitternacht macht? | AITA? / BIDA?
+them Contempt none kitchen | My roommate went vegan in January, and she is very loud about it. | Meine Mitbewohnerin ist seit Januar vegan, und das hört man auch.
+them Serious food kitchen | Whenever I fry an egg, she plays sad cow videos. | Immer wenn ich mir ein Ei brate, spielt sie traurige Kuhvideos ab. | MOOO! / MUUUH!
+me Tired | Fine, I started eating at work. | Na gut, dann esse ich eben auf der Arbeit. | SIGH... / SEUFZ...
+me Suspicious none kitchen | But then my cheese kept getting smaller. | Aber dann wurde mein Käse immer kleiner. | HMM...
+me Awe none kitchen | Last week I got up at midnight for some water. | Letzte Woche stand ich um Mitternacht auf, um Wasser zu trinken. | MIDNIGHT! / 0 UHR!
+them ConcernedFear food kitchen crumbs | She was sitting in front of the open fridge with half a gouda in her hand. | Sie saß vor dem offenen Kühlschrank und hatte einen halben Gouda in der Hand. | BUSTED! / ERWISCHT! | This isn't mine! / Das ist nicht meiner!
+me Cheeky | I said nothing and went back to bed. | Ich sagte nichts und ging wieder ins Bett. | OKAY...
+them Serious none party | On Saturday we had friends over, and she called me a cheese murderer. | Am Samstag hatten wir Besuch, und sie nannte mich eine Käsemörderin. | MURDERER! / MÖRDERIN!
+me Cheeky none party | So I asked her how the gouda was. | Also fragte ich sie, wie der Gouda war. | OOOPS! / UPS! | How was the gouda? / Na, wie war der Gouda?
+them Rage none none steam | She turned red and left the room. | Sie wurde rot und ging aus dem Zimmer. | SLAM! / RUMMS!
+them Hectic phone home tears | Now she says I humiliated her in front of everyone. | Jetzt sagt sie, ich habe sie vor allen blamiert. | WAAAH! / BUHUU!
+me Concerned | So, am I the jerk? | Also, bin ich hier die Böse? | NTA? / ODER?
+
+== AmItheAsshole/BIDA
+@me ShortWavy #ffd54f
+@them GrayBun #b39ddb accessory=GlassButterfly
+hot: name, baby, mother-in-law, tattoo, misspelled, forever | name, baby, schwiegermutter, tattoo, falsch, immer
+me Concerned heart | AITA for not naming our baby after my mother-in-law's tattoo? | BIDA, weil unser Baby nicht so heißt wie das Tattoo meiner Schwiegermutter? | AITA? / BIDA?
+me Smile heart home | We are having a girl in March. | Wir bekommen im März ein Mädchen. | YAY! / JUHU!
+me Calm | We told the family that we have not picked a name yet. | Wir haben der Familie gesagt, dass wir noch keinen Namen haben.
+them SmileBig gift home | Last Sunday my mother-in-law came over with a surprise. | Letzten Sonntag kam meine Schwiegermutter mit einer Überraschung vorbei. | SURPRISE! / TADAA!
+them LoveGrin heart | She pulled up her sleeve, and there was a fresh tattoo. | Sie zog den Ärmel hoch, und da war ein frisches Tattoo. | TADA! / AUTSCH!
+me Awe | It said Brunhilde, in big letters. | Da stand Brunhilde, in großen Buchstaben. | WHAT?! / WAS?!
+them Smile | She said she had simply felt that this was the name. | Sie sagte, sie hat einfach gespürt, dass das der Name ist. | | I just felt it! / Ich habs gespürt!
+both Awe | My husband laughed, because he thought it was a joke. | Mein Mann lachte, weil er dachte, das ist ein Witz. | HA... HA?
+them Hectic none none tears | It was not a joke. | Es war kein Witz. | WAAAH! / BUHUU!
+me Serious | I told her that our daughter will not be called Brunhilde. | Ich sagte ihr, dass unsere Tochter nicht Brunhilde heißen wird. | NOPE! / NEIN!
+them Rage none none steam | She says a tattoo is forever, and a name can be changed. | Sie sagt, ein Tattoo bleibt für immer, einen Namen kann man ändern. | FOREVER! / FÜR IMMER!
+me SmileLol gift | My husband offered to buy her a dog and call it Brunhilde. | Mein Mann bot an, ihr einen Hund zu kaufen und den Brunhilde zu nennen. | WOOF! / WUFF!
+me Concerned | She has not spoken to us since, so am I the jerk? | Seitdem redet sie nicht mehr mit uns, also bin ich hier das Problem? | AITA? / ODER?
+
+== AmItheAsshole/BIDA
+@me MediumLong #ffd54f
+@them ShortVolumed #80deea facialHair=Chin
+hot: birthday, bill, restaurant, lobster, split, salad, wallet | geburtstag, rechnung, restaurant, hummer, teilen, salat, geldbeutel
+me Concerned money | AITA for only paying for my own salad? | BIDA, weil ich nur meinen eigenen Salat bezahlt habe? | AITA? / BIDA?
+them SmileBig food party confetti | A friend of mine invited ten people to a fancy restaurant for his birthday. | Ein Freund lud zu seinem Geburtstag zehn Leute in ein schickes Restaurant ein. | PARTY!
+me Tired money | Money is tight right now, so I ordered a small salad and tap water. | Ich bin gerade knapp bei Kasse, also bestellte ich einen kleinen Salat und Leitungswasser.
+them EatingHappy food none crumbs | The others ordered lobster, steak and the wine from the last page. | Die anderen bestellten Hummer, Steak und den Wein von der letzten Seite. | YUM! / MAMPF!
+them Cheeky letter | Then the bill came, and it was longer than my arm. | Dann kam die Rechnung, und sie war länger als mein Arm. | WHOA! / WOW!
+them Smile money | He said we would simply split it evenly. | Er sagte, wir teilen einfach durch alle. | | Let's just split it! / Wir teilen einfach!
+me Awe | My share would have been a hundred and forty. | Mein Anteil wären hundertvierzig Euro gewesen. | 140?!
+me Calm money | For a salad with three tomatoes. | Für einen Salat mit drei Tomaten. | 3!
+me Driven money | I put fifteen on the table and wished him a happy birthday. | Ich legte fünfzehn Euro auf den Tisch und wünschte ihm alles Gute. | BYE! / TSCHÜSS!
+them Rage none none steam | He says I ruined the mood and embarrassed him. | Er sagt, ich habe die Stimmung ruiniert und ihn blamiert. | RUINED! / RUINIERT!
+them Contempt phone | In the group chat they now call me Tomato. | Im Gruppenchat nennen sie mich jetzt Tomate. | TOMATO! / TOMATE!
+me Cheeky phone | Two of them wrote to me privately that they wish they had done the same. | Zwei haben mir heimlich geschrieben, dass sie das auch gern gemacht hätten. | PSST!
+me Concerned | So, am I the jerk? | Also, bin ich hier das Problem? | NTA? / ODER?
+
+== AmItheAsshole/BIDA
+@me LongCurly #ffd54f
+@them MediumStraight #ff8a80
+@x ShortMessy #80deea facialHair=Goatee
+hot: house, grandma, inherited, sister, sold, promise, recipe, letter, kitchen, garden, truth | haus, oma, geerbt, schwester, verkaufen, versprechen, rezept, brief, küche, garten, wahrheit
+me Concerned key home | AITA for keeping grandma's house after my sister already sold it in her head? | BIDA, weil ich Omas Haus behalte, obwohl meine Schwester es im Kopf schon verkauft hat? | AITA? / BIDA?
+me Solemn heart home | Our grandma died in spring, and I still pick up the phone to call her. | Unsere Oma ist im Frühling gestorben, und ich nehme immer noch das Telefon in die Hand, um sie anzurufen.
+me Smile food home | For the last four years I drove to her every Sunday. | In den letzten vier Jahren fuhr ich jeden Sonntag zu ihr.
+me LoveGrin cake kitchen | We cooked, we argued about salt, and she cheated at cards. | Wir haben gekocht, uns über Salz gestritten, und beim Kartenspielen hat sie geschummelt. | CHEATER! / GEMOGELT!
+them Smile phone | My sister sent her a postcard at Christmas. | Meine Schwester schickte ihr zu Weihnachten eine Postkarte.
+them Contempt | She always said that she just could not stand the smell in the house. | Sie sagte immer, sie erträgt den Geruch in dem Haus einfach nicht. | EWW! / IGITT!
+x Serious letter office | Then we sat at the lawyer's office, and he read the will. | Dann saßen wir beim Notar, und er las das Testament vor.
+me Awe key office | Grandma left the house to me alone. | Oma hat das Haus mir allein vermacht. | ME?! / MIR?!
+them Rage none office steam | My sister jumped up so fast that her chair fell over. | Meine Schwester sprang so schnell auf, dass ihr Stuhl umfiel. | CRASH! / KRACH!
+them Angry money | She said the house was worth a fortune and that half of it was hers. | Sie sagte, das Haus ist ein Vermögen wert, und die Hälfte gehört ihr. | HALF! / HÄLFTE! | Half is mine! / Die Hälfte ist meine!
+x Calm letter office | The lawyer said that she gets the savings account, and that it was not small. | Der Notar sagte, dass sie das Sparbuch bekommt und dass da nicht wenig drauf ist.
+them Contempt money | She had already found a buyer who wanted to tear everything down. | Sie hatte schon einen Käufer gefunden, der alles abreißen wollte. | TEAR DOWN! / ABRISS!
+me Hectic none outside tears | Grandma's garden would have become a parking lot. | Aus Omas Garten wäre ein Parkplatz geworden. | NO! / NEIN!
+me Serious key | So I said no. | Also sagte ich nein. | NO. / NEIN.
+them Rage phone none steam | After that she called every single day. | Danach rief sie jeden einzelnen Tag an. | RING RING! / KLINGEL!
+them Hectic none none tears | First she cried, then she threatened, then she cried again. | Erst weinte sie, dann drohte sie, dann weinte sie wieder. | WAAAH! / BUHUU!
+them Cheeky phone | She told our relatives that I had talked grandma into it. | Sie erzählte der Verwandtschaft, ich hätte Oma dazu überredet. | LIAR! / LÜGE!
+x Suspicious phone | My uncle did not greet me at his own birthday. | Mein Onkel grüßte mich nicht mal auf seinem eigenen Geburtstag. | HMPF!
+me Tired | I was so tired that I almost gave in. | Ich war so müde, dass ich fast nachgegeben hätte. | SIGH... / SEUFZ...
+me Calm none kitchen | One evening I wanted to bake her apple cake, and I opened the old recipe box. | Eines Abends wollte ich ihren Apfelkuchen backen und machte die alte Rezeptkiste auf.
+me Awe letter kitchen | Between the cakes there was an envelope with both our names. | Zwischen den Kuchen lag ein Umschlag mit unseren beiden Namen. | GASP! / OH!
+me Concerned letter | I called my sister, and we read it together at the kitchen table. | Ich rief meine Schwester an, und wir lasen ihn zusammen am Küchentisch.
+me Solemn letter kitchen | Grandma wrote that she loved us both the same. | Oma schrieb, dass sie uns beide gleich lieb hat. | AWW / OOOH
+them Suspicious letter kitchen | She wrote that my sister needs money to feel safe, and I need a place. | Sie schrieb, dass meine Schwester Geld braucht, um sich sicher zu fühlen, und ich einen Ort.
+them ConcernedFear letter | And she wrote that nobody talked her into anything, because nobody ever could. | Und sie schrieb, dass niemand sie überredet hat, weil das noch nie jemand geschafft hat. | HA!
+them Hectic none kitchen tears | My sister read that line three times. | Meine Schwester las diesen Satz dreimal. | SNIFF / SCHNIEF
+them Solemn | Then she said that the house does not smell bad, it smells of grandma, and she cannot bear it. | Dann sagte sie, dass das Haus nicht schlecht riecht, es riecht nach Oma, und das hält sie nicht aus.
+both Hectic heart kitchen tears | We sat there for a long time, and the cake burned. | Wir saßen lange da, und der Kuchen ist verbrannt. | OOPS! / UPS!
+me Smile cake kitchen | We ate the middle part. | Wir haben die Mitte gegessen. | CRUNCH! / KNUSPER
+them Calm key home | She still thinks that I should sell, but she comes over on Sundays now. | Sie findet immer noch, ich soll verkaufen, aber sonntags kommt sie jetzt vorbei.
+them Cheeky none home | She cheats at cards, too. | Beim Kartenspielen schummelt sie auch. | CHEATER! / GEMOGELT!
+me Concerned key | So, am I the jerk for keeping the house? | Also, bin ich die Böse, weil ich das Haus behalte? | NTA? / ODER?
+
+== AmItheAsshole/BIDA
+@me MediumShort #ffd54f
+@them ShortMessy #69f0ae facialHair=Goatee
+@x LongBangs #f48fb1
+hot: wedding, ring, speech, groom, best, man, phone, message, cancelled, truth, bride, cake | hochzeit, ring, rede, bräutigam, trauzeuge, handy, nachricht, abgesagt, wahrheit, braut, torte
+me Concerned ring party | AITA for stopping my own wedding because of the seating plan? | BIDA, weil ich meine eigene Hochzeit wegen der Sitzordnung gestoppt habe? | AITA? / BIDA?
+me SmileBig heart party confetti | Tom and I had been together for five years. | Tom und ich waren fünf Jahre zusammen. | LOVE! / LIEBE!
+me Smile letter home | I planned the wedding almost alone, because he said that he trusted me. | Ich plante die Hochzeit fast allein, weil er sagte, er vertraut mir.
+them Smile letter | He only wanted to take care of one thing, the seating plan. | Nur um eine Sache wollte er sich selbst kümmern, um die Sitzordnung. | | I'll do that! / Das mache ich!
+me LoveGrin | I thought that was sweet. | Ich fand das süß. | AWW! / OOOH!
+me Awe letter party | One hour before the ceremony I walked through the empty hall. | Eine Stunde vor der Trauung ging ich durch den leeren Saal.
+me Suspicious letter party | My parents were sitting at table fourteen, next to the toilets. | Meine Eltern saßen an Tisch vierzehn, direkt neben den Toiletten. | TABLE 14? / TISCH 14?
+me Awe letter party | At the head table, right next to him, there was a name I did not know. | Am Brauttisch, direkt neben ihm, stand ein Name, den ich nicht kannte. | WHO?! / WER?!
+me Suspicious letter | It said Jessica, with a little heart over the i. | Da stand Jessica, mit einem kleinen Herzchen auf dem i. | JESSICA?!
+me Calm | I am a calm person, so I asked the best man. | Ich bin ein ruhiger Mensch, also fragte ich den Trauzeugen.
+x ConcernedFear none none sweat | He turned as white as the tablecloth. | Er wurde so weiß wie die Tischdecke. | GULP! / SCHLUCK!
+x Hectic none none sweat | He said that I should really talk to Tom. | Er sagte, ich soll wirklich mal mit Tom reden. | UHHH... / ÄHHH...
+both Smile none door: | Tom was standing in front of the mirror and practicing his smile. | Tom stand vor dem Spiegel und übte sein Lächeln.
+them Calm | He said Jessica was just an old friend from work. | Er sagte, Jessica ist nur eine alte Freundin von der Arbeit. | | Just a friend! / Nur eine Freundin!
+me Suspicious | I asked why an old friend sits closer to him than my mother. | Ich fragte, warum eine alte Freundin näher bei ihm sitzt als meine Mutter. | WHY? / WARUM?
+them Hectic none none sweat | He said that she would be sad otherwise. | Er sagte, dass sie sonst traurig ist. | SAD?! / TRAURIG?!
+me Awe phone | At that moment his phone lit up on the table. | In dem Moment leuchtete sein Handy auf dem Tisch auf. | BZZZT!
+me Serious phone | The message was from her, and it said: after today everything stays the same, right? | Die Nachricht war von ihr, und da stand: Nach heute bleibt alles wie immer, oder? | WOW.
+them Fear phone none sweat | Tom said it was not what it looked like. | Tom sagte, es ist nicht das, wonach es aussieht. | OH NO! / OH NEIN!
+me Solemn ring | I took off the ring and put it on the seating plan, right on her name. | Ich zog den Ring ab und legte ihn auf die Sitzordnung, genau auf ihren Namen. | CLINK! / KLING!
+me Driven none party | Then I went out to a hundred and twenty guests. | Dann ging ich raus zu hundertzwanzig Gästen. | 120!
+me Calm none party | I said that there would be no wedding today, but that the food was paid for. | Ich sagte, dass es heute keine Hochzeit gibt, aber dass das Essen schon bezahlt ist. | | The food is paid for! / Das Essen ist bezahlt!
+x Awe none party | For three seconds it was completely silent. | Drei Sekunden lang war es komplett still. | ...
+me SmileLol none party confetti | Then my grandma shouted: finally, I never liked him! | Dann rief meine Oma: Endlich, den mochte ich noch nie! | HA HA!
+them Rage none party steam | Tom's mother wanted to take the cake with her. | Toms Mutter wollte die Torte mitnehmen. | MY CAKE! / TORTE!
+me Cheeky cake party | My father stood in front of it and did not move an inch. | Mein Vater stellte sich davor und bewegte sich keinen Zentimeter. | NOPE! / NÖ!
+me SmileBig food party confetti | My parents moved from table fourteen to the head table. | Meine Eltern zogen von Tisch vierzehn an den Brauttisch um. | UPGRADE!
+me SmileLol none party | We danced until three in the morning, and I wore sneakers with my dress. | Wir tanzten bis drei Uhr morgens, und ich trug Turnschuhe zum Kleid. | WOOHOO! / JUHU!
+them Tired phone | Tom writes that I humiliated him in front of everyone. | Tom schreibt, dass ich ihn vor allen blamiert habe. | BLOCKED! / BLOCKIERT
+x Suspicious phone | Some of our friends say that I could have waited until the next day. | Ein paar Freunde sagen, ich hätte bis zum nächsten Tag warten können. | HMM...
+me Concerned | So, am I the jerk? | Also, bin ich hier die Böse? | AITA? / BIDA?
