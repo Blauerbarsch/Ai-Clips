@@ -322,6 +322,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/text.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "text_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
+            if path == "/menu.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "menu_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
             if path == "/voices.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "voices_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
