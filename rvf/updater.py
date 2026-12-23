@@ -36,9 +36,9 @@ def update(base):
         return {"ok": False, "message": "Dieser Ordner ist kein Git-Klon. Bitte einmal neu mit install.sh einrichten."}
     log = []
     old = _git(base, "rev-parse", "HEAD")
-    _git(base, "fetch", "--quiet", "origin")
     branch = _git(base, "rev-parse", "--abbrev-ref", "HEAD")
-    new = _git(base, "rev-parse", f"origin/{branch}")
+    _git(base, "fetch", "--quiet", "origin", branch)
+    new = _git(base, "rev-parse", "FETCH_HEAD")
     if old == new:
         return {"ok": True, "message": "Schon auf dem neuesten Stand.", "restart": False, **version(base)}
     dirty = _git(base, "status", "--porcelain", "--untracked-files=no")
@@ -46,7 +46,7 @@ def update(base):
     if dirty:  # versehentlich geänderte Programmdateien sichern statt Update abzubrechen
         _git(base, "stash", "push", "-m", "vor Aktualisierung gesichert")
         stashed = True
-    _git(base, "merge", "--ff-only", f"origin/{branch}")
+    _git(base, "merge", "--ff-only", new)
     changed = _git(base, "diff", "--name-only", old, "HEAD").splitlines()
     py = sys.executable
     if "requirements.txt" in changed:
