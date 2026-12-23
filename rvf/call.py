@@ -17,6 +17,7 @@ def main():
             res = storygen.write_story(**kw)
         finally:
             llm.unload()   # ComfyUI braucht danach den Grafikspeicher
+            llm.stop_service()
     elif req["fn"] == "make_video":
         import factory
         from rvf import jobs, storage

@@ -13,12 +13,10 @@ import subprocess
 import sys
 import time
 
-from . import comfy, llm
+from . import comfy, llm, ollama_service
 
 NT = os.name == "nt"
-# Statusdatei der Spielwache „kopf-spielwache“: Datei da = Spielmodus an. Gibt es sie auf einem Rechner nicht, zählt sie nicht.
-GAME_FILE = os.path.join(os.path.expanduser("~"), ".local", "share", "kopf", "spielmodus")
-MODEL_GB = 9          # so viel braucht das Sprachmodell, wenn es noch nicht geladen ist
+MODEL_GB = ollama_service.NEED_GB      # so viel braucht das Sprachmodell, wenn es noch nicht geladen ist
 UNIT = "ai-clips-wecker"
 
 
@@ -35,14 +33,14 @@ def _who(users):
 def _model_loaded():
     s = llm.settings()
     try:
-        return llm._has([m["name"] for m in llm._get(s["url"] + "/api/ps").get("models") or []], s["model"])
+        return llm._has([m["name"] for m in llm.get_json(s["url"] + "/api/ps").get("models") or []], s["model"])
     except Exception:
         return False
 
 
 def gate(settings, need_model=False):
     """-> {"ok", "text", "gpu"}: Darf jetzt ein Video beginnen, und wenn nein, warum nicht?"""
-    if settings["game"] and os.path.exists(GAME_FILE):
+    if settings["game"] and ollama_service.game_mode():
         return {"ok": False, "text": "Der Spielmodus ist an.", "gpu": None}
     if not settings["gpu"]:
         return {"ok": True, "text": "Die Grafikkarte wird nicht geprüft, es zählt nur die Uhrzeit.", "gpu": None}

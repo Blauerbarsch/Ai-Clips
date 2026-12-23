@@ -55,7 +55,7 @@ Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
   ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
   KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
-- Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
+- Das Sprachmodell (Ollama) wird hier nur angezeigt. AI Clips startet es bei Bedarf selbst und beendet es danach wieder.
 
 Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.
 
@@ -112,7 +112,12 @@ AI Clips spricht mit [Ollama](https://ollama.com) unter `http://127.0.0.1:11434`
 Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM Studio, llama.cpp und andere Programme
 mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
 
-- AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
+- **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
+  ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
+  wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
+- Unter Windows und ohne diesen Dienst muss Ollama laufen. AI Clips sagt dann, was zu tun ist.
+- Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
+  „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
 - Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.

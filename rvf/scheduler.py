@@ -22,11 +22,10 @@ import time
 import traceback
 import uuid
 
-from . import pcstate, textproc
+from . import pcstate, storygen, textproc
 
 DEFAULTS = {"paused": False, "windows": [], "gpu": True, "max_util": 30, "min_free": 4, "game": True,
             "missed": "ask", "wake": False}
-WORDS_PER_SECOND = 2.7       # wie in der Oberfläche
 RATIO = 4.0                  # Rechenzeit je gesprochener Sekunde, solange es noch keine Erfahrungswerte gibt
 WRITE_SECONDS = 90           # Zuschlag, wenn das Sprachmodell die Story erst schreibt (nur ohne Erfahrungswerte)
 GAP = 180                    # länger ohne Lebenszeichen: AI Clips war aus oder der PC im Ruhezustand
@@ -94,6 +93,15 @@ def _days(value):
         return sorted({int(d) for d in value or [] if 0 <= int(d) <= 6})
     except (TypeError, ValueError):
         raise PlanError("Unbekannter Wochentag.") from None
+
+
+def _spoken(words, params):
+    """Sprechdauer in Sekunden. Kommt aus dem Browser, deshalb kann das Tempo Text oder leer sein."""
+    try:
+        speed = float(params.get("speed") or 0) or None
+    except (TypeError, ValueError):
+        speed = None
+    return words / storygen.words_per_second(params.get("language"), speed)
 
 
 # ---------------------------------------------------------------- Zeitfenster
@@ -254,15 +262,16 @@ class Scheduler:
                and (not src["profile"] or s["profile"] == src["profile"])]
         return out
 
-    def _words(self, src):
+    def _speech(self, src):
+        """Gesprochene Sekunden eines Videos"""
         if src["kind"] == "own":
-            return textproc.count_words(src["params"]["story"])
+            return _spoken(textproc.count_words(src["params"]["story"]), src["params"])
         if src["kind"] == "library":
             lens = [textproc.count_words(s["body"]) for _, s in self._library(src)]
-            return statistics.mean(lens) if lens else 160
+            return _spoken(statistics.mean(lens) if lens else 160, src)
         p = next((p for p in self._presets() if p["id"] == src["preset"]), {})
         parts = int(p["parts"]) if str(p.get("parts", "")).isdigit() else 1
-        return float(p.get("part_seconds") or 60) * parts * WORDS_PER_SECOND
+        return float(p.get("part_seconds") or 60) * parts
 
     def _presets(self):
         try:
@@ -278,7 +287,7 @@ class Scheduler:
 
     def estimate(self, src):
         """-> (Sekunden je Video, Zahl der Videos, auf denen die Schätzung beruht)"""
-        look, writes, speech = self._look(src), src["kind"] == "preset", self._words(src) / WORDS_PER_SECOND
+        look, writes, speech = self._look(src), src["kind"] == "preset", self._speech(src)
         same = [h for h in self.data["history"] if h["writes"] == writes]
         for pool in ([h for h in same if (h["visual"], h["quality"]) == look],
                      [h for h in same if h["quality"] == look[1]], same):
@@ -717,7 +726,7 @@ class Scheduler:
         oldest = min(used.get(k, 0) for k, _ in pool)             # erst alle unbenutzten, dann von vorn
         sid, s = random.choice([x for x in pool if used.get(x[0], 0) == oldest])
         used[sid] = self.now()
-        long = textproc.count_words(s["body"]) / WORDS_PER_SECOND > 75
+        long = _spoken(textproc.count_words(s["body"]), src) > 75
         return {"story": s["title"] + "\n" + s["body"], "story_id": sid, "language": src["language"], "source": None,
                 "profile": s["profile"], "visual": src["visual"], "format": src["format"], "quality": src["quality"],
                 "part_seconds": 60, "parts": "auto" if long else "1", "captions": True, "voice": None, "speed": None}
@@ -731,7 +740,7 @@ class Scheduler:
                 if words >= 15 and job.get("started") and job.get("finished"):
                     self.data["history"] = (self.data["history"] + [{
                         "visual": p.get("visual") or "cartoon", "quality": p.get("quality") or "1080p", "writes": bool(p.get("make")),
-                        "speech": round(words / WORDS_PER_SECOND, 1), "took": round(job["finished"] - job["started"], 1)}])[-80:]
+                        "speech": round(_spoken(words, p), 1), "took": round(job["finished"] - job["started"], 1)}])[-80:]
                 if p.get("story_id") in self.stories:
                     self.data["used"][p["story_id"]] = self.now()
             cur = self.data["current"]
