@@ -2,9 +2,10 @@
 import React from "react";
 import { Build, EXPR, hairColor, hairKind, HELD, Look, Pt, Rig, shade, solve } from "../../puppet";
 import { Face, FaceSkin } from "../../puppetface";
+import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from "../../space";
 import type { Staged } from "../../stage";
+import { INK, ink } from "./ink";
 
-export const INK = "#1c1720";
 const SKIN = "#fdfbf6";
 export const BUILD: Build = { torso: 226, arm: 118, fore: 116, thigh: 104, shin: 112, neck: 0, headR: 116, shoulder: 56, hip: 24 };
 const S = { stroke: INK, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -82,7 +83,7 @@ const Held: React.FC<{ kind: string; r: Rig; t: number }> = ({ kind, r, t }) => 
 /** plain = namenlose Statisten: weißer Kopf, nur Striche */
 export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid: string }> = ({ st, t, y, s, uid }) => {
   const r = solve(st.pose, BUILD, st.flip), look = st.cast, body = st.a.body;
-  const ex = EXPR[st.face] ?? EXPR.Calm, col = look.color === "#fff" ? "#eef0f4" : look.color, dark = shade(col, -0.22);
+  const ex = EXPR[st.face] ?? EXPR.Calm, sp = look.species, alien = isAlien(sp), astro = sp === "astronaut", skin = SPECIES_SKIN[sp ?? ""] ?? SKIN, col = astro ? SUIT : look.color === "#fff" ? "#eef0f4" : look.color, dark = shade(col, -0.22);
   const T = BUILD.torso, dress = body === "Dress", suit = /Blazer/.test(body), coat = body === "Doc";
   const held = HELD[body];
   const inFront = (h: Pt) => h[1] < r.head[1] + BUILD.headR * 0.98 && Math.abs(h[0] - r.head[0]) < BUILD.headR * 1.25;
@@ -90,7 +91,7 @@ export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid:
     <g key={k}>
       <path d={hose(sh, el, ha)} fill="none" {...S} strokeWidth={46} />
       <path d={hose(sh, el, short(el, ha, 0.12))} fill="none" stroke={coat ? "#fff" : suit ? shade(col, -0.35) : col} strokeWidth={27} strokeLinecap="round" />
-      <circle cx={ha[0]} cy={ha[1]} r={22} fill={SKIN} {...S} strokeWidth={9} />
+      <circle cx={ha[0]} cy={ha[1]} r={22} fill={skin} {...S} strokeWidth={9} />
     </g>
   );
   const arms = [arm(r.shL, r.elL, r.haL, "l"), arm(r.shR, r.elR, r.haR, "r")];
@@ -104,7 +105,7 @@ export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid:
   return (
     <g transform={`translate(${st.x} ${y}) scale(${s * (1 + st.squash)} ${s * (1 - st.squash)})`}>
       <ellipse cx="0" cy="10" rx={Math.max(60, 130 - r.air * 0.35)} ry={Math.max(10, 24 - r.air * 0.06)} fill="#000" opacity={0.28} />
-      <g transform={`translate(${vis[0]} ${vis[1]}) rotate(${r.headRot}) scale(1.16)`}><Hair look={look} id={st.a.id} back /></g>
+      <g transform={`translate(${vis[0]} ${vis[1]}) rotate(${r.headRot}) scale(1.16)`}>{alien ? crest(ink, sp, t, true) : <Hair look={look} id={st.a.id} back />}</g>
       {leg(r.hiL, r.knL, r.foL, "l", walk ? dir : -1)}
       {leg(r.hiR, r.knR, r.foR, "r", walk ? dir : 1)}
       <g transform={`translate(${r.hip[0]} ${r.hip[1]}) rotate(${r.lean})`}>
@@ -113,16 +114,19 @@ export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid:
         {!dress && !suit && !coat && <path d="M-83 -10 Q 0 8 83 -10 L 82 26 Q 0 42 -82 26 Z" fill={dark} {...S} strokeWidth={8} />}
         {suit && <g><path d={`M-34 ${-T + 2} L 0 -90 L 34 ${-T + 2} Z`} fill="#fff" {...S} strokeWidth={8} /><path d="M0 -206 L 15 -186 L 10 -112 L 0 -92 L -10 -112 L -15 -186 Z" fill="#e5392f" {...S} strokeWidth={6} /><circle cx="0" cy="-54" r="6" fill={INK} /><circle cx="0" cy="-20" r="6" fill={INK} /></g>}
         {coat && <g><path d={`M-26 ${-T + 2} L 0 -120 L 26 ${-T + 2} Z`} fill={col} {...S} strokeWidth={8} /><path d="M0 -118 V 30" fill="none" {...S} strokeWidth={7} /></g>}
-        {body === "Hoodie" && <path d="M-46 -72 H 46 L 56 -24 H -56 Z" fill={dark} {...S} strokeWidth={8} />}
-        {/Sweater|EasingWB/.test(body) && <path d="M-80 -112 L -54 -90 L -27 -112 L 0 -90 L 27 -112 L 54 -90 L 80 -112" fill="none" stroke="#fff" strokeWidth={13} strokeLinejoin="round" />}
+        {astro && !dress && !suit && !coat && <g><g transform="translate(0 -110)">{suitPanel(ink, look.color, t)}</g><g transform="translate(0 -196)">{suitCollar(ink, 128, look.color)}</g></g>}
+        {!astro && body === "Hoodie" && <path d="M-46 -72 H 46 L 56 -24 H -56 Z" fill={dark} {...S} strokeWidth={8} />}
+        {!astro && /Sweater|EasingWB/.test(body) && <path d="M-80 -112 L -54 -90 L -27 -112 L 0 -90 L 27 -112 L 54 -90 L 80 -112" fill="none" stroke="#fff" strokeWidth={13} strokeLinejoin="round" />}
       </g>
       {!front[0] && arms[0]}{!front[1] && arms[1]}
       {held && !front[1] && <Held kind={held} r={r} t={t} />}
       <g transform={`translate(${vis[0]} ${vis[1]}) rotate(${r.headRot}) scale(1.16)`}>
-        <ellipse cx="0" cy="0" rx="101" ry="98" fill={SKIN} {...S} strokeWidth={11} />
-        <Face ex={ex} look={[st.look[0], st.look[1]]} blink={st.blink} open={st.open} t={t} skin={FACE} id={uid} pop={st.pop} />
-        <Hair look={look} id={st.a.id} />
-        <Extras look={look} id={st.a.id} />
+        {sp === "robot" ? <rect x="-102" y="-98" width="204" height="196" rx="34" fill={skin} {...S} strokeWidth={11} /> : <ellipse cx="0" cy="0" rx="101" ry="98" fill={skin} {...S} strokeWidth={11} />}
+        {alien && crest(ink, sp, t, false)}
+        <Face ex={ex} look={[st.look[0], st.look[1]]} blink={st.blink} open={st.open} t={t} skin={alien ? { ...FACE, lid: shade(skin, -0.12) } : FACE} id={uid} pop={st.pop} />
+        {!alien && <Hair look={look} id={st.a.id} />}
+        <Extras look={alien ? { ...look, facialHair: "None" } : look} id={st.a.id} />
+        {look.dome && <Dome ink={INK} />}
       </g>
       {front[0] && arms[0]}{front[1] && arms[1]}
       {held && front[1] && <Held kind={held} r={r} t={t} />}

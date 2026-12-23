@@ -19,6 +19,8 @@ from rvf import cartoon_plan as cp, lang as langs, styles, textproc  # noqa: E40
 
 LOOKS = [{"hair": "Long", "color": "#ffd54f"}, {"hair": "Beanie", "color": "#69f0ae", "accessory": "GlassRoundThick"},
          {"hair": "GrayBun", "color": "#f48fb1"}, {"hair": "Pomp", "color": "#90caf9", "facialHair": "Handlebars"}]
+# a4 bis a10: je eine Art, für die Weltraum-Bilder am Ende des Bogens
+LOOKS += [{"hair": "ShortCurly", "color": c, "species": sp} for sp, c in zip(cp.SPECIES[1:], cp.COLORS)]
 
 
 def sheet_scenes():
@@ -33,10 +35,16 @@ def sheet_scenes():
     out += [dict(base, actors=[actor(anim=a, size="full", body="ShirtPantsWB", face="Hectic")], word=a.upper()) for a in cp.ANIMS]
     out += [dict(base, bg=cp.BGS[i % len(cp.BGS)], setting=s, setting_label="HR", bubble="Was machst du hier?", bubble_actor="a1",
                  actors=[actor(id="a0", x=-0.8, size="full", body="Doc"), actor(id="a1", x=0.8, size="full", body="EasingWB", flip=True, talk=True)])
-            for i, s in enumerate(cp.SETTINGS)]
+            for i, s in enumerate(cp.SETTINGS) if s not in cp.SPACE]
     out += [dict(base, item=s, item_label="TEST" if i % 3 == 0 else "", bg=cp.BGS[i % len(cp.BGS)], particles=cp.PARTICLES[i % len(cp.PARTICLES)],
                  particles_actor="a2", actors=[actor(id="a2", x=-0.7, size="full", body="ShirtPantsWB", face="Awe")])
             for i, s in enumerate(cp.ITEMS[1:])]
+    kinds = range(4, len(LOOKS))
+    out += [dict(base, word=LOOKS[k]["species"][-9:].upper(), actors=[actor(id=f"a{k}", face=cp.FACES[k * 2], talk=True)]) for k in kinds]
+    out += [dict(base, setting=s, setting_label="DECK 9", bg=cp.BGS[8 if i % 2 else i], item=cp.ITEMS[-7 + i] if i % 2 else "none",
+                 actors=[actor(id=f"a{4 + i}", x=-0.8, size="full", body="PointingFingerWB", face="SmileBig")]
+                 + ([] if i % 2 else [actor(id=f"a{4 + (i + 3) % 6}", x=0.8, size="full", body="CrossedArmsWB", face="Angry", flip=True)]))
+            for i, s in enumerate(cp.SPACE)]
     return out
 
 
