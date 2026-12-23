@@ -58,7 +58,7 @@ const Scene: React.FC<SceneProps> = (p) => {
     const k = Math.min(s * (1.34 + bad * 0.3), (gy - (solo ? 560 : 420)) / Math.max(1, -r.head[1]));
     return (
       <g key={a.a.id} opacity={front ? bad * (out ? 0.88 : 0.66) : 0.62} transform={`translate(${x} ${gy}) scale(${k} ${k * (1 + bad * 0.05)}) skewX(${side * 4})`} style={{ filter: `blur(${front ? 2 : 5}px)` }}>
-        <g fill="#010206" color="#010206"><Shape st={{ ...a, a: { ...a.a, body: "Shirt" } }} idx={i} claw={0.25 + bad} r={r} /></g>
+        <g fill="#010206" color="#010206"><Shape st={{ ...a, a: { ...a.a, body: "Shirt" } }} idx={i} claw={0.25 + bad} r={r} t={t} /></g>
         {front && bad > 0.4 && <g fill={RED} transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot})`}><path d="M-46 -22 L -14 -4 L -40 4 Z M46 -22 L 14 -4 L 40 4 Z" /></g>}
       </g>
     );
@@ -72,8 +72,8 @@ const Scene: React.FC<SceneProps> = (p) => {
         {fig.map(({ a, i, r, y, rim }) => (
           <g key={a.a.id} transform={`translate(${a.x} ${y}) scale(${s * (1 + a.squash)} ${s * (1 - a.squash)})`}>
             {!solo && <ellipse cx="0" cy="4" rx={150} ry={20} fill="#000" opacity={0.6} />}
-            <g opacity={0.35 + 0.6 * fl}><g transform="translate(-5 -4)" fill={rim} color={rim}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} /></g><g transform="translate(5 -3)" fill={L} color={L} opacity={0.75}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} /></g></g>
-            <g fill={DARK} color={DARK}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} /></g>
+            <g opacity={0.35 + 0.6 * fl}><g transform="translate(-5 -4)" fill={rim} color={rim}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g><g transform="translate(5 -3)" fill={L} color={L} opacity={0.75}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g></g>
+            <g fill={DARK} color={DARK}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g>
             {a.a.body === "Device" && <g transform={`translate(${mainHand(a, r)[0]} ${mainHand(a, r)[1] - 50})`}><circle r="190" fill={`url(#${id}f)`} /><rect x="-25" y="-48" width="50" height="94" rx="6" fill="#cfeaff" /></g>}
             {a.a.body === "Killer" && <path d={`M${mainHand(a, r)[0] - 17} ${mainHand(a, r)[1] - 150} L ${mainHand(a, r)[0] - 12} ${mainHand(a, r)[1] - 34}`} stroke="#fff" strokeWidth={5} opacity={0.5 + 0.5 * Math.sin(t * 5)} />}
             {(a.a.body === "Paper" || a.a.body === "Doc") && (() => { const m = a.a.body === "Doc" ? [mainHand(a, r)[0] - 4, mainHand(a, r)[1] - 28] : [(r.haL[0] + r.haR[0]) / 2, (r.haL[1] + r.haR[1]) / 2 - 16]; return <path d={`M${m[0] - 34} ${m[1] - 34} h 66 m -66 26 h 54 m -54 26 h 62`} stroke={rim} strokeWidth={5} opacity={0.7} />; })()}

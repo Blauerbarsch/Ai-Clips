@@ -2,12 +2,24 @@
 import React from "react";
 import { interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import Peep from "react-peeps";
+import type { Brush } from "./furniture";
 
 export const INK = "#1b1b1b";
 // Bühnenbreite in Design-Pixeln (Höhe immer 1920); 1080 = Hochformat
 export const StageW = React.createContext(1080);
 export const STICKER =
   "drop-shadow(7px 0 0 #fff) drop-shadow(-7px 0 0 #fff) drop-shadow(0 7px 0 #fff) drop-shadow(0 -7px 0 #fff) drop-shadow(14px 18px 0 rgba(0,0,0,0.22))";
+
+const pen = { stroke: INK, strokeWidth: 10, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+const pts = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
+/** Pinsel für Kulissen und Gegenstände aus furniture.tsx und space.tsx im Strich des 2D-Comics */
+export const comic: Brush = {
+  rect: (x, y, w, h, c, r = 0) => <rect x={x} y={y} width={w} height={h} rx={r} fill={c} {...pen} />,
+  poly: (p, c) => <polygon points={pts(p)} fill={c} {...pen} />,
+  ell: (x, y, rx, ry, c) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c} {...pen} strokeWidth={rx < 16 ? 6 : 10} />,
+  line: (p, c, w = 10) => <g fill="none">{w > 11 && <polyline points={pts(p)} {...pen} strokeWidth={w + 16} />}<polyline points={pts(p)} {...pen} stroke={c} strokeWidth={w} /></g>,
+  text: (x, y, size, s, c) => <text x={x} y={y} fontSize={size} style={{ fontFamily: "var(--comic, Luckiest)" }} textAnchor="middle" fill={c}>{s}</text>,
+};
 
 type Anim = "idle" | "walk" | "laugh" | "shake" | "jump" | "sob" | "sneak";
 
@@ -30,6 +42,8 @@ export type ToonProps = {
   enter?: number; // Sekunde des Pop-ins
   moveX?: [number, number, number, number]; // t0, t1, x0, x1
   crop?: boolean; // nur Oberkörper
+  species?: string; // Alien-Art, Roboter oder Raumfahrer (space.tsx)
+  dome?: boolean; // Glashelm
 };
 
 export type MotionProps = Pick<ToonProps, "x" | "face" | "talk" | "faces" | "anim" | "anims" | "enter" | "moveX">;

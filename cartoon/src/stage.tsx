@@ -4,6 +4,7 @@ import { random, useCurrentFrame, useVideoConfig } from "remotion";
 import { StageW } from "./kit";
 import { upper } from "./fonts";
 import { act } from "./puppet";
+import { needsDome } from "./space";
 
 import type { AutoProps, Scene, SceneProps } from "./Auto";
 
@@ -73,7 +74,7 @@ export const useStage = ({ sc, cast, idx }: SceneProps, step = 0) => {
     const bl = (t + random(`${seed}b`) * 2.6) % 2.7;
     // Figuren schauen sich an, auch wenn der Plan es vergessen hat
     const flip = st.walking || !others.length ? st.flip : goal < st.x;
-    return { ...st, a, seed, close, flip, look, blink: bl < 0.13, open: a.talk ? mouth : 0, cast: cast[a.id] ?? { hair: "Short", color: "#ffd54f" }, pop: st.since > 0 ? Math.exp(-st.since * 7) : 0 };
+    return { ...st, a, seed, close, flip, look, blink: bl < 0.13, open: a.talk ? mouth : 0, cast: { ...(cast[a.id] ?? { hair: "Short", color: "#ffd54f" }), dome: needsDome(sc.setting, cast[a.id]?.species) }, pop: st.since > 0 ? Math.exp(-st.since * 7) : 0 };
   });
   return { t, real, f, fps, SW, cx, dur, beat, spread, ix, many, hasItem, actors };
 };
