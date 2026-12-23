@@ -14,13 +14,18 @@ URL = f"http://127.0.0.1:{os.environ.get('AICLIPS_PORT') or 8765}"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-def status(timeout=2):
+def ask(path, timeout):
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(URL + "/api/status", timeout=timeout) as r:
+        with opener.open(URL + path, timeout=timeout) as r:
             return json.load(r)
     except (OSError, ValueError):
         return None
+
+
+def up():
+    """Kurze Abfrage. /api/status braucht unter Windows mehrere Sekunden, wenn ComfyUI und Ollama aus sind."""
+    return bool(ask("/api/version", 2))
 
 
 def quit_server():
@@ -76,16 +81,16 @@ def window_open():
 
 def main():
     server = None
-    if not status():
+    if not up():
         server = spawn("ui.log", "factory.py", "ui", "--port", URL.rsplit(":", 1)[1])
         end = time.time() + 90      # der erste Start dauert länger, weil der Virenscanner alles einmal ansieht
-        while not status() and server.poll() is None and time.time() < end:
+        while not up() and server.poll() is None and time.time() < end:
             time.sleep(0.4)
     if spawn("window.log", "desktop.py", "--url", URL).wait():
         webbrowser.open(URL)        # ohne eigenes Fenster bleibt die Oberfläche an, solange der PC läuft
         return
     while server and server.poll() is None:
-        st = status(5)
+        st = ask("/api/status", 30)
         if st and not st["active"] and not st["setup"] and not window_open():
             quit_server()
         time.sleep(3)
