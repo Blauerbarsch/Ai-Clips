@@ -197,7 +197,9 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
                  "outroText": outro[0] if outro else "", "outroStart": outro[1] if outro else None,
                  "lang": lang, "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
                  "hot": plan.get("hot_words", [])}
+        props["scenes"][-1]["end"] = props["duration"]   # sonst wären die letzten Bilder schwarz
         pp = os.path.join(tmp, "props.json")
+        styles.add_choice(props, langs.choice(lang), last_part=not outro)
         with open(pp, "w", encoding="utf-8") as f:
             json.dump(props, f)
         node = shutil.which("node", path=os.environ.get("RVF_NODE_PATH", "") + os.pathsep + os.environ.get("PATH", ""))

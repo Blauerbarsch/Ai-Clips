@@ -7,6 +7,7 @@ import { Backdrop, Bubble, Comic, INK, Particles, Pop, Punch, StageW, Toon } fro
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
 import { getStyle, StyleContext } from "./styles";
+import { StoryContext } from "./stage";
 
 export type Actor = {
   id: string; x: number; size: "full" | "close"; body: string; face: string; face2?: string; anim: string; anim2?: string;
@@ -25,6 +26,7 @@ export type AutoProps = {
   subreddit: string; title: string; partLabel?: string; titleEnd: number; outroText?: string; outroStart?: number;
   cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string }>;
   scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[]; lang?: string;
+  choice?: { q: string; a: string; b: string }; choiceStart?: number; // Abstimmung am Ende (Stile mit "choice": true)
 };
 
 export const calcAuto: CalculateMetadataFunction<AutoProps> = ({ props }) => ({
@@ -288,7 +290,7 @@ const expand = (scenes: Scene[]): Scene[] => {
 
 export const AutoStory: React.FC<AutoProps> = (raw) => {
   const lang = raw.lang || "en";
-  const ready = useFonts(lang, [raw.title, raw.partLabel, raw.outroText, raw.subreddit, raw.words, raw.scenes]);
+  const ready = useFonts(lang, [raw.title, raw.partLabel, raw.outroText, raw.subreddit, raw.words, raw.scenes, raw.choice]);
   const style = getStyle(raw.style);
   const p = { ...raw, scenes: React.useMemo(() => (style.expand ?? expand)(raw.scenes), [raw.scenes, style]) };
   const SceneView = style.Scene ?? AutoScene, Caps = style.Captions ?? Captions, Card = style.TitleCard ?? TitleCard, Bar = style.TopBar ?? TopBar;
@@ -313,7 +315,7 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
   return (
     <AbsoluteFill lang={lang} style={{ background: "#000", overflow: "hidden", ...fontVars(lang) }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: SW, height: 1920, scale: `${k}`, transformOrigin: "0 0", overflow: "hidden" }}>
-        <StageW.Provider value={SW}><StyleContext.Provider value={style}>
+        <StoryContext.Provider value={p}><StageW.Provider value={SW}><StyleContext.Provider value={style}>
           {p.scenes.map((sc, i) => {
             const from = Math.round(sc.start * fps);
             const to = Math.round(sc.end * fps);
@@ -333,7 +335,7 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
               <Pop x={SW / 2} y={430} rot={-5} damping={6}><Stamp text={outro} size={fitSize(outro, 130, SW - 240, lang)} color="#ff4500" /></Pop>
             </Sequence>
           )}
-        </StyleContext.Provider></StageW.Provider>
+        </StyleContext.Provider></StageW.Provider></StoryContext.Provider>
       </div>
       <Audio src={staticFile(p.voice)} />
       {p.music && <Audio src={staticFile(p.music)} volume={p.musicVolume ?? 0.13} loop />}
