@@ -172,6 +172,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- EINSTELLUNGEN -->
 <section class="page" id="pg-settings">
+ <h2>Speicherort</h2>
+ <div id="storage"></div>
  <h2>Claude</h2>
  <div class="li"><div class="tile"><svg class="i"><use href="#i-key"/></svg></div><div class="tx"><b>Claude-Schlüssel</b><span class="hint">Für „KI schreibt“ und bessere Szenenpläne bei eigenen Texten. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</span>
   <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
@@ -268,8 +270,8 @@ let VF="alle";
 async function loadLib(){const v=await api("/api/library").catch(()=>[]);if(!v.length){$("vlist").innerHTML='<p class="hint">Noch keine Videos.</p>';$("vchips").innerHTML="";return}
  const fold=["alle",...new Set(v.map(x=>x.folder.split("/")[0]))];$("vchips").innerHTML=fold.map(f=>`<button data-vf="${esc(f)}" class="${f===VF?"on":""}">${f==="alle"?"Alle":esc(f)}</button>`).join("");
  document.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{VF=b.dataset.vf;loadLib()});
- $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="/files/${encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>
- <div style="display:flex;gap:6px"><a class="btn" href="/files/${encodeURI(x.file)}" download>${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
+ $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="${x.url||"/files/"+encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>${window.storageTag?storageTag(x):""}
+ <div style="display:flex;gap:6px"><a class="btn" href="${x.url||"/files/"+encodeURI(x.file)}" download="${esc(x.file.split("/").pop())}">${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
  document.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const t=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/"))[+b.dataset.cap].caption;navigator.clipboard?.writeText(t).then(()=>{b.lastChild.textContent="Kopiert"},()=>{$("dlgt").textContent="Beschreibung";$("dlgb").textContent=t;$("dlg").showModal()})})}
 
 /* Status, Einstellungen, Aktualisieren */
@@ -295,4 +297,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
-</script></body></html>
+</script><script src="/storage.js"></script></body></html>
