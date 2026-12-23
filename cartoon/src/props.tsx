@@ -53,7 +53,7 @@ export const Label: React.FC<{ lines: string[]; w?: number; bg?: string }> = ({ 
   <div
     style={{
       width: w, padding: "18px 12px", background: bg, border: `8px solid ${INK}`, borderRadius: 14,
-      fontFamily: "Luckiest", color: "#d50000", textAlign: "center", fontSize: 50, lineHeight: 1.05, boxShadow: "8px 8px 0 rgba(0,0,0,0.25)",
+      fontFamily: "var(--comic, Luckiest)", color: "#d50000", textAlign: "center", fontSize: 50, lineHeight: 1.05, boxShadow: "8px 8px 0 rgba(0,0,0,0.25)",
     }}
   >
     {lines.map((l, i) => (
@@ -150,7 +150,7 @@ export const Door: React.FC<{ x: number; y: number; text: string; color?: string
       <rect x="10" y="10" width="310" height="620" rx="16" fill={color} {...S} />
       <circle cx="270" cy="340" r="18" fill="#ffd54f" {...S} strokeWidth={7} />
       <rect x="70" y="70" width="190" height="110" rx="12" fill="#fff" {...S} strokeWidth={8} />
-      <text x="165" y="148" textAnchor="middle" fontFamily="Luckiest" fontSize="70" fill={INK}>{text}</text>
+      <text x="165" y="148" textAnchor="middle" style={{ fontFamily: "var(--comic, Luckiest)" }} fontSize="70" fill={INK}>{text}</text>
     </svg>
   </div>
 );
@@ -173,8 +173,8 @@ export const Stamp: React.FC<{ text: string; color?: string; size?: number }> = 
   <div
     style={{
       padding: "18px 44px", border: `14px solid ${INK}`, borderRadius: 30, background: color,
-      fontFamily: "Luckiest", fontSize: size, color: "#fff", WebkitTextStroke: `12px ${INK}`, paintOrder: "stroke fill",
-      boxShadow: "16px 18px 0 rgba(0,0,0,0.3)", lineHeight: 1.05, whiteSpace: "nowrap",
+      fontFamily: "var(--comic, Luckiest)", fontSize: size, color: "#fff", WebkitTextStroke: `12px ${INK}`, paintOrder: "stroke fill",
+      boxShadow: "16px 18px 0 rgba(0,0,0,0.3)", lineHeight: "var(--comic-line, 1.05)", fontWeight: "var(--comic-weight, 400)" as any, whiteSpace: "pre", textAlign: "center", direction: "var(--comic-dir, ltr)" as any,
     }}
   >
     {text}

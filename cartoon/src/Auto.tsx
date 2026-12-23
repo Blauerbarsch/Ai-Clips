@@ -2,12 +2,10 @@
 import React from "react";
 import { AbsoluteFill, CalculateMetadataFunction, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, interpolate, random } from "remotion";
 import { Audio } from "@remotion/media";
-import { loadFont } from "@remotion/fonts";
+import { comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts } from "./fonts";
 import { Backdrop, Bubble, Comic, INK, Particles, Pop, Punch, StageW, Toon } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
-
-loadFont({ family: "Luckiest", url: staticFile("luckiest.woff2") });
 
 type Actor = {
   id: string; x: number; size: "full" | "close"; body: string; face: string; face2?: string; anim: string; anim2?: string;
@@ -19,11 +17,13 @@ type Scene = {
   bubble_actor?: string; bubble?: string; particles?: string; particles_actor?: string;
   punch?: boolean; beat?: number; beat_sfx?: string;
 };
+// Titel in Inter, wo es die Buchstaben kann
+const titleFont = (lang: string) => (comicFamily(lang) === "Luckiest" ? "Inter" : "var(--comic)");
 export type AutoProps = {
   width: number; height: number; duration: number; voice: string; music?: string; musicVolume?: number;
   subreddit: string; title: string; partLabel?: string; titleEnd: number; outroText?: string; outroStart?: number;
   cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string }>;
-  scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[];
+  scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[]; lang?: string;
 };
 
 export const calcAuto: CalculateMetadataFunction<AutoProps> = ({ props }) => ({
@@ -96,7 +96,7 @@ const Setting: React.FC<{ kind: string; label?: string; floorY: number }> = ({ k
   }
 };
 
-const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> = ({ sc, cast, idx }) => {
+const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number; lang: string }> = ({ sc, cast, idx, lang }) => {
   const SW = React.useContext(StageW);
   const cx = SW / 2;
   const spread = Math.min(SW * 0.3, 700);
@@ -153,22 +153,23 @@ const AutoScene: React.FC<{ sc: Scene; cast: AutoProps["cast"]; idx: number }> =
       {sc.bubble && bubbleAt && (
         <Pop at={0.3} x={Math.max(400, Math.min(SW - 400, bubbleAt.x + (bubbleAt.x > cx ? -120 : 120)))} y={430} rot={bubbleAt.x > cx ? 2 : -2} wobble={1.5}>
           <Bubble w={700} h={230} tail={bubbleAt.x > cx ? "right" : "left"}>
-            <Comic size={sc.bubble.length > 16 ? 62 : 78} color={INK} stroke={0} style={{ textShadow: "none", whiteSpace: "normal", width: 620, lineHeight: 1.05 }}>
-              {sc.bubble.toUpperCase()}
+            <Comic size={fitSize(sc.bubble, sc.bubble.length > 16 ? 62 : 78, 1100, lang)} color={INK} stroke={0} style={{ textShadow: "none", whiteSpace: "normal", width: 620, lineHeight: 1.05 }}>
+              {upper(sc.bubble, lang)}
             </Comic>
           </Bubble>
         </Pop>
       )}
       {sc.word && (
         <Pop at={beat} x={wordLeft ? cx - Math.min(260, SW * 0.24) : cx + Math.min(260, SW * 0.24)} y={sc.bubble ? 720 : 520} rot={wordLeft ? -10 : 10} wobble={6} damping={6}>
-          <Comic size={sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{sc.word.toUpperCase()}</Comic>
+          <Comic size={sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{upper(sc.word, lang)}</Comic>
         </Pop>
       )}
     </>
   );
 };
 
-const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp | null }> = ({ words, from, hot }) => {
+const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp | null; lang: string }> = ({ words, from, hot, lang }) => {
+  const cjk = lang === "ja" || lang === "zh";
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const SW = React.useContext(StageW);
@@ -179,7 +180,7 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
     for (const w of words) {
       if (w.s < from) continue;
       cur.push(w);
-      if (cur.length >= 3 || /[.,:!?]["“”«]?$/.test(w.w)) { out.push(cur); cur = []; }
+      if (cur.length >= 3 || (cjk && cur.reduce((n, x) => n + x.w.length, 0) >= 7) || /[.,:!?…。、，！？：؟،؛۔।]["“”«»」』]?$/.test(w.w)) { out.push(cur); cur = []; }
     }
     if (cur.length) out.push(cur);
     return out;
@@ -189,11 +190,11 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
   const g = groups[gi];
   const pop = spring({ frame: f - Math.round(g[0].s * fps), fps, config: { damping: 10, stiffness: 300 } });
   return (
-    <div style={{ position: "absolute", left: 40, width: SW - 80, top: 1430, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "0 26px", scale: `${interpolate(pop, [0, 1], [0.6, 1])}` }}>
+    <div style={{ position: "absolute", left: 75, width: SW - 150, top: 1430, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: cjk ? "0 4px" : "0 26px", direction: isRtl(lang) ? "rtl" : "ltr", scale: `${interpolate(pop, [0, 1], [0.6, 1])}` }}>
       {g.map((w, i) => {
-        const clean = w.w.replace(/[.,:;!?"“”„»«…]/g, "").toUpperCase();
+        const clean = upper(w.w.replace(/[.,:;!?"“”„»«…¿¡。、，！？：；「」『』؟،؛۔।]/g, ""), lang);
         return (
-          <Comic key={i} size={clean.length > 10 ? Math.min(96, Math.floor(1400 / clean.length)) : 118} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
+          <Comic key={i} size={fitSize(clean, 118, SW - 160, lang)} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
             style={{ opacity: t >= w.s ? 1 : 0, textShadow: `0 9px 0 ${INK}` }}>
             {clean}
           </Comic>
@@ -203,7 +204,7 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
   );
 };
 
-const TitleCard: React.FC<{ title: string; sub: string; part?: string; end: number }> = ({ title, sub, part, end }) => {
+const TitleCard: React.FC<{ title: string; sub: string; part?: string; end: number; lang: string }> = ({ title, sub, part, end, lang }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const SW = React.useContext(StageW);
@@ -215,10 +216,10 @@ const TitleCard: React.FC<{ title: string; sub: string; part?: string; end: numb
     <div style={{ position: "absolute", left: SW / 2, top: 760, translate: "-50% -50%", width: w, scale: `${inn * out}`, rotate: "-2deg", background: "#fff", border: `10px solid ${INK}`, borderRadius: 36, padding: "34px 40px 40px", boxShadow: "16px 18px 0 rgba(0,0,0,0.3)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 18 }}>
         <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#ff4500", border: `7px solid ${INK}` }} />
-        <span style={{ fontFamily: "Luckiest", fontSize: 46, color: INK }}>r/{sub || "stories"}</span>
-        {part && <span style={{ marginLeft: "auto", fontFamily: "Luckiest", fontSize: 40, color: "#fff", background: "#ff4500", border: `6px solid ${INK}`, borderRadius: 20, padding: "6px 16px 2px" }}>{part}</span>}
+        <span style={{ fontFamily: "var(--comic)", fontSize: 46, color: INK }}>r/{sub || "stories"}</span>
+        {part && <span style={{ marginLeft: "auto", fontFamily: "var(--comic)", fontSize: 40, color: "#fff", background: "#ff4500", border: `6px solid ${INK}`, borderRadius: 20, padding: "6px 16px 2px" }}>{part}</span>}
       </div>
-      <div style={{ fontFamily: "Inter", fontWeight: 900, fontSize: title.length > 90 ? 50 : 60, lineHeight: 1.12, color: INK }}>{title}</div>
+      <div style={{ fontFamily: titleFont(lang), fontWeight: 900, direction: isRtl(lang) ? "rtl" : "ltr", fontSize: title.length > 90 ? 50 : 60, lineHeight: 1.12, color: INK }}>{title}</div>
     </div>
   );
 };
@@ -235,7 +236,7 @@ const TopBar: React.FC<{ sub: string; hideUntil: number }> = ({ sub, hideUntil }
       </div>
       <div style={{ position: "absolute", left: 60, top: 110, scale: `${show}`, transformOrigin: "0 50%", display: "flex", alignItems: "center", gap: 18, padding: "14px 30px 10px", background: "#fff", border: `8px solid ${INK}`, borderRadius: 60, boxShadow: "8px 10px 0 rgba(0,0,0,0.25)", rotate: "-2deg" }}>
         <div style={{ width: 46, height: 46, borderRadius: "50%", background: "#ff4500", border: `6px solid ${INK}` }} />
-        <span style={{ fontFamily: "Luckiest", fontSize: 48, color: INK, letterSpacing: 1 }}>r/{sub || "stories"}</span>
+        <span style={{ fontFamily: "var(--comic)", fontSize: 48, color: INK, letterSpacing: 1 }}>r/{sub || "stories"}</span>
       </div>
     </>
   );
@@ -282,6 +283,8 @@ const expand = (scenes: Scene[]): Scene[] => {
 };
 
 export const AutoStory: React.FC<AutoProps> = (raw) => {
+  const lang = raw.lang || "en";
+  const ready = useFonts(lang, [raw.title, raw.partLabel, raw.outroText, raw.subreddit, raw.words, raw.scenes]);
   const p = { ...raw, scenes: React.useMemo(() => expand(raw.scenes), [raw.scenes]) };
   const { fps, width, height } = useVideoConfig();
   const SW = Math.round((1920 * width) / height);
@@ -298,9 +301,11 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
     if (sc.particles === "confetti") sfx.push([beat, "tada", 0.5]);
   });
   if (p.outroText && p.outroStart != null) sfx.push([p.outroStart, "ding", 0.5]);
-  const hot = p.hot && p.hot.length ? new RegExp(`^(${p.hot.map((h) => h.replace(/[^\p{L}\p{N}']/gu, "").toUpperCase()).filter(Boolean).join("|")})$`) : null;
+  const hot = p.hot && p.hot.length ? new RegExp(`^(${p.hot.map((h) => upper(h.replace(/[^\p{L}\p{M}\p{N}']/gu, ""), lang)).filter(Boolean).join("|")})$`) : null;
+  const outro = twoLines(p.outroText || "", 22);
+  if (!ready) return null;
   return (
-    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+    <AbsoluteFill lang={lang} style={{ background: "#000", overflow: "hidden", ...fontVars(lang) }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: SW, height: 1920, scale: `${k}`, transformOrigin: "0 0", overflow: "hidden" }}>
         <StageW.Provider value={SW}>
           {p.scenes.map((sc, i) => {
@@ -308,17 +313,17 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
             const to = Math.round(sc.end * fps);
             return (
               <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`Szene ${i + 1}`}>
-                <AutoScene sc={sc} cast={p.cast} idx={i} />
+                <AutoScene sc={sc} cast={p.cast} idx={i} lang={lang} />
               </Sequence>
             );
           })}
           <CutFlash cuts={p.scenes.slice(1).map((s) => s.start)} />
           <TopBar sub={p.subreddit} hideUntil={p.titleEnd} />
-          <TitleCard title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} />
-          {p.captions && <Captions words={p.words} from={p.titleEnd - 0.05} hot={hot} />}
+          <TitleCard title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} lang={lang} />
+          {p.captions && <Captions words={p.words} from={p.titleEnd - 0.05} hot={hot} lang={lang} />}
           {p.outroText && p.outroStart != null && (
             <Sequence from={Math.round(p.outroStart * fps)} layout="none">
-              <Pop x={SW / 2} y={430} rot={-5} damping={6}><Stamp text={p.outroText} size={p.outroText.length > 12 ? 92 : 130} color="#ff4500" /></Pop>
+              <Pop x={SW / 2} y={430} rot={-5} damping={6}><Stamp text={outro} size={fitSize(outro, 130, SW - 240, lang)} color="#ff4500" /></Pop>
             </Sequence>
           )}
         </StageW.Provider>

@@ -13,6 +13,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -173,7 +174,7 @@ def _explain(msg):
 
 
 def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp,
-                        progress=None):
+                        progress=None, lang="en"):
     """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik."""
     import shutil
     import uuid
@@ -194,7 +195,7 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
                  "subreddit": row.get("subreddit") or prof.get("subreddit_label", ""), "title": tl[0][2],
                  "partLabel": part_label or "", "titleEnd": round(tl[0][1] + 0.35, 3),
                  "outroText": outro[0] if outro else "", "outroStart": outro[1] if outro else None,
-                 "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
+                 "lang": lang, "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
                  "hot": plan.get("hot_words", [])}
         pp = os.path.join(tmp, "props.json")
         with open(pp, "w", encoding="utf-8") as f:
@@ -245,9 +246,7 @@ def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_f
     """Eine ASS-Datei mit allen animierten Ebenen: Untertitel, Orb, Fortschritt, HUD, Outro."""
     th = motion.THEMES[prof.get("theme", "cosmos")]
     acc, acc2 = prof["accent_color"], prof.get("accent2", th["accent2"])
-    words = subs.word_times(tl[1:])
-    if has_next:
-        words = words[:-4] if len(words) > 4 else words   # "Follow for part X!" kommt als Banner
+    words = subs.word_times(tl[1:-1] if has_next else tl[1:])   # "Follow for part X!" kommt als Banner
     W, H = g["width"], g["height"]
     fs = int(g["font_size"] * min(W, H) / 1080 * (0.85 if W > H else 1.0))
     cap_y = int(H * (0.58 if H > W else 0.80))
@@ -259,7 +258,7 @@ def write_overlay(path, audio, tl, duration, card_end, has_next, prof, g, font_f
         env, efps = motion.envelope(audio, tts.SR)
         ev += motion.orb_events(env, efps, acc, y=440, r=78, start=card_end)
         ev += motion.hud_events(th["hud"], duration, acc, acc2, prof["display_name"])
-    outro = (langs.t(lang, "follow_banner", n=tl[-1][2].split()[-1].rstrip("!")) if has_next
+    outro = (langs.t(lang, "follow_banner", n=re.search(r"\d+", tl[-1][2]).group()) if has_next
              else langs.t(lang, "more_banner")) + " ➜"
     ev += motion.outro_events(outro, tl[-1][0] if has_next else max(0, duration - 2.2), duration, acc2, W=W, H=H)
     with open(path, "w", encoding="utf-8") as f:
@@ -310,7 +309,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         g["max_part_seconds"] = float(opts["part_seconds"])
     prof = {**prof, "voice": {**prof["voice"]}}
     lang = langs.pick(opts.get("language") or prof.get("language"), row["title"] + "\n" + row["body"])
-    prof["voice"] = langs.resolve_voice(prof, lang, opts.get("voice"), opts.get("speed"), log)
+    prof["voice"] = langs.resolve_voice(prof, lang, opts.get("voice"), opts.get("speed"), log, g["models_dir"])
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     if prof.get("visual") not in ("cartoon",):  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
@@ -419,7 +418,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             with tempfile.TemporaryDirectory() as tmp:
                 build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
                                     g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
-                                    progress=part_progress)
+                                    progress=part_progress, lang=lang)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,
@@ -464,8 +463,11 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
                            + (langs.t(lang, "caption_sub", sub=row["subreddit"]) if row["subreddit"] else ""))
         if opts.get("fiction"):
             caption.append(langs.t(lang, "fiction"))
-        if langs.VOICES.get(voice.get("voice"), {}).get("ai_label"):
+        vinfo = langs.VOICES.get(voice.get("voice"), {})
+        if vinfo.get("ai_label"):
             caption.append(langs.t(lang, "ai_voice"))
+        if vinfo.get("credit"):
+            caption.append(vinfo["credit"])
         caption += ["", langs.hashtags(prof, lang)]
         with open(os.path.join(outdir, stem + ".txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(caption).strip() + "\n")
