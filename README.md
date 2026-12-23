@@ -6,7 +6,7 @@ Untertiteln, Geräuschen und Musik. Alles läuft auf deinem PC und kostet nichts
 ## Installieren unter Windows 10 und 11
 1. **[Setup herunterladen](https://github.com/blauerbarsch/ai-clips/releases)**: oben beim neuesten Eintrag die Datei `AI-Clips-Setup-….exe`.
 2. Doppelklicken, dann „Weiter“ und „Installieren“. Ein Administrator-Passwort ist nicht nötig.
-3. AI Clips startet und lädt beim ersten Mal den Rest selbst nach (etwa 750 MB, mit Fortschritt). Fertig.
+3. AI Clips startet und zeigt, was noch dazukommt. Das Passende ist schon ausgewählt (mindestens etwa 750 MB): einmal auf **Installieren** klicken. Fertig.
 
 > **Blaue Warnung „Der Computer wurde durch Windows geschützt“?** Das ist normal, weil das Setup keine gekaufte Signatur hat.
 > Klick auf **Weitere Informationen**, dann auf **Trotzdem ausführen**.
@@ -44,15 +44,16 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
 
 ## Einrichtung prüfen und reparieren
-Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste und in den Einstellungen.
-Sie zeigt mit Grün, Gelb und Rot, ob alles da ist: Python-Pakete, Node.js, 2D-Comic-Renderer, Render-Browser, Stimmen,
-Speicherplatz, Programmfenster, Sprachmodell, Grafikkarte, ComfyUI, ffmpeg und Git.
-- **Alles einrichten** lädt mit einem Klick, was fehlt. Vorher siehst du zu jedem Punkt Größe, Ziel und Lizenz.
-- **Installieren** und **Reparieren** gibt es auch einzeln. Abgebrochene Downloads der Stimmen und Modelle gehen dort weiter.
+Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste.
+- **Ein Klick reicht:** Was auf deinen Rechner passt, ist schon ausgewählt. **Installieren** lädt alles nacheinander.
+- **Alles** ganz oben wählt alles an oder ab. Darunter hat jedes Teil einen eigenen Haken, Stimmen auch je Sprache. Die Gesamtgröße rechnet mit.
+- Der **Pfeil** zeigt, wofür ein Teil ist, was geladen wird, Größe, Lizenz und den Knopf zum Reparieren.
+- Sobald die nötigen Teile da sind, kannst du Videos machen, während der Rest noch lädt. Nach einem Abbruch geht es an derselben Stelle weiter,
+  und ein Fehler bei einem Teil hält die anderen nicht auf. Vorhandenes wird erkannt und nicht angefasst.
 - **Probelauf** spricht einen Satz und zeichnet ein Bild. So siehst du, ob wirklich alles läuft.
 - **ComfyUI ist nicht im Installer enthalten**, weil der 2D-Comic es nicht braucht und es etwa 10 GB belegt. Ein vorhandenes
-  ComfyUI wird erkannt und mitbenutzt. Fehlt es, installiert es ein Knopf nach `~/ComfyUI` (nur Nvidia-Karten).
-  KI-Modelle sind extra und werden nie ungefragt geladen.
+  ComfyUI wird erkannt und mitbenutzt. Fehlt es, kannst du es anhaken, es landet dann in `~/ComfyUI` (nur Nvidia-Karten).
+  KI-Modelle sind eigene Haken darunter und nicht vorausgewählt.
 - Das Sprachmodell (Ollama) wird nur angezeigt. AI Clips startet und ändert es nicht.
 
 Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup (Windows) oder `install.sh` (Linux) noch einmal ausführen.

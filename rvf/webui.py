@@ -402,8 +402,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                                        data.get("language") or "en",
                                                        channel=cfg["profiles"][data["profile"]].get("display_name", ""))
                     return self._send(200, {"title": title, "body": body})
-                if path in ("/api/render", "/api/update") and setup.busy():
-                    raise RuntimeError("Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
+                if path == "/api/render" and setup.blocks_render() or path == "/api/update" and setup.busy():
+                    raise RuntimeError("Die Einrichtung lädt gerade noch nötige Teile. Bitte kurz warten." if path == "/api/render"
+                                       else "Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
                     title, body = storygen.parse_own_text(data["story"])
                     if not body.strip():
