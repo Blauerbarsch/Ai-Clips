@@ -80,6 +80,11 @@ class Presets(Base):
 
 
 class Story(unittest.TestCase):
+    def test_title_is_cleaned(self):
+        self.assertEqual(storygen._aita_de("Bin ich die Arschlose, weil ich nein sage?"), "Bin ich das Arschloch, weil ich nein sage?")
+        self.assertEqual(storygen._without_title("Was wäre, wenn? Du wachst auf.", "Was wäre, wenn?"), "Du wachst auf.")
+        self.assertEqual(storygen._without_title("Ich ging heim.", "Ich ging"), "Ich ging heim.")
+
     def test_simple_plan_for_past_and_you(self):
         plan = cartoon_plan.fallback("Was wäre, wenn du im Mittelalter einen Ofen bauen müsstest?",
                                      ["Du wachst in einem Dorf neben einer Burg auf.", "Du gehst auf den Markt.", "Der Bauer lacht dich aus."])
