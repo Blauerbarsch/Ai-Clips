@@ -15,6 +15,9 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
   für Figuren aus Formen: `faceOf`, `poseOf`, `Face`.
 - Schrift: überall `fontFamily: "var(--comic)"` statt „Luckiest“, sonst fehlen Buchstaben in vielen der 50 Sprachen.
   `fonts.ts` hat dazu `upper`, `fitSize` und `isRtl` (Arabisch, Persisch von rechts nach links).
+- `puppet.ts`, `puppetface.tsx`, `furniture.tsx` und `stage.tsx` sind eine Alternative zu `rig.tsx` für ganze `Scene`-Stile: Gelenkpuppe mit
+  Füßen am Boden, Blickrichtung, Mund im Takt der Wortzeiten, dazu Möbel und Gegenstände, die jeder Stil mit eigenem Pinsel zeichnet.
+- `"choice": true` in style.json hängt an den letzten Part eine kurze Abstimmung A/B an (Texte je Sprache in `rvf/lang_data.py`).
 - Bilder und Töne eines Stils liegen in `cartoon/public/<id>/`. Nur eigene oder frei nutzbare Bausteine, Quelle dazuschreiben.
 
 Prüfen mit Standbildern, ohne Video und ohne Stimme:
