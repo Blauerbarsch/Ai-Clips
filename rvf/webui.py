@@ -12,7 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import jobs, reddit, storygen, updater
+from . import jobs, reddit, storage, storygen, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -111,6 +111,9 @@ def _run_job(base, cfg, stories, jid, factory):
                                subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
                                log=log, progress=progress)
         j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
+        # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
+        j["step"] = "kopiert an den Speicherort"
+        storage.Store(base, cfg["global"]["output_dir"]).deliver(outs, log=j["log"].append)
         j.update(status="fertig", step="fertig", pct=100)
     except factory.Cancelled:
         j.update(status="abgebrochen", step="abgebrochen")
@@ -141,6 +144,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
         for i, s in enumerate(json.load(open(lib_path, encoding="utf-8"))):
             stories[f"s{i}"] = s
     _load_jobs(base)
+    store = storage.Store(base, out_root)
+    store.start_retry_loop()
     threading.Thread(target=_worker, args=(base, cfg, stories), daemon=True).start()
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
@@ -167,11 +172,31 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             self.end_headers()
             self.wfile.write(b)
 
-        def _file(self, f):
+        def _stored(self, cid):
+            """Video, das nur noch am Speicherort liegt (NAS, anderer Ordner)."""
+            try:
+                fh, size, done = store.open_stored(cid)
+            except storage.StorageError as e:
+                return self._send(404, {"error": str(e)})
+            try:
+                return self._file("video.mp4", fh, size)
+            finally:
+                try:
+                    fh.close()
+                finally:
+                    done()
+
+        def _storage_allowed(self):
+            """Fremde Webseiten im selben Browser dürfen den Speicherort nicht verstellen."""
+            origin = self.headers.get("Origin")
+            return (self.headers.get("Content-Type", "").startswith("application/json")
+                    and (not origin or urlparse(origin).netloc == self.headers.get("Host")))
+
+        def _file(self, f, fh=None, size=None):
             """Datei mit Range-Unterstützung (Spulen in Videos)."""
             ctype = {".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".png": "image/png",
                      ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(f)[1].lower(), "application/octet-stream")
-            size = os.path.getsize(f)
+            size = os.path.getsize(f) if size is None else size
             rng = self.headers.get("Range")
             start, end = 0, size - 1
             if rng and rng.startswith("bytes="):
@@ -186,7 +211,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Length", str(end - start + 1))
             self.end_headers()
-            with open(f, "rb") as fh:
+            with fh or open(f, "rb") as fh:
                 fh.seek(start)
                 left = end - start + 1
                 while left > 0:
@@ -244,6 +269,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     vids.append({"file": rel, "folder": os.path.dirname(rel), "mtime": os.path.getmtime(f),
                                  "mb": round(os.path.getsize(f) / 1e6, 1),
                                  "caption": open(txt, encoding="utf-8").read() if os.path.exists(txt) else ""})
+                vids = store.merge_library(vids)
                 vids.sort(key=lambda v: -v["mtime"])
                 return self._send(200, vids[:300])
             if path == "/api/stories":
@@ -275,12 +301,22 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     except Exception as e:
                         return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})
                 return self._file(f)
+            if path == "/storage.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "storage_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
+            if path == "/api/storage":
+                return self._send(200, store.state())
+            if path.startswith("/stored/") and path[8:].removesuffix(".mp4").isdigit():
+                return self._stored(int(path[8:].removesuffix(".mp4")))
             if path.startswith("/media/"):
                 kind, _, rel = path[7:].partition("/")
                 f = self._safe(media_roots.get(kind, "/nonexistent"), rel)
                 return self._file(f) if f else self._send(404, {"error": "nicht gefunden"})
             if path.startswith("/files/"):
                 f = self._safe(out_root, path[7:])
+                cid = None if f else store.stored_id(unquote(path[7:]))
+                if cid:
+                    return self._stored(cid)
                 return self._file(f) if f else self._send(404, {"error": "nicht gefunden"})
             return self._send(404, {"error": "nicht gefunden"})
 
@@ -289,6 +325,10 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             data = json.loads(self.rfile.read(n) or b"{}")
             path = urlparse(self.path).path
             try:
+                if path.startswith("/api/storage/"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    return self._send(200, store.handle(path[13:], data))
                 if path == "/api/story":
                     if not os.environ.get("ANTHROPIC_API_KEY"):
                         raise RuntimeError("Für „KI schreibt Story“ fehlt der Claude-Schlüssel (Einstellungen). "
