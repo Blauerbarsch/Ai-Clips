@@ -153,13 +153,13 @@ export const ITEMS = ["lunchbox", "chili", "food", "phone", "money", "heart", "b
 
 export const Item: React.FC<{ kind: string; label?: string }> = ({ kind, label }) => {
   const lab = label ? (
-    <div style={{ marginTop: 14, padding: "10px 22px", background: "#fff59d", border: `7px solid ${INK}`, borderRadius: 14, fontFamily: "Luckiest", fontSize: 46, color: "#d50000", rotate: "-4deg", boxShadow: "7px 7px 0 rgba(0,0,0,0.25)", whiteSpace: "nowrap" }}>
+    <div style={{ marginTop: 14, padding: "10px 22px", background: "#fff59d", border: `7px solid ${INK}`, borderRadius: 14, fontFamily: "var(--comic, Luckiest)", fontSize: 46, color: "#d50000", rotate: "-4deg", boxShadow: "7px 7px 0 rgba(0,0,0,0.25)", whiteSpace: "nowrap" }}>
       {label}
     </div>
   ) : null;
   let el: React.ReactNode;
   switch (kind) {
-    case "lunchbox": return <Lunchbox w={560} label={label ? <div style={{ padding: "8px 18px", background: "#fff59d", border: `7px solid ${INK}`, borderRadius: 12, fontFamily: "Luckiest", fontSize: 44, color: "#d50000", rotate: "-5deg", whiteSpace: "nowrap" }}>{label}</div> : undefined} />;
+    case "lunchbox": return <Lunchbox w={560} label={label ? <div style={{ padding: "8px 18px", background: "#fff59d", border: `7px solid ${INK}`, borderRadius: 12, fontFamily: "var(--comic, Luckiest)", fontSize: 44, color: "#d50000", rotate: "-5deg", whiteSpace: "nowrap" }}>{label}</div> : undefined} />;
     case "chili": el = <div style={{ filter: STICKER }}><Chili size={340} /></div>; break;
     case "food": el = <Bowl w={480} />; break;
     case "phone": el = <Phone />; break;

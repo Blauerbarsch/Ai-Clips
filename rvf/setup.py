@@ -31,7 +31,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from . import comfy, lang, llm
+from . import comfy, lang, llm, tts
 
 NT = os.name == "nt"
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "setup.json")
@@ -329,23 +329,24 @@ def check_voices(base, cfg):
                  actions=[{**act, "label": "Reparieren" if broken else "Installieren"}])
 
 
-SUPERTONIC = ("onnx/duration_predictor.onnx", "onnx/text_encoder.onnx", "onnx/vector_estimator.onnx", "onnx/vocoder.onnx",
-              "onnx/tts.json", "onnx/unicode_indexer.json")
+def _voice_action(d, pkg, label):
+    p = lang.PACKAGES[pkg]
+    return _action("voice:" + pkg, label, p["name"], p["mb"], 0, d, p["license"], p["url"],
+                   missing=not lang.installed(d, pkg))
 
 
-def check_german(base, cfg):
-    d = cfg["global"]["models_dir"]
-    piper = sorted({v["spec"]["model"] for v in lang.VOICES.values() if v["spec"]["engine"] == "piper"})
-    miss = [m for m in piper if not all(os.path.isfile(os.path.join(d, "piper", m + e)) for e in (".onnx", ".onnx.json"))]
-    sup = all(os.path.isfile(os.path.join(d, "supertonic-3", *f.split("/"))) for f in SUPERTONIC)
-    if not miss and sup:
-        return _item("german", "Deutsche Stimmen", "ok", "Vollständig (Thorsten, Kerstin und Supertonic).", need=False)
-    act = _action("german", "Installieren", "Deutsche Stimmen laden (Thorsten, Kerstin, Supertonic)",
-                  70 * len(miss) + (0 if sup else 415), 0, d,
-                  "Thorsten und Kerstin: CC0. Supertonic: OpenRAIL-M, Videos als KI-Stimme kennzeichnen",
-                  f"{HF}/Supertone/supertonic-3/blob/main/LICENSE")
-    return _item("german", "Deutsche Stimmen", "warn", "Nicht vollständig. Nur für deutsche Videos nötig. Ohne Klick lädt "
-                 "AI Clips sie beim ersten deutschen Video.", need=False, actions=[act])
+def check_languages(base, cfg):
+    """Stimmen für alle Sprachen außer Englisch. Angeboten werden hier nur Thorsten (klein, Deutsch) und Supertonic
+    (31 Sprachen), einzelne Sprachen lädt man unter „Stile & Sounds“."""
+    d, name = cfg["global"]["models_dir"], "Stimmen für weitere Sprachen"
+    have = [n for code, n in lang.LANGS.items() if code != "en" and any(lang.installed(d, p) for p in lang.packages_for(code))]
+    acts = [a for a in (_voice_action(d, "de_DE-thorsten-medium", "Deutsch laden"), _voice_action(d, "supertonic", "31 Sprachen laden")) if a["missing"]]
+    more = " Weitere Sprachen lädst du einzeln unter „Stile & Sounds“ bei den Stimmen."
+    if not have:
+        return _item("languages", name, "warn", "Es ist nur Englisch da. Für Deutsch reicht Thorsten, Supertonic bringt 31 "
+                     "Sprachen in einem Paket." + more, need=False, actions=acts)
+    text = f"Vorhanden für {len(have)} Sprachen." if len(have) > 4 else "Vorhanden: " + ", ".join(have) + "."
+    return _item("languages", name, "ok" if "Deutsch" in have else "warn", text + more, need=False, actions=acts)
 
 
 def check_window(base):
@@ -568,7 +569,7 @@ def check(base, cfg):
     """Alle Prüfungen. Dauert höchstens ein paar Sekunden und verändert nichts."""
     jobs = [lambda: check_python(base), lambda: check_node(base), lambda: check_renderer(base),
             lambda: check_browser(base), lambda: check_voices(base, cfg), lambda: check_disk(base, cfg),
-            lambda: check_german(base, cfg), lambda: check_window(base), check_llm, check_gpu, lambda: check_comfy(base, cfg),
+            lambda: check_languages(base, cfg), lambda: check_window(base), check_llm, check_gpu, lambda: check_comfy(base, cfg),
             lambda: check_models(cfg), lambda: check_ffmpeg(base), lambda: check_git(base)]
     from concurrent.futures import ThreadPoolExecutor
     items = []
@@ -688,7 +689,7 @@ def _download(task, url, dest, size=None, sha=None, done=0, total=0):
                             break
                         f.write(chunk)
                         have += len(chunk)
-                        task.pct = round(100 * (done + have) / (total or size or length or have), 1)
+                        task.pct = min(100, round(100 * (done + have) / (total or size or length or have), 1))
         except urllib.error.HTTPError as e:
             raise SetupError(f"Download abgelehnt (Fehler {e.code}): {url}") from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
@@ -835,8 +836,19 @@ def do_voices(task, base, cfg):
         done += KOKORO[f][0]
 
 
-def do_german(task, base, cfg):
-    _run(task, [sys.executable, "-m", "rvf.tts", cfg["global"]["models_dir"]], base, _env(base))
+def do_voice(task, base, cfg, pkg):
+    """Ein Stimmenpaket laden, siehe lang.PACKAGES."""
+    d = cfg["global"]["models_dir"]
+    if pkg not in lang.PACKAGES:
+        raise SetupError("Dieses Stimmenpaket gibt es nicht.")
+    if pkg == "kokoro":
+        return do_voices(task, base, cfg)
+    task.label = lang.PACKAGES[pkg]["name"]
+    done, total = 0, lang.PACKAGES[pkg]["mb"] * 1e6
+    for rel, url in tts.package_urls(pkg):
+        dest = os.path.join(d, *rel.split("/"))
+        if not os.path.isfile(dest):
+            done += _download(task, url, dest, done=done, total=total)
 
 
 def do_window(task, base, cfg):
@@ -985,7 +997,7 @@ def do_test(task, base, cfg):
 STEPS = {"python": (do_python, "Python-Pakete"), "node": (do_node, "Node.js"),
          "renderer": (do_renderer, "2D-Comic-Renderer"), "browser": (do_browser, "Render-Browser"),
          "syslibs": (do_syslibs, "System-Bibliotheken"), "voices": (do_voices, "Englische Stimmen"),
-         "german": (do_german, "Deutsche Stimmen"), "window": (do_window, "Programmfenster"),
+         "voice": (do_voice, "Stimmen"), "window": (do_window, "Programmfenster"),
          "ffmpeg": (do_ffmpeg, "ffmpeg"),
          "comfy-use": (do_comfy_use, "Vorhandenes ComfyUI"), "comfy": (do_comfy, "ComfyUI"),
          "nodes": (do_nodes, "Bausteine für ComfyUI"), "model": (do_model, "KI-Modell"), "test": (do_test, "Probelauf")}
@@ -1036,7 +1048,7 @@ def start(base, cfg, ids):
     global TASK
     ids = list(dict.fromkeys(str(i) for i in ids or []))
     if not ids or any(i.partition(":")[0] not in STEPS or
-                      (i.partition(":")[0] in ("comfy-use", "model")) != bool(i.partition(":")[2]) for i in ids):
+                      (i.partition(":")[0] in ("comfy-use", "model", "voice")) != bool(i.partition(":")[2]) for i in ids):
         raise SetupError("Es wurde nichts zum Einrichten ausgewählt.")
     ids.sort(key=lambda i: ORDER.index(i.partition(":")[0]))
     with _LOCK:
