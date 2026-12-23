@@ -72,6 +72,9 @@ pre{font:12.5px/1.5 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;color
 .prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
 .bar .prog{width:180px;margin:0;flex:none}.errbox{color:var(--bad);font-size:13px;margin-top:4px}
 .bar .last{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mut)}
+.toasts{position:fixed;right:20px;bottom:76px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:420px}
+.toast{background:var(--pan2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}.toast b{display:block;margin-bottom:2px}.toast .tx{flex:1}
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:760px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.6)}
 /* Text bearbeiten */
 .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -287,6 +290,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 </div>
 <div class="bar" id="bar"><div class="spin"></div><b id="bart"></b><span class="last" id="barl"></span><div class="prog"><i id="barp" style="width:0"></i></div><b id="barpct" style="min-width:44px;text-align:right"></b><button class="btn" id="barcancel">Abbrechen</button><button class="btn" id="barlog">Protokoll</button></div>
 </div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog id="ask"><b id="askt" style="display:block;margin-bottom:8px"></b><p class="hint" id="askb" style="margin:0 0 16px"></p><div class="actions" style="justify-content:flex-end;margin:0"><button class="btn" id="askno">Abbrechen</button><button class="btn pri" id="askyes">OK</button></div></dialog>
 <dialog id="dlg"><div style="display:flex;align-items:center;margin-bottom:10px"><b id="dlgt"></b><span class="sp"></span><button class="ib" onclick="dlg.close()"><svg class="i"><use href="#i-x"/></svg></button></div><pre id="dlgb"></pre></dialog>
 <audio id="aud"></audio>
 <script>
@@ -300,7 +305,29 @@ function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.to
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
-function play(src,btn){const a=$("aud");if(a.dataset.src===src&&!a.paused){a.pause();return}a.src=src;a.dataset.src=src;a.play().catch(e=>alert("Abspielen nicht möglich: "+e.message))}
+/* Meldungen im Stil des Programms statt grauer Browser-Fenster */
+function toast(title,text,kind){const t=document.createElement("div");t.className="toast "+(kind||"");t.setAttribute("role",kind==="bad"?"alert":"status");
+ t.innerHTML=`<div class="tx"><b>${esc(title)}</b>${text?`<span class="hint">${esc(text)}</span>`:""}</div><button class="ib" aria-label="Schließen">${ICON("x")}</button>`;
+ t.querySelector("button").onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),kind==="bad"?12000:5000)}
+function ask(title,text,yes,no){return new Promise(r=>{$("askt").textContent=title;$("askb").textContent=text||"";$("askyes").textContent=yes||"OK";$("askno").textContent=no||"Abbrechen";
+ const d=$("ask"),done=v=>{d.close();r(v)};$("askyes").onclick=()=>done(true);$("askno").onclick=()=>done(false);d.oncancel=()=>r(false);d.showModal()})}
+function mediaError(e,what){const n=(e&&e.name)||"";
+ if(n==="NotSupportedError"||n==="MEDIA_ERR_SRC_NOT_SUPPORTED")return `Dieses Fenster kann ${what} nicht abspielen. Wahrscheinlich fehlen Ton- oder Video-Bausteine. Unter „Einrichtung“ lässt sich das prüfen und nachinstallieren.`;
+ if(n==="NotAllowedError")return "Das Abspielen wurde blockiert. Bitte noch einmal klicken.";
+ return `${what[0].toUpperCase()+what.slice(1)} ließ sich nicht abspielen (${e&&e.message||n||"unbekannter Grund"}).`}
+// Videos (Bibliothek, Vorschau): Fehler beim Laden verständlich melden statt still zu scheitern
+document.addEventListener("error",e=>{const v=e.target;if(v.tagName!=="VIDEO"||!v.error)return;
+ const n=v.error.code===4?"NotSupportedError":"";toast("Video lässt sich nicht abspielen",mediaError({name:n,message:v.error.message},"das Video"),"bad")},true);
+/* Ton erst vollständig laden, dann abspielen: Hörproben werden beim ersten Mal erst erzeugt und dauern ein paar Sekunden */
+let PLAYING=null;
+async function play(src,btn){const a=$("aud");if(PLAYING===src&&!a.paused){a.pause();return}PLAYING=src;
+ if(btn)btn.disabled=true;
+ try{const r=await fetch(src);if(!r.ok){let m="";try{m=(await r.json()).error}catch(_){}throw Object.assign(new Error(m||("Fehler "+r.status)),{name:"Server"})}
+  const blob=await r.blob();if(PLAYING!==src)return;if(a.dataset.url)URL.revokeObjectURL(a.dataset.url);
+  a.dataset.url=URL.createObjectURL(blob);a.src=a.dataset.url;
+  try{await a.play()}catch(e){if(e.name!=="AbortError")throw e;await new Promise(ok=>setTimeout(ok,150));await a.play()}}
+ catch(e){if(PLAYING===src)toast("Abspielen nicht möglich",e.name==="Server"?e.message:mediaError(e,"den Ton"),"bad")}
+ finally{if(btn)btn.disabled=false}}
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;
@@ -323,7 +350,7 @@ let LTEXT="";
 function autoLang(t){if(!OPT||t===LTEXT)return;LTEXT=t;const w=t.toLowerCase().match(/\p{L}+/gu)||[];if(w.length<8)return;
  const [a,b]=Object.entries(OPT.lang_words).map(([l,ws])=>[l,w.filter(x=>ws.includes(x)).length]).sort((x,y)=>y[1]-x[1]);if(a[1]>b[1]+2&&a[0]!==$("lang").value)setLang(a[0])}
 $("profile").onchange=syncProfile;
-$("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&lang=${$("lang").value}&speed=${(+$("speed").value||1).toFixed(2)}`);
+$("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&lang=${$("lang").value}&speed=${(+$("speed").value||1).toFixed(2)}`,$("vplay"));
 $("captions").onclick=e=>e.currentTarget.classList.toggle("on");
 api("/api/sounds").then(s=>{
  const row=(x,ic)=>`<div class="li"><div class="tile">${ICON(ic)}</div><div class="tx"><b>${esc(x.name)}</b></div><button class="ib" data-snd="${x.id}" title="Anhören">${ICON("play")}</button></div>`;
@@ -423,7 +450,7 @@ async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
   ${j.status==="wartet"||j.status==="läuft"?`<button class="btn" data-cancel="${j.id}">Abbrechen</button>`:""}<button class="btn" data-log="${j.id}">Protokoll</button></div>`).join("");
  document.querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>showLog(JOBS.find(j=>j.id===b.dataset.log)));
  document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelJob(JOBS.find(j=>j.id===b.dataset.cancel)))}
-function cancelJob(j){if(!j)return;if(j.status==="läuft"&&!confirm("Laufendes Video wirklich abbrechen? Der bisherige Fortschritt geht verloren."))return;api("/api/cancel",{id:j.id}).then(poll).catch(e=>alert(e.message))}
+async function cancelJob(j){if(!j)return;if(j.status==="läuft"&&!await ask("Laufendes Video abbrechen?","Der bisherige Fortschritt geht verloren.","Video abbrechen","Weiterlaufen lassen"))return;api("/api/cancel",{id:j.id}).then(poll).catch(e=>toast("Abbrechen nicht möglich",e.message,"bad"))}
 function showLog(j){$("dlgt").textContent=j.title;$("dlgb").textContent=(j.error?"FEHLER: "+j.error+"\n\n":"")+(j.log.join("\n")||"Noch keine Ausgabe.");$("dlg").showModal()}
 $("clearjobs").onclick=()=>api("/api/clear_jobs",{}).then(poll);
 setInterval(()=>{if(JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll()},2500);poll();
@@ -446,7 +473,7 @@ async function loadComfy(){let c;try{c=await api("/api/comfy")}catch(e){return}
  $("cferr").textContent=c.error||"";$("cfstart").disabled=c.running||!!c.busy_action||!c.installed;$("cfstop").disabled=!c.ours||!!c.busy_action;
  clearTimeout(CFT);if(c.busy_action||c.starting)CFT=setTimeout(loadComfy,2000)}
 async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/comfy").catch(()=>null);let force=false;
- if(a==="start"&&st&&st.enough_vram===false){if(!confirm(`Es sind nur ${st.gpu.free_gb} GB Grafikspeicher frei. Trotzdem starten? Andere Programme könnten dann langsamer werden oder abstürzen.`))return;force=true}
+ if(a==="start"&&st&&st.enough_vram===false){if(!await ask("Wenig Grafikspeicher frei",`Es sind nur ${st.gpu.free_gb} GB frei. Andere Programme könnten langsamer werden oder abstürzen.`,"Trotzdem starten"))return;force=true}
  try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
 $("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
