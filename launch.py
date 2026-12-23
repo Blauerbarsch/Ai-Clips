@@ -1,6 +1,7 @@
 """Startet AI Clips aus dem Windows-Setup: Oberfläche im Hintergrund, dann das Programmfenster (notfalls der Browser).
-Wird das Fenster geschlossen und läuft kein Auftrag mehr, beendet sich auch die Oberfläche.
-Aufruf durch das Symbol: pythonw.exe launch.py"""
+Wird das Fenster geschlossen, läuft kein Auftrag mehr und ist nichts geplant, beendet sich auch die Oberfläche.
+Aufruf durch das Symbol: pythonw.exe launch.py
+Aufruf nach der Anmeldung (Schalter im Planer): pythonw.exe launch.py --background, dann ohne Fenster"""
 import json
 import os
 import subprocess
@@ -86,12 +87,12 @@ def main():
         end = time.time() + 90      # der erste Start dauert länger, weil der Virenscanner alles einmal ansieht
         while not up() and server.poll() is None and time.time() < end:
             time.sleep(0.4)
-    if spawn("window.log", "desktop.py", "--url", URL).wait():
+    if "--background" not in sys.argv and spawn("window.log", "desktop.py", "--url", URL).wait():
         webbrowser.open(URL)        # ohne eigenes Fenster bleibt die Oberfläche an, solange der PC läuft
         return
     while server and server.poll() is None:
         st = ask("/api/status", 30)
-        if st and not st["active"] and not st["setup"] and not window_open():
+        if st and not st["active"] and not st["setup"] and not st.get("planned") and not window_open():
             quit_server()
         time.sleep(3)
 

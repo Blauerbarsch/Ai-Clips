@@ -64,28 +64,28 @@
   $("ps-plan").onclick = () => window.planVideo({ kind: "preset", preset: CUR.id, topic: $("ps-topic").value.trim(), language: $("lang").value });
 
   /* Eigene Presets */
-  const kind = k => { KIND = k; document.querySelectorAll("#pe-kind button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); };
-  document.querySelectorAll("#pe-kind button").forEach(b => b.onclick = () => kind(b.dataset.k));
+  const kind = k => { KIND = k; document.querySelectorAll("#psd-kind button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); };
+  document.querySelectorAll("#psd-kind button").forEach(b => b.onclick = () => kind(b.dataset.k));
   function open(p) {
-    EDIT = p; $("pe-err").textContent = "";
-    $("pe-h").textContent = !p ? "Neues Preset" : p.own ? "Preset ändern" : "Eigene Kopie speichern";
-    $("pe-name").value = p ? p.name + (p.own ? "" : " (eigene)") : ""; $("pe-text").value = p ? p.text : "";
-    $("pe-topics").value = p ? p.topics.join("\n") : $("prompt").value.trim(); $("pe-shape").value = p ? p.shape : ""; kind(p ? p.kind : "reddit");
+    EDIT = p; $("psd-err").textContent = "";
+    $("psd-h").textContent = !p ? "Neues Preset" : p.own ? "Preset ändern" : "Eigene Kopie speichern";
+    $("psd-name").value = p ? p.name + (p.own ? "" : " (eigene)") : ""; $("psd-text").value = p ? p.text : "";
+    $("psd-topics").value = p ? p.topics.join("\n") : $("prompt").value.trim(); $("psd-shape").value = p ? p.shape : ""; kind(p ? p.kind : "reddit");
     const parts = $("parts").value === "auto" ? 1 : +$("parts").value;
-    $("pe-sum").textContent = `Dazu merkt sich das Preset, was gerade rechts eingestellt ist: ${OPT.profiles[$("profile").value].name}, ${styleName(LOOK)}, ${langName($("lang").value)}, ${parts} Part${parts > 1 ? "s" : ""} zu ${$("secs").value} Sekunden, ${(OPT.voice_info[$("voice").value] || {}).name || "Stimme des Profils"}, Format und Untertitel.`;
-    $("pe").showModal();
+    $("psd-sum").textContent = `Dazu merkt sich das Preset, was gerade rechts eingestellt ist: ${OPT.profiles[$("profile").value].name}, ${styleName(LOOK)}, ${langName($("lang").value)}, ${parts} Part${parts > 1 ? "s" : ""} zu ${$("secs").value} Sekunden, ${(OPT.voice_info[$("voice").value] || {}).name || "Stimme des Profils"}, Format und Untertitel.`;
+    $("psd").showModal();
   }
   $("ps-new").onclick = () => { if (!TASK) open(null); };
   $("ps-edit").onclick = () => open(CUR);
-  $("pe-no").onclick = () => $("pe").close();
-  $("pe-yes").onclick = async () => {
+  $("psd-no").onclick = () => $("psd").close();
+  $("psd-yes").onclick = async () => {
     const r = renderParams();
     try {
-      const p = await api("/api/presets/save", { id: EDIT ? EDIT.id : null, name: $("pe-name").value, text: $("pe-text").value, topics: $("pe-topics").value, shape: $("pe-shape").value, kind: KIND,
+      const p = await api("/api/presets/save", { id: EDIT ? EDIT.id : null, name: $("psd-name").value, text: $("psd-text").value, topics: $("psd-topics").value, shape: $("psd-shape").value, kind: KIND,
         subreddit: EDIT ? EDIT.subreddit : "", profile: r.profile, visual: r.visual, lang: r.language, format: r.format, quality: r.quality,
         parts: r.parts === "auto" ? 1 : r.parts, part_seconds: r.part_seconds, captions: r.captions, voice: r.voice, speed: r.speed });
-      $("pe").close(); await load(p.id); toast("Preset gespeichert", p.name, "ok");
-    } catch (e) { $("pe-err").textContent = e.message; }
+      $("psd").close(); await load(p.id); toast("Preset gespeichert", p.name, "ok");
+    } catch (e) { $("psd-err").textContent = e.message; }
   };
   $("ps-del").onclick = async () => {
     if (!await ask("Preset löschen?", `„${CUR.name}“ wird entfernt. Fertige Videos bleiben erhalten.`, "Löschen")) return;
