@@ -30,8 +30,11 @@ def check(base):
     try:
         branch = _git(base, "rev-parse", "--abbrev-ref", "HEAD")
         _git(base, "fetch", "--quiet", "origin", branch)
-        return {"behind": int(_git(base, "rev-list", "--count", "HEAD..FETCH_HEAD") or 0),
-                "log": _git(base, "log", "--format=%s", "HEAD..FETCH_HEAD").splitlines()[:10]}
+        start = "HEAD"
+        if _git(base, "merge-base", "HEAD", "FETCH_HEAD", check=False) != _git(base, "rev-parse", "HEAD"):
+            start = _rewritten_twin(base, _git(base, "rev-parse", "HEAD"), _git(base, "rev-parse", "FETCH_HEAD")) or "HEAD"
+        return {"behind": int(_git(base, "rev-list", "--count", f"{start}..FETCH_HEAD") or 0),
+                "log": _git(base, "log", "--format=%s", f"{start}..FETCH_HEAD").splitlines()[:10]}
     except Exception as e:
         return {"behind": 0, "error": str(e)[:200]}
 
@@ -42,6 +45,16 @@ def _run(cmd, cwd, log):
     log.append((r.stdout + r.stderr).strip()[-800:])
     if r.returncode != 0:
         raise RuntimeError(f"Befehl fehlgeschlagen: {' '.join(cmd)}")
+
+
+def _rewritten_twin(base, old, new):
+    """Findet im neuen Verlauf den Commit mit exakt denselben Dateien wie der installierte Stand."""
+    tree = _git(base, "rev-parse", f"{old}^{{tree}}")
+    for line in _git(base, "log", "--format=%H %T", "-n", "400", new).splitlines():
+        h, t = line.split()
+        if t == tree:
+            return h
+    return None
 
 
 def update(base):
@@ -59,7 +72,20 @@ def update(base):
     if dirty:  # versehentlich geänderte Programmdateien sichern statt Update abzubrechen
         _git(base, "stash", "push", "-m", "vor Aktualisierung gesichert")
         stashed = True
-    _git(base, "merge", "--ff-only", new)
+    try:
+        _git(base, "merge", "--ff-only", new)
+    except Exception:
+        twin = _rewritten_twin(base, old, new)
+        if not twin:
+            if stashed:
+                _git(base, "stash", "pop")
+            raise RuntimeError("Der neue Stand passt nicht zum installierten. Bitte Bescheid geben, nichts wurde geändert.")
+        # Der Verlauf im Repo wurde neu geschrieben (gleiche Dateien, andere Commit-Texte):
+        # auf den passenden neuen Commit springen, lokale Änderungen bleiben (reset --keep), dann normal weiter.
+        log.append(f"Verlauf im Repo wurde neu geschrieben: {old[:7]} entspricht {twin[:7]}")
+        _git(base, "reset", "--keep", twin)
+        _git(base, "merge", "--ff-only", new)
+        old = twin
     changed = _git(base, "diff", "--name-only", old, "HEAD").splitlines()
     py = sys.executable
     if "requirements.txt" in changed:
