@@ -263,6 +263,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
   <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
  <h2>Reddit</h2>
  <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips lädt deshalb nichts selbst. Öffne Beiträge über die <a href="#" data-go="reddit">Reddit-Seite</a> und füge sie dort ein.</span></div></div>
+ <h2>ComfyUI</h2>
+ <div class="li"><div class="tile b"><svg class="i"><use href="#i-zap"/></svg></div><div class="tx"><b id="cfst">–</b><span class="hint" id="cfinfo" style="display:block">Wird für den 2D-Comic nicht gebraucht und bleibt deshalb aus. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</span><span class="hint" id="cfgpu" style="display:block"></span><div class="err" id="cferr"></div></div><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
  <h2>System</h2>
  <div class="list" id="syslist"></div>
  <h2>Eigene Einstellungen</h2>
@@ -287,7 +289,7 @@ async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",heade
 let OPT,LOOK="cartoon",MODE="own",STORY_ID=null,STORIES=[],JOBS=[];
 const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",update:"Aktualisieren"};
 function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings")loadStatus();if(p==="reddit")loadReddit()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
@@ -316,7 +318,7 @@ api("/api/sounds").then(s=>{
 /* Modus und Text */
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
 function est(){const w=$("story").value.split(/\s+/).filter(Boolean).length;const s=Math.round(w/2.7);$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
- $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*(LOOK==="diorama"?25:LOOK==="lowpoly"?2:4)/60))} Min.`:""}
+ $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||""},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();est()}}
@@ -415,13 +417,23 @@ async function loadLib(){const v=await api("/api/library").catch(()=>[]);if(!v.l
 
 /* Status, Einstellungen, Aktualisieren */
 let ST={};
+let CFT=null;
+async function loadComfy(){let c;try{c=await api("/api/comfy")}catch(e){return}
+ $("cfst").textContent=c.busy_action?`ComfyUI wird ${c.busy_action} …`:c.running?(c.ours?"ComfyUI läuft (von AI Clips gestartet)":"ComfyUI läuft (selbst gestartet)"):c.installed?"ComfyUI ist aus":"ComfyUI nicht gefunden";
+ const g=c.gpu||{};$("cfgpu").textContent=g.ok?`Grafikspeicher: ${g.free_gb} von ${g.total_gb} GB frei${g.users.length?" · belegt durch "+g.users.map(u=>u.name+" ("+u.gb+" GB)").join(", "):""}${c.enough_vram===false&&!c.running?` · zu wenig frei, gebraucht werden etwa ${c.min_free_gb} GB`:""}`:(c.installed?"Grafikspeicher konnte nicht gelesen werden.":"Ordner: "+c.dir);
+ $("cferr").textContent=c.error||"";$("cfstart").disabled=c.running||!!c.busy_action||!c.installed;$("cfstop").disabled=!c.ours||!!c.busy_action;
+ clearTimeout(CFT);if(c.busy_action||c.starting)CFT=setTimeout(loadComfy,2000)}
+async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/comfy").catch(()=>null);let force=false;
+ if(a==="start"&&st&&st.enough_vram===false){if(!confirm(`Es sind nur ${st.gpu.free_gb} GB Grafikspeicher frei. Trotzdem starten? Andere Programme könnten dann langsamer werden oder abstürzen.`))return;force=true}
+ try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
+$("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
  $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
  $("keyst").textContent=ST.claude?"gespeichert":"nicht gesetzt";$("keyst").style.color=ST.claude?"var(--ok)":"var(--mut)";
  const row=(ok,t,d)=>`<div class="li"><span class="dot ${ok===true?"ok":ok===false?"bad":"warn"}"></span><div class="tx"><b>${t}</b><span class="hint">${d}</span></div></div>`;
- $("syslist").innerHTML=row(ST.comfy?true:null,"ComfyUI",ST.comfy?"Läuft. Nötig nur für den Diorama-Look.":"Läuft nicht. Für 2D-Comic und Low-Poly nicht nötig.")+
+ $("syslist").innerHTML=
   row(ST.node,"Renderer (Node.js)",ST.node?"Bereit.":"Nicht gefunden. Bitte die Installation erneut starten.")+
   row(ST.free_gb>20,"Speicherplatz",ST.free_gb+" GB frei im Ausgabeordner")+
   row(true,"Ordner",`Programm: ${esc(ST.base)}<br>Videos: ${esc(ST.output)}`)}

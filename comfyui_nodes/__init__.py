@@ -129,7 +129,7 @@ class VideoSettings:
 
 
 class RenderStoryVideo:
-    """Stimme, Animation (2D-Comic, Low-Poly oder Diorama), Untertitel, Schnitt. Speichert in ComfyUI/output/story_videos."""
+    """Stimme, Animation (2D-Comic), Untertitel, Schnitt. Speichert in ComfyUI/output/story_videos."""
     CATEGORY = "Reddit Story Video"
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("video_paths",)
