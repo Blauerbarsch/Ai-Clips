@@ -17,6 +17,7 @@ Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
 - **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
 - **Aktualisieren-Knopf:** holt die neueste Version aus diesem Repo; Videos und eigene Einstellungen bleiben erhalten
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
 
@@ -47,6 +48,17 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
 
+### Speicherort und NAS (SMB)
+Unter **Einstellungen → Speicherort** wählst du, wohin fertige Videos kopiert werden:
+- **Ordner wählen:** jeder Ordner auf dem PC, auch USB-Laufwerke und schon eingebundene Freigaben. Unter Bazzite sieht
+  die Distrobox auch später eingebundene Freigaben des Rechners (über `/run/host`).
+- **Netzwerk-Freigabe (SMB):** Gerät, Freigabe, Benutzername und Passwort eintragen. AI Clips spricht direkt mit dem NAS,
+  einbinden ist nicht nötig. Geht unter Linux und Windows gleich.
+
+Gerendert wird immer lokal, danach wird kopiert. Ist das NAS weg, bleibt das Video im Programmordner, die Oberfläche zeigt
+einen Hinweis und AI Clips versucht es alle paar Minuten neu. Vorhandene Dateien werden nie überschrieben.
+Einstellungen und Passwort liegen in `~/.config/ai-clips/` (nur für den eigenen Benutzer lesbar, unverschlüsselt), nie im Programmordner.
+
 ### Claude (optional, empfohlen)
 „KI schreibt“ und gute Szenenpläne für eigene Texte brauchen einen Anthropic-API-Schlüssel (console.anthropic.com).
 Trage ihn in der Oberfläche unter **Einstellungen** ein. Ohne Schlüssel funktionieren eigene Texte mit einem
@@ -55,7 +67,7 @@ einfacheren Szenenplan, und die Story-Sammlung sieht trotzdem gut aus.
 ## Ordner
 | Ordner/Datei | Inhalt |
 |---|---|
-| `output/` | fertige Videos und Beschreibungstexte |
+| `output/` | fertige Videos und Beschreibungstexte (dazu der gewählte Speicherort) |
 | `config.yaml` / `config.local.yaml` | Profile und Einstellungen / deine eigenen Änderungen |
 | `library/` | Story-Sammlung (`build.py` erzeugt `stories.json`) |
 | `cartoon/` | 2D-Comic-Renderer (Remotion) |

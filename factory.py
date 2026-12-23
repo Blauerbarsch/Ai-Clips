@@ -24,6 +24,7 @@ import soundfile as sf
 import yaml
 
 from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
+from rvf import storage
 from rvf.db import DB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -475,6 +476,7 @@ def cmd_produce(cfg, db, args):
                 outputs, reason = produce_story(row, pname, prof, cfg, preview=args.preview)
                 if outputs:
                     db.set_status(row["id"], "rendered", outputs=outputs)
+                    storage.Store(BASE, cfg["global"]["output_dir"]).deliver(outputs)
                 else:
                     db.set_status(row["id"], "skipped", error=reason)
                     print(f"    übersprungen: {reason}")
