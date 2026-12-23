@@ -2,13 +2,13 @@
 <link rel="icon" href="/icon.png"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
+*{box-sizing:border-box}[hidden]{display:none!important}html{height:100%}body{margin:0;min-height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
 a{color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* Seitenleiste */
-nav{width:220px;flex:none;background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:2px;height:100vh;position:sticky;top:0}
+nav{width:220px;flex:none;background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:2px;height:100vh;position:sticky;top:0;overflow-y:auto}
 .brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}.brand img{width:36px;height:36px;border-radius:9px}
 .brand b{font-size:18px;display:block;line-height:1.1}.brand small{font-size:12px;color:var(--mut)}
 .grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:14px 10px 6px}
