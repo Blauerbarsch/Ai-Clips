@@ -20,6 +20,7 @@ from . import lang as langs
 
 SR = 24000
 _cache = {}
+QUOTES = str.maketrans({c: '"' for c in "„“”«»"} | {c: "'" for c in "‚‘’"})
 # Fester Stand der Piper-Stimmen, damit ein Download immer dieselben Dateien liefert.
 PIPER_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e"
 
@@ -133,6 +134,13 @@ class SupertonicTTS:
         name = voice["style"]
         if name not in self.styles:
             self.styles[name] = self.tts.get_voice_style(voice_name=name)
+        # „…“ und andere Zeichen, die Supertonic nicht kennt, brechen sonst das ganze Video ab
+        text = text.translate(QUOTES)
+        for c in self.tts.model.text_processor.validate_text(text)[1]:
+            text = text.replace(c, " ")
+        text = text.strip()
+        if not any(c.isalnum() for c in text):
+            return np.zeros(int(0.3 * SR), dtype=np.float32)
         wav, _ = self.tts.synthesize(text, voice_style=self.styles[name], lang=voice.get("lang", "en"),
                                      speed=voice.get("speed", 1.0))
         return _resample(np.asarray(wav, dtype=np.float32).reshape(-1), self.tts.sample_rate)
