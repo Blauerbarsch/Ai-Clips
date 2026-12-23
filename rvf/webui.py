@@ -182,6 +182,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
                     "looks": [{"id": k, "name": n, "text": t, "clip": f"/media/previews/{k}.mp4",
                                "poster": f"/media/previews/{k}.jpg"} for k, (n, t) in LOOK_INFO.items()]})
+            if path == "/api/version":
+                return self._send(200, updater.version(base))
             if path == "/api/status":
                 free = shutil.disk_usage(out_root if os.path.isdir(out_root) else base).free
                 with LOCK:
