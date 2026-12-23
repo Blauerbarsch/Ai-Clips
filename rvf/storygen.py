@@ -169,6 +169,13 @@ def proofread(job, text, language):
     return latin("\n\n".join(out), language)
 
 
+def without_title(title, body):
+    """Der Titel wird schon vorgelesen. Wiederholt ihn der erste Satz, fällt der Satz weg."""
+    plain = lambda t: re.sub(r"\W+", " ", t).strip().lower()     # noqa: E731
+    first = re.match(r"\s*(.+?[.!?…]+[\"”“’»)]*)\s+(?=\S)", body, re.S)
+    return body[first.end():] if first and plain(first[1]) == plain(title) else body
+
+
 def _with_labels(text):
     """EDIT: und UPDATE: stehen immer am Absatzanfang, auch wenn das Modell sie vergisst oder anders schreibt."""
     text = re.sub(r"(?im)^\W*(edit|update)\b\s*\d*\s*[:.\-–]+\s*", lambda m: m[1].upper() + ": ", text.strip())
@@ -238,6 +245,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     idea = f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n{extra}"
 
     def finish(title, body):            # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
+        body = without_title(title, body)
         if llm.is_local() and language != "en":
             body = proofread(job, body, language)
         return latin(title, language), body

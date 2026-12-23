@@ -259,6 +259,12 @@ class Wish(Base):
         self.assertIn("Edit: sie rief an.", spoken)
         self.assertIn("Update: Danach", spoken)
 
+    def test_title_is_not_told_twice(self):
+        t = "Bin ich das Arschloch, weil ich ging?"
+        self.assertEqual(storygen.without_title(t, f"„{t}“ Ich bin 26.\n\nMehr."), "Ich bin 26.\n\nMehr.")
+        for body in ("Ich bin 26. Mehr.", t, "Bin ich das Arschloch? Ja."):
+            self.assertEqual(storygen.without_title(t, body), body)
+
     def test_length_fits_the_voice(self):
         self.assertAlmostEqual(storygen.words_per_second("de", 1.2), 3.78, 1)     # deutsche Stimmen sprechen schneller
         self.assertEqual(storygen.words_per_second("en", 1.35), 2.7)
