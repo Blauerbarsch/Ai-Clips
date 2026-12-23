@@ -1,0 +1,132 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== pettyrevenge/Rache
+@me MediumBangs #ffd54f
+@them Pomp #69f0ae
+hot: gym, music, loud, speaker, polka, silence | fitnessstudio, musik, laut, box, polka, stille
+them Cheeky phone | He blasted music at the gym, so I joined in with polka | Er ließ im Fitnessstudio laut Musik laufen, also machte ich mit Polka mit | BOOM! / BUMM!
+them SmileBig phone none steam | There is a guy at my gym who plays his music on a speaker. | In meinem Fitnessstudio gibt es einen Typen, der seine Musik über eine Box laufen lässt. | WUB WUB!
+me Tired | Everyone hates it, but nobody says anything. | Alle hassen es, aber keiner sagt was. | SIGH... / SEUFZ...
+both Contempt | I asked him nicely to use headphones. | Ich bat ihn nett, Kopfhörer zu benutzen. | | Headphones, please? / Kopfhörer, bitte?
+them Contempt | He said it is a free country. | Er sagte, das ist ein freies Land. | PFFT!
+me Cheeky gift | So the next day I brought my own speaker. | Also brachte ich am nächsten Tag meine eigene Box mit. | TADA! / TADAA!
+me SmileBig phone party | It is bigger than his, and it only plays polka. | Sie ist größer als seine und spielt nur Polka. | OOM-PAH! / HUMTATA!
+them Awe | He turned his music up. | Er drehte seine Musik lauter. | LOUDER! / LAUTER!
+me Cheeky | I turned the accordion up. | Ich drehte das Akkordeon lauter. | SQUEEZE! / QUIETSCH!
+x SmileLol none party confetti | Three old ladies started dancing between the treadmills. | Drei ältere Damen fingen an, zwischen den Laufbändern zu tanzen. | HEY! HEY!
+them Rage none none steam | He lasted eleven minutes. | Er hielt elf Minuten durch. | GRRR!
+them Tired | Now he wears headphones. | Jetzt trägt er Kopfhörer. | SILENCE / STILLE
+me SmileLol trophy party confetti | Polka Tuesday stayed, because the ladies voted for it. | Der Polka-Dienstag ist geblieben, weil die Damen dafür gestimmt haben. | POLKA!
+@x GrayBun #f48fb1
+
+== MaliciousCompliance/Rache
+@me Short #ffd54f accessory=GlassRoundThick
+@them BaldSides #ff8a80 facialHair=MoustacheThin
+hot: minute, late, clock, overtime, exactly, five | minute, spät, uhr, überstunden, genau, fünf
+them Serious none office | My boss docked my pay for being one minute late, so I started to work by the clock | Mein Chef zog mir Lohn ab, weil ich eine Minute zu spät war, also arbeitete ich nur noch nach Uhr | 1 MINUTE!
+me Tired laptop office | For six years I stayed late whenever they needed me. | Sechs Jahre lang blieb ich länger, wenn sie mich brauchten.
+me Smile | I never wrote down a single extra hour. | Ich habe nie eine einzige Überstunde aufgeschrieben.
+me Hectic car outside sweat | Then my bus broke down, and I arrived at nine oh one. | Dann blieb mein Bus liegen, und ich kam um neun Uhr eins an. | 9:01!
+them Serious money office | My boss took fifteen minutes off my pay. | Mein Chef zog mir fünfzehn Minuten vom Lohn ab. | MINUS! | Rules are rules! / Regeln sind Regeln!
+me Cheeky | I said that was completely fair. | Ich sagte, das ist völlig in Ordnung. | OKAY!
+me Driven | From then on I left at exactly five. | Ab da ging ich um Punkt fünf. | 5:00! / 17:00!
+them ConcernedFear laptop office sweat | On Thursday the big server crashed at four fifty-eight. | Am Donnerstag stürzte zwei Minuten vor fünf der große Server ab. | CRASH! / KRACH!
+both Hectic none office | He came running to my desk and begged me to fix it. | Er kam zu meinem Schreibtisch gerannt und flehte mich an, ihn zu reparieren. | PLEASE! / BITTE!
+me Cheeky key | I worked on it for two minutes, and then I took my jacket. | Ich arbeitete zwei Minuten daran, dann nahm ich meine Jacke. | BYE! / TSCHÜSS! | Rules are rules! / Regeln sind Regeln!
+them Tired money | The outside company charged him nine hundred for the evening. | Die Fremdfirma nahm für den Abend neunhundert Euro. | 900!
+them Concerned letter office | On Friday I found an apology and my fifteen minutes on my desk. | Am Freitag lagen eine Entschuldigung und meine fünfzehn Minuten auf dem Tisch. | SORRY!
+me SmileBig coffee party confetti | I read it on my break, which lasted exactly thirty minutes. | Ich las sie in meiner Pause, und die dauerte genau dreißig Minuten. | DING!
+
+== pettyrevenge/Rache
+@me Long #ffd54f
+@them LongBangs #f48fb1
+hot: wedding, photos, cropped, cat, frame, wall | hochzeit, fotos, abgeschnitten, katze, rahmen, wand
+them Contempt | My sister-in-law cut me out of the family photo, so I sent her a better one | Meine Schwägerin schnitt mich aus dem Familienfoto, also schickte ich ihr ein besseres | SNIP! / SCHNIPP!
+them SmileBig phone party | My sister-in-law printed a huge photo of her wedding. | Meine Schwägerin ließ ein riesiges Foto von ihrer Hochzeit drucken.
+me Awe | Everyone was in it except me. | Alle waren drauf, nur ich nicht. | WHERE?! / WO?!
+me Angry | You could still see my hand on my husband's shoulder. | Man sah sogar noch meine Hand auf der Schulter von meinem Mann. | MY HAND! / MEINE HAND
+them Cheeky | She said the photo just looked more balanced that way. | Sie sagte, das Bild wirkt so einfach harmonischer. | | More balanced! / Harmonischer!
+me Cheeky laptop home | So I made my own version for her birthday. | Also machte ich ihr zum Geburtstag meine eigene Version. | CLICK! / KLICK!
+me SmileLol | I replaced every single face with the face of my cat. | Ich ersetzte jedes einzelne Gesicht durch das Gesicht meiner Katze. | MEOW! / MIAU!
+them SmileBig gift party confetti | She opened it in front of the whole family. | Sie packte es vor der ganzen Familie aus. | SURPRISE! / TADAA!
+them Rage none party steam | My mother-in-law laughed until she had to sit down. | Meine Schwiegermutter lachte, bis sie sich setzen musste. | HA HA!
+them Angry | My sister-in-law said it was childish. | Meine Schwägerin sagte, das ist kindisch. | HMPF!
+me Smile | I said I just found it more balanced. | Ich sagte, ich finde es so einfach harmonischer. | TOUCHÉ!
+me SmileBig heart home | Guess which picture is hanging in my mother-in-law's living room. | Ratet mal, welches Bild jetzt bei meiner Schwiegermutter im Wohnzimmer hängt. | MEOW! / MIAU!
+
+== ProRevenge/Rache
+@me MediumStraight #ffd54f
+@them Pomp #ff8a80 facialHair=Goatee
+@x GrayMedium #80deea accessory=GlassButterfly
+hot: idea, stole, presentation, slides, boss, typo, banana, fired, promotion, proof | idee, geklaut, präsentation, folien, chefin, banane, gekündigt, beförderung, beweis
+them Cheeky laptop office | My coworker stole my presentation, but he did not read the last slide | Mein Kollege klaute meine Präsentation, aber die letzte Folie hat er nicht gelesen | YOINK! / SCHWUPP!
+me Tired laptop office | I worked on one big project for three months. | Ich habe drei Monate an einem großen Projekt gearbeitet.
+them SmileBig coffee office | My coworker Mark mostly worked on his coffee. | Mein Kollege Mark hat hauptsächlich an seinem Kaffee gearbeitet. | SLURP! / SCHLÜRF!
+them Cute none office | He was always friendly, and he always asked how it was going. | Er war immer nett und fragte ständig, wie es läuft. | | How's it going? / Na, wie läuft's?
+me Smile laptop | I thought he was just interested. | Ich dachte, er interessiert sich einfach dafür.
+them Cheeky none meeting | Then came the Monday meeting. | Dann kam die Besprechung am Montag. | DUN DUN! / DA DA DAAA
+them Driven laptop meeting | Mark stood up and showed my idea with my charts and his name. | Mark stand auf und zeigte meine Idee mit meinen Grafiken und seinem Namen. | BY MARK! / VON MARK!
+me Awe | I could not say a single word. | Ich brachte kein einziges Wort raus. | ...
+x SmileBig trophy meeting confetti | Our boss was thrilled and called him a visionary. | Unsere Chefin war begeistert und nannte ihn einen Visionär. | BRAVO!
+them Cheeky | In the hallway he told me that I should have been faster. | Im Flur sagte er zu mir, ich hätte eben schneller sein müssen. | TOO SLOW! / ZU LAHM!
+me Rage none none steam | I went home and screamed into a pillow. | Ich ging nach Hause und schrie in ein Kissen. | AAARGH!
+me Suspicious | Then I had an idea. | Dann hatte ich eine Idee. | DING!
+me Cheeky laptop home | I started a new file called final strategy, secret. | Ich legte eine neue Datei an, die hieß: finale Strategie, geheim. | SECRET! / GEHEIM!
+me Driven laptop | The first twenty slides were good, really good. | Die ersten zwanzig Folien waren gut, richtig gut.
+me SmileLol | Slide twenty-one was special. | Folie einundzwanzig war besonders. | HEHE!
+me Calm none office | I saved it on the shared drive, and I complained loudly how much work it was. | Ich speicherte sie auf dem gemeinsamen Laufwerk und jammerte laut, wie viel Arbeit das war. | PHEW! / PUH!
+them Suspicious laptop office | On Wednesday somebody opened the file at eleven at night. | Am Mittwoch öffnete jemand die Datei um elf Uhr nachts. | CLICK! / KLICK!
+me Cheeky phone home | The system writes down who does that. | Das System schreibt mit, wer das macht. | GOTCHA! / ERWISCHT!
+them SmileBig none meeting | On Friday the investors came. | Am Freitag kamen die Investoren.
+them Driven laptop meeting | Mark insisted on presenting personally. | Mark bestand darauf, persönlich zu präsentieren. | | My newest idea! / Meine neueste Idee!
+x Smile none meeting | Twenty slides long, everybody nodded. | Zwanzig Folien lang nickten alle. | NICE! / STARK!
+them Smile | Then he clicked on without looking at the screen. | Dann klickte er weiter, ohne auf die Leinwand zu schauen. | CLICK! / KLICK!
+me SmileLol food | Slide twenty-one showed a giant banana. | Auf Folie einundzwanzig war eine riesige Banane. | BANANA! / BANANE!
+x Awe none meeting | Under it was written: Hi, I am Mark, and I did not make these slides. | Darunter stand: Hallo, ich bin Mark, und diese Folien sind nicht von mir. | GASP! / OHA!
+them ConcernedFear none meeting sweat | Mark kept smiling for four more seconds. | Mark lächelte noch vier Sekunden weiter. | 4... 3...
+them Hectic none none sweat | Then he turned around. | Dann drehte er sich um. | NOOO! / NEIIIN!
+x Suspicious none meeting | Our boss asked him to explain the banana. | Unsere Chefin bat ihn, die Banane zu erklären. | | Explain the banana. / Erklären Sie die Banane.
+them Hectic | He said it was a metaphor. | Er sagte, das ist eine Metapher. | UHHH... / ÄHHH...
+me Calm letter meeting | I quietly put the drafts of the last three months on the table. | Ich legte still die Entwürfe der letzten drei Monate auf den Tisch. | PROOF! / BEWEIS!
+x Serious none door:BOSS | The conversation in her office took six minutes. | Das Gespräch in ihrem Büro dauerte sechs Minuten. | GULP! / SCHLUCK!
+them Tired gift office | Mark left with a box and without his coffee mug. | Mark ging mit einem Karton und ohne seine Kaffeetasse. | BYE! / TSCHÜSS!
+me SmileBig trophy party confetti | I got the project, a raise and his parking space. | Ich bekam das Projekt, mehr Gehalt und seinen Parkplatz. | YES! / JA!
+x SmileLol food office | And since then our boss brings bananas to every meeting. | Und seitdem bringt unsere Chefin zu jeder Besprechung Bananen mit. | HA HA!
+
+== NuclearRevenge/Rache
+@me Bangs #ffd54f
+@them GrayShort #b39ddb accessory=SunglassWayfarer
+@x Afro #69f0ae
+hot: landlord, deposit, money, holes, photos, law, lawyer, painted, pink, judge | vermieter, kaution, geld, löcher, fotos, gesetz, anwältin, rosa, richterin
+them Contempt money home | My landlord kept my deposit because of nail holes, so I read the lease very carefully | Mein Vermieter behielt die Kaution wegen ein paar Nagellöchern, also las ich den Mietvertrag ganz genau | MINE! / MEINS!
+me Smile key home | I lived in the same apartment for seven years. | Ich habe sieben Jahre in derselben Wohnung gewohnt.
+me Tired | The heating worked for about four of them. | Die Heizung ging davon ungefähr vier Jahre. | BRRR!
+me Driven none home | When I moved out I cleaned everything, even behind the oven. | Beim Auszug putzte ich alles, sogar hinter dem Ofen. | SCRUB! / SCHRUBB!
+them Suspicious none home | The landlord walked through the rooms with a magnifying glass. | Der Vermieter lief mit einer Lupe durch die Zimmer. | HMM...
+them Angry | He found nine nail holes. | Er fand neun Nagellöcher. | NINE! / NEUN! | Nine holes! / Neun Löcher!
+them Contempt money | For that he wanted to keep my whole deposit, two thousand. | Dafür wollte er die ganze Kaution behalten, zweitausend Euro. | 2000!
+me Awe | That is more than two hundred per hole. | Das sind über zweihundert Euro pro Loch. | WHAT?! / WAS?!
+them Cheeky | He said I could sue him if I had the time. | Er sagte, ich kann ihn ja verklagen, wenn ich Zeit habe. | HA!
+x Cheeky phone | He did not know that my best friend is a lawyer and very bored. | Er wusste nicht, dass meine beste Freundin Anwältin ist und sich sehr langweilt. | HELLO! / HALLO!
+x Driven letter home | We ordered pizza and read the old lease line by line. | Wir bestellten Pizza und lasen den alten Mietvertrag Zeile für Zeile.
+x SmileBig letter | On page eleven she started to laugh. | Auf Seite elf fing sie an zu lachen. | HA HA!
+x Cheeky letter | It said that the apartment must be returned in its original condition. | Da stand, die Wohnung muss im ursprünglichen Zustand zurückgegeben werden. | AHA!
+me SmileLol phone home | And I still had the photos from the day I moved in. | Und ich hatte noch die Fotos von dem Tag, an dem ich eingezogen bin. | CLICK! / KLICK!
+me Awe | Back then the living room was bright pink. | Damals war das Wohnzimmer knallrosa. | PINK! / ROSA!
+me Tired | The bathroom had a carpet, and the carpet was orange. | Im Bad lag ein Teppich, und der war orange. | ORANGE!
+me Calm money | I had paid for white walls and real tiles myself. | Weiße Wände und richtige Fliesen hatte ich selbst bezahlt.
+them Smile phone | I called him and asked if he really insisted on the lease. | Ich rief ihn an und fragte, ob er wirklich auf dem Vertrag besteht. | RING! / KLINGEL!
+them Serious letter | He said yes, every single word. | Er sagte: Ja, auf jedem einzelnen Wort. | | Every word! / Jedes Wort!
+x SmileLol | My friend asked him to send that in writing. | Meine Freundin bat ihn, das schriftlich zu schicken. | DING!
+me SmileBig none home | We still had the keys for one weekend. | Wir hatten die Schlüssel noch für ein Wochenende. | PARTY!
+both SmileBig none home confetti | We bought four buckets of the exact same pink. | Wir kauften vier Eimer von genau demselben Rosa. | SPLASH! / PLATSCH!
+x Cheeky gift | The orange carpet was harder to find, but the internet has everything. | Der orange Teppich war schwerer zu finden, aber im Internet gibt es alles. | FOUND IT! / GEFUNDEN!
+me Driven none home | The nail holes we filled for free. | Die Nagellöcher haben wir gratis zugemacht. | PLOP!
+them Awe key door: | On Monday he opened the door for the new tenants. | Am Montag schloss er den neuen Mietern die Tür auf. | CREAK! / KNARZ!
+them Rage none home steam | You could hear him scream down on the street. | Man hörte ihn bis runter auf die Straße schreien. | PINK?! / ROSA?!
+them Hectic letter meeting | He really did take us to court. | Er zog tatsächlich vor Gericht. | COURT! / GERICHT!
+x Calm letter meeting | My friend put the photos, the lease and his message on the table. | Meine Freundin legte die Fotos, den Vertrag und seine Nachricht auf den Tisch. | SLAP! / KLATSCH!
+me ConcernedFear none meeting sweat | The judge looked at the pink for a very long time. | Die Richterin schaute sich das Rosa sehr lange an. | ...
+me Awe none meeting | Then she asked him what exactly he was complaining about. | Dann fragte sie ihn, worüber er sich eigentlich beschwert. | HMM?
+them Tired money meeting | He had to pay the deposit, the interest and the lawyer. | Er musste die Kaution zahlen, die Zinsen und die Anwältin. | PAY UP! / ZAHLEN!
+me SmileBig money party confetti | I spent part of it on nine beautiful nails for my new wall. | Einen Teil davon gab ich für neun wunderschöne Nägel in meiner neuen Wand aus. | WORTH IT! / JAWOLL!

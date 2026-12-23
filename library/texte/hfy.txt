@@ -1,0 +1,133 @@
+# Format: siehe library/build.py. Alle Storys sind frei erfunden.
+
+== HFY | night
+@me ShortMessy #ffd54f
+@them Bald #b39ddb accessory=GlassRoundThick
+hot: tape, duct, engine, fixed, warranty, banned | klebeband, triebwerk, repariert, garantie, verboten
+them Awe | A human fixed our warship with sticky tape | Ein Mensch hat unser Kriegsschiff mit Klebeband repariert | TAPE?! / WAS?!
+them ConcernedFear bomb none steam | Our main engine cracked in the middle of nowhere. | Unser Haupttriebwerk bekam mitten im Nichts einen Riss. | CRACK! / KNACKS!
+them Hectic laptop office sweat | The manual said we needed a shipyard, nine engineers and four months. | Laut Handbuch brauchten wir eine Werft, neun Ingenieure und vier Monate. | 4 MONTHS! / 4 MONATE!
+me Cheeky | Our only human said he needed ten minutes and a snack. | Unser einziger Mensch sagte, er braucht zehn Minuten und einen Snack.
+me SmileBig gift | Then he pulled out a silver roll and grinned. | Dann holte er eine silberne Rolle raus und grinste. | TADA! / TADAA!
+both Suspicious | I asked which advanced alloy it was. | Ich fragte, was für eine moderne Legierung das sein soll. | HMM... | What alloy is that? / Welche Legierung?
+me Cheeky | He said it was tape. | Er sagte, das ist Klebeband. | TAPE! / KLEBT!
+them Fear bomb none sweat | He wrapped the engine eleven times and slapped it twice. | Er wickelte es elfmal um das Triebwerk und haute zweimal drauf. | SLAP! / KLATSCH!
+me Smile | Then he said, that's not going anywhere. | Dann sagte er: Das hält. | | That'll hold. / Das hält.
+them Awe | The engine ran smoother than the day it was built. | Das Triebwerk lief ruhiger als am ersten Tag. | WROOOM! / BRUMM!
+them Serious letter meeting | Our engineers studied the tape for a year and filed one single report. | Unsere Ingenieure untersuchten das Band ein Jahr lang und schrieben einen einzigen Bericht.
+them Hectic letter none sweat | It just said that we do not know why it works, please stop asking. | Darin stand nur: Wir wissen nicht, warum es hält, bitte fragt nicht mehr. | HELP! / HILFE!
+me SmileBig trophy party confetti | Every ship in the fleet now carries one human and six rolls. | Jedes Schiff der Flotte hat jetzt einen Menschen und sechs Rollen an Bord. | YES! / JA!
+
+== HFY | night
+@me Bun #ffd54f
+@them Mohawk #69f0ae
+hot: sleep, coffee, awake, legal, poison, doctor | schlafen, kaffee, wach, legal, gift, arzt
+them ConcernedFear coffee | The alien doctor tried to save me from my morning coffee | Der Alien-Arzt wollte mich vor meinem Morgenkaffee retten | STOP! / HALT!
+me Tired | On my first day on the station I walked into the kitchen half asleep. | An meinem ersten Tag auf der Station kam ich halb schlafend in die Küche. | YAWN / GÄHN
+me Smile coffee kitchen | I made a big cup of coffee, black, like every morning. | Ich machte mir einen großen Kaffee, schwarz, wie jeden Morgen.
+them Fear coffee none sweat | The ship's doctor scanned the cup and screamed. | Der Schiffsarzt scannte die Tasse und schrie. | POISON! / GIFT!
+both Rage | He knocked it out of my hand and pushed me onto a stretcher. | Er schlug sie mir aus der Hand und schob mich auf eine Trage. | SMASH! / KLIRR!
+them Serious skull | He said the cup contained a plant toxin that attacks the nervous system. | Er sagte, in der Tasse ist ein Pflanzengift, das die Nerven angreift.
+me Calm | I said yes, that is the point. | Ich sagte: Ja, darum geht es ja. | | That's the point. / Genau darum geht's.
+them Awe | He asked how often I poison myself. | Er fragte, wie oft ich mich vergifte. | HOW OFTEN? / WIE OFT?
+me Cheeky coffee | I told him four times a day, five on Mondays. | Ich sagte, viermal am Tag, montags fünfmal. | 5 TIMES! / 5 MAL!
+them Hectic letter office tears | He sat down and quietly rewrote the whole chapter about humans. | Er setzte sich hin und schrieb still das ganze Kapitel über Menschen neu.
+them Suspicious coffee | A week later he tried one sip, for science. | Eine Woche später probierte er einen Schluck, für die Wissenschaft. | SLURP! / SCHLÜRF!
+them SmileBig none none steam | He has not slept since Tuesday, and he has cleaned the entire station twice. | Er hat seit Dienstag nicht geschlafen und die ganze Station zweimal geputzt. | ZOOM! / WUSCH!
+me SmileLol coffee | He now drinks more than I do. | Inzwischen trinkt er mehr als ich. | HA HA!
+
+== HFY | night
+@me Afro #ffd54f
+@them BaldSides #80deea facialHair=Goatee
+hot: lullaby, monster, sing, silence, crying, song | schlaflied, monster, singen, stille, weinte, lied
+them Fear skull | The monster on deck nine only listens to one human song | Das Monster auf Deck neun hört nur auf ein Lied der Menschen | GRRR!
+them ConcernedFear none door:9 sweat | Something huge had broken out of the cargo bay on deck nine. | Auf Deck neun war etwas Riesiges aus dem Frachtraum ausgebrochen. | CRASH! / KRACH!
+them Hectic none none sweat | Six armed guards went in, and six guards ran back out. | Sechs bewaffnete Wachen gingen rein, und sechs Wachen rannten wieder raus. | RUN! / LAUFT!
+me Calm none door:9 | Then our human cook put down her spoon and walked in alone. | Dann legte unsere menschliche Köchin den Löffel weg und ging allein rein.
+them Fear | We waited for the scream. | Wir warteten auf den Schrei. | ...
+them Awe | Instead we heard singing. | Stattdessen hörten wir Gesang. | LA LA LA
+me LoveGrin heart | She was sitting on the floor with a head the size of a car in her lap. | Sie saß auf dem Boden und hatte einen Kopf so groß wie ein Auto auf dem Schoß. | SHHH / PSSST
+me Smile | She said it was not angry, it was a baby, and it was scared. | Sie sagte, es ist nicht böse, es ist ein Baby und hat Angst. | | It's just a baby! / Das ist ein Baby!
+them Hectic none none tears | Our commander turned to the wall so nobody would see his face. | Unser Kommandant drehte sich zur Wand, damit niemand sein Gesicht sieht. | SNIFF / SCHNIEF
+them Serious letter meeting | The report says the creature was neutralized with a lullaby. | Im Bericht steht, das Wesen wurde mit einem Schlaflied ausgeschaltet.
+me SmileBig food kitchen | It lives in the kitchen now and answers to Peanut. | Es wohnt jetzt in der Küche und hört auf den Namen Erdnuss. | WOOF?! / WUFF?!
+them Cheeky | Nobody has complained about the food since. | Seitdem hat sich niemand mehr über das Essen beschwert. | YUM! / LECKER!
+
+== HFY | night
+@me Medium #ffd54f
+@them Bald #b39ddb accessory=GlassRoundThick
+@x BaldSides #ff8a80 facialHair=Full
+hot: humans, rescue, nobody, signal, eleven, back, promise, home, alone, war | menschen, rettung, niemand, signal, elf, zurück, versprechen, zuhause, allein, krieg
+them Awe phone | We told the humans our crew was already lost, and they came anyway | Wir sagten den Menschen, unsere Crew ist verloren, und sie kamen trotzdem | WHAT?! / WAS?!
+them Tired bomb | I was the captain of a small research ship when our reactor failed. | Ich war Kapitän eines kleinen Forschungsschiffs, als unser Reaktor ausfiel. | BOOM! / BUMM!
+them ConcernedFear none none sweat | We were drifting toward a dead star with air for eleven days. | Wir trieben auf einen toten Stern zu und hatten Luft für elf Tage. | 11 DAYS! / 11 TAGE!
+them Serious phone | The law among the old species is very clear. | Das Gesetz der alten Völker ist da ganz klar.
+x Serious letter meeting | If a rescue costs more than it saves, nobody comes. | Wenn eine Rettung mehr kostet, als sie bringt, kommt niemand. | DENIED! / NEIN!
+them Calm | So I did not call for help, I only sent a goodbye. | Also rief ich nicht um Hilfe, ich schickte nur einen Abschied. | | Goodbye. / Lebt wohl.
+them Hectic heart none tears | I named my crew, one by one, so that somebody would remember them. | Ich nannte meine Crew beim Namen, einen nach dem anderen, damit sich jemand an sie erinnert. | SNIFF / SCHNIEF
+them Awe phone | Four minutes later we got an answer. | Vier Minuten später kam eine Antwort. | BEEP! / PIEP!
+me Driven phone | It was a human voice, and she sounded like she had just woken up. | Es war die Stimme eines Menschen, und sie klang wie gerade aufgewacht.
+me Smile | She said, hold on, we are coming. | Sie sagte: Haltet durch, wir kommen. | | Hold on! / Haltet durch!
+them Suspicious letter | I explained the law to her, politely, because I thought she was young. | Ich erklärte ihr höflich das Gesetz, weil ich dachte, sie ist noch jung.
+me Cheeky | She said that was a very stupid law. | Sie sagte, das ist ein ziemlich dummes Gesetz. | PFFT!
+them Concerned | I told her that her ship was a freighter full of vegetables. | Ich sagte ihr, dass ihr Schiff ein Frachter voller Gemüse ist.
+me SmileLol food | She said, yes, so you will not be hungry on the way home. | Sie sagte: Ja, dann habt ihr auf dem Heimweg wenigstens keinen Hunger. | HA HA!
+them Awe | Then more signals came in. | Dann kamen immer mehr Signale rein. | BEEP BEEP / PIEP PIEP
+x Driven car | A mining ship turned around. | Ein Bergbauschiff drehte um. | WHOOSH! / WUSCH!
+me SmileBig ring | A wedding party turned around, with the bride still on board. | Eine Hochzeitsgesellschaft drehte um, mit der Braut noch an Bord. | LET'S GO! / LOS GEHT'S
+x Serious skull | Even an old warship came, and it had not left port in thirty years. | Sogar ein altes Kriegsschiff kam, das seit dreißig Jahren nicht mehr geflogen war. | RUMBLE! / GROLL!
+them Hectic none none tears | On day nine, the sky behind the dead star filled with small, ugly, beautiful lights. | Am neunten Tag füllte sich der Himmel hinter dem toten Stern mit kleinen, hässlichen, wunderschönen Lichtern. | WOW!
+them Awe | I counted forty-one ships. | Ich zählte einundvierzig Schiffe. | 41!
+both SmileBig key | They tied our ship to theirs with cables that were never made for this. | Sie banden unser Schiff mit Kabeln an ihre, die nie dafür gebaut waren. | CLANK! / KLONG!
+me Fear bomb none steam | Three of their engines burned out in the first hour. | In der ersten Stunde brannten drei ihrer Triebwerke durch. | BANG! / PENG!
+me Driven | Nobody let go. | Niemand ließ los. | PULL! / ZIEHT!
+them Concerned | I asked the captain of the vegetable ship how many of us they needed to save to make it worth it. | Ich fragte die Kapitänin vom Gemüseschiff, wie viele von uns sie retten müssen, damit es sich lohnt.
+me Calm | She was quiet for a moment, as if she did not understand the question. | Sie schwieg einen Moment, als würde sie die Frage nicht verstehen. | ...
+me Smile heart | Then she said, one. | Dann sagte sie: einen. | ONE. / EINEN. | One. / Einen.
+them Hectic heart none tears | All nineteen of us came home. | Wir kamen alle neunzehn nach Hause. | HOME! / DAHEIM!
+x Suspicious letter meeting | The council asked the humans who had given the order for this rescue. | Der Rat fragte die Menschen, wer den Befehl für diese Rettung gegeben hat. | WHO?! / WER?!
+me Cheeky none meeting | It turned out that nobody had. | Es stellte sich heraus, dass es niemand war. | NOBODY! / NIEMAND!
+x Awe skull | A year later a hungry empire started looking at the human border. | Ein Jahr später bekam ein gieriges Imperium Appetit auf das Gebiet der Menschen.
+them Serious none meeting | I stood up in the council and told them about the vegetable ship. | Ich stand im Rat auf und erzählte ihnen vom Gemüseschiff.
+them Driven | I said, this is what they do for strangers. | Ich sagte: Das machen sie für Fremde. | | For strangers! / Für Fremde!
+x Fear none meeting sweat | Now imagine what they will do for each other. | Jetzt stellt euch vor, was sie füreinander tun. | GULP! / SCHLUCK!
+x Tired | The empire found another hobby. | Das Imperium suchte sich ein anderes Hobby. | NOPE! / LIEBER NICHT
+them SmileBig food party confetti | And every year on day nine, my whole crew eats vegetables. | Und jedes Jahr am neunten Tag isst meine ganze Crew Gemüse. | CHEERS! / PROST!
+
+== HFY | night
+@me ShortCurly #ffd54f
+@them Mohawk #69f0ae
+@x GrayShort #b39ddb accessory=GlassAviator
+hot: chess, human, computer, lost, rules, bluff, winner, perfect, silence, dog | schach, mensch, computer, verloren, regeln, bluff, sieger, perfekt, stille, hund
+them Contempt trophy | The perfect alien computer lost against a janitor from Earth | Der perfekte Alien-Computer verlor gegen einen Hausmeister von der Erde | LOST?! / VERLOREN?
+them SmileBig laptop party | My people built a machine that had never lost a game. | Mein Volk hat eine Maschine gebaut, die noch nie ein Spiel verloren hat. | PERFECT! / PERFEKT!
+them Contempt trophy | It had beaten the champions of two hundred worlds. | Sie hatte die Meister von zweihundert Welten geschlagen. | 200:0
+them Cheeky none meeting | So we invited humanity to send its smartest mind. | Also luden wir die Menschheit ein, ihren klügsten Kopf zu schicken.
+x Hectic phone | Their champion got food poisoning on the shuttle. | Ihr Meister verdarb sich im Shuttle den Magen. | BLEH! / WÜRG!
+x Concerned none door:HALL sweat | The humans had ten minutes to find somebody else. | Die Menschen hatten zehn Minuten, um jemand anderen zu finden. | 10 MIN!
+me Awe none door:HALL | They found me, holding a mop. | Sie fanden mich, mit einem Wischmopp in der Hand. | ME?! / ICH?!
+me Tired | I clean the embassy, and I had never seen this game before. | Ich putze in der Botschaft und hatte dieses Spiel noch nie gesehen.
+them SmileLol | The audience was laughing so hard that the match started late. | Das Publikum lachte so laut, dass das Spiel später anfing. | HA HA!
+x Fear letter none sweat | Our ambassador whispered that I should just lose with dignity. | Unser Botschafter flüsterte, ich soll einfach mit Würde verlieren. | PSST! | Lose with dignity! / Verlier mit Würde!
+me Suspicious | So I asked for the rules, and there were only twelve. | Also fragte ich nach den Regeln, und es waren nur zwölf. | 12 RULES / 12 REGELN
+me Cheeky | None of them said that my moves had to make sense. | In keiner davon stand, dass meine Züge Sinn ergeben müssen. | AHA!
+me SmileBig | My first move was so stupid that the hall went quiet. | Mein erster Zug war so dumm, dass es im Saal still wurde. | CLACK! / KLACK!
+them Suspicious laptop | The machine needed four seconds for its answer. | Die Maschine brauchte vier Sekunden für ihre Antwort. | HMM...
+them Concerned laptop none sweat | Normally it needs none. | Normalerweise braucht sie keine. | 4 SEC?! / 4 SEK?!
+me Cheeky coffee | For my second move, I looked very confident and drank some coffee. | Beim zweiten Zug schaute ich sehr sicher und trank einen Schluck Kaffee. | SLURP! / SCHLÜRF!
+them ConcernedFear laptop none sweat | The machine started looking for the brilliant plan behind it. | Die Maschine suchte nach dem genialen Plan dahinter.
+me SmileLol | There was no plan. | Es gab keinen Plan. | NOPE! / NÖ!
+me Smile | On the third move I asked it if it was sure. | Beim dritten Zug fragte ich sie, ob sie sich sicher ist. | SURE? / SICHER? | You sure about that? / Bist du dir sicher?
+them Fear laptop none steam | Nobody had ever asked it that. | Das hatte sie noch nie jemand gefragt. | ERROR! / FEHLER!
+them Hectic bomb none steam | The lights in the hall flickered, and it calculated for two whole hours. | Im Saal flackerte das Licht, und sie rechnete zwei ganze Stunden lang. | BZZZT!
+me Tired food | I ate a sandwich and told the audience about my dog. | Ich aß ein Brot und erzählte dem Publikum von meinem Hund. | MUNCH! / MAMPF!
+them LoveGrin heart | They really liked the dog. | Den Hund fanden sie wirklich toll. | AWW! / OOOH!
+them Hectic laptop none sweat | Then the machine printed out its final answer. | Dann druckte die Maschine ihre endgültige Antwort aus. | PRINT! / RATTER!
+x Awe letter | It said, I do not understand him, and I give up. | Darauf stand: Ich verstehe ihn nicht, ich gebe auf. | WHAT?! / WAS?! | I give up. / Ich gebe auf.
+me Awe trophy party confetti | I had won without finishing a single row. | Ich hatte gewonnen, ohne eine einzige Reihe fertig zu haben. | WINNER! / SIEG!
+them Serious none meeting | Our scientists asked me afterwards what my strategy was called. | Danach fragten mich die Wissenschaftler, wie meine Strategie heißt.
+me Cheeky | I told them that on Earth we call it winging it. | Ich sagte, auf der Erde nennen wir das: Wird schon. | | Winging it! / Wird schon!
+them Driven letter office | There is now a university course about it, and it takes nine years. | Es gibt jetzt ein Studium dazu, und es dauert neun Jahre. | 9 YEARS! / 9 JAHRE!
+them Tired letter | Nobody has passed so far, because everyone prepares for the exam. | Bisher hat niemand bestanden, weil sich alle auf die Prüfung vorbereiten. | FAIL! / DURCH!
+me SmileBig key | I still have my mop, but now I also have a parking space. | Meinen Mopp habe ich noch, aber jetzt habe ich auch einen Parkplatz. | VIP!
+them Smile heart party | And the machine sends my dog a birthday card every year. | Und die Maschine schickt meinem Hund jedes Jahr eine Geburtstagskarte. | WOOF! / WUFF!

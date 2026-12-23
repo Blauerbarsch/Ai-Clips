@@ -2,6 +2,8 @@
 Schimpfwörter für Instagram entschärfen, in Sätze und Video-Parts aufteilen."""
 import re
 
+from . import lang as langs
+
 ACRONYMS = {
     r"\bAITAH?\b": "Am I the a-hole",
     r"\bWIBTA\b": "Would I be the a-hole",
@@ -47,16 +49,49 @@ SOFTEN = {
     r"\bdamn\b": "dang",
 }
 
-AGE_GENDER = re.compile(r"\(\s*(\d{1,2})\s*([MFmf])\s*\)|\(\s*([MFmf])\s*(\d{1,2})\s*\)")
+# Deutsch: Abkürzungen ausschreiben, sonst liest die Stimme Buchstaben vor und der Punkt trennt den Satz.
+ACRONYMS_DE = {
+    r"\b(?:BIDA|AITAH?)\b": "Bin ich das A-Loch",
+    r"\bNDA\b(?=\s*[.,!])": "nicht das A-Loch",
+    r"\bTIFU\b,?": "Heute habe ich Mist gebaut:",
+    r"\bTL;?DR:?": "Kurz gesagt:",
+    r"\bz\. ?B\.": "zum Beispiel",
+    r"\bd\. ?h\.": "das heißt",
+    r"\bu\. ?a\.": "unter anderem",
+    r"\bbzw\.": "beziehungsweise",
+    r"\bca\.": "circa",
+    r"\bevtl\.": "eventuell",
+    r"\bggf\.": "gegebenenfalls",
+    r"\bDr\.": "Doktor",
+    r"\bNr\.": "Nummer",
+    r"\bStr\.": "Straße",
+    r"\bmMn\b": "meiner Meinung nach",
+    r"\bkA\b": "keine Ahnung",
+    r"\b(?:LOL|lol)\b": "",
+}
+SOFTEN_DE = {
+    r"\bscheiße\b": "Mist",
+    r"\bbeschissen(e[nrsm]?)?\b": lambda m: "mies" + (m.group(1) or ""),
+    r"\bverfickt(e[nrsm]?)?\b": lambda m: "verflixt" + (m.group(1) or ""),
+    r"\bfick dich\b": "zieh Leine",
+    r"\barschloch\b": "A-Loch",
+    r"\barschlöcher\b": "A-Löcher",
+    r"\bschlampe\b": "Ziege",
+    r"\b(?:hurensohn|wichser)\b": "Mistkerl",
+}
+
+AGE_GENDER = re.compile(r"\(\s*(\d{1,2})\s*([MFWmfw])\s*\)|\(\s*([MFWmfw])\s*(\d{1,2})\s*\)")
 
 
-def _age_gender(m):
+def _age_gender(m, lang="en"):
     age = m.group(1) or m.group(4)
     g = (m.group(2) or m.group(3)).upper()
-    return f", {age}, {'male' if g == 'M' else 'female'},"
+    male, female = ("männlich", "weiblich") if lang == "de" else ("male", "female")
+    return f", {age}, {male if g == 'M' else female},"
 
 
-def clean(text, soften=True):
+def clean(text, soften=True, lang=None):
+    lang = langs.pick(lang, text)
     t = text.replace("\r", "")
     # Edits/Updates am Ende, die nur Danksagungen sind, abschneiden
     t = re.split(r"\n\s*(?:\*\*)?(?:EDIT|Edit|ETA)\s*\d*\s*[:\-]", t)[0]
@@ -65,11 +100,11 @@ def clean(text, soften=True):
     t = re.sub(r"[*_~#>`^]+", "", t)                         # Markdown-Formatierung
     t = re.sub(r"&amp;", "&", t)
     t = re.sub(r"&[a-z]+;", " ", t)
-    t = AGE_GENDER.sub(_age_gender, t)
-    for pat, rep in ACRONYMS.items():
+    t = AGE_GENDER.sub(lambda m: _age_gender(m, lang), t)
+    for pat, rep in (ACRONYMS_DE if lang == "de" else ACRONYMS).items():
         t = re.sub(pat, rep, t)
     if soften:
-        for pat, rep in SOFTEN.items():
+        for pat, rep in (SOFTEN_DE if lang == "de" else SOFTEN).items():
             t = re.sub(pat, rep, t, flags=re.IGNORECASE)
     t = re.sub(r"\s*,\s*,", ",", t)
     t = re.sub(r",\s*([.!?])", r"\1", t)
@@ -79,15 +114,21 @@ def clean(text, soften=True):
     return t.strip()
 
 
+# „am 3. Mai“, „im 4. Stock“: Der Punkt gehört zur Zahl und beendet keinen Satz.
+ORDINAL_DE = re.compile(r"\b(\d{1,2})\. (?=(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|"
+                        r"Dezember|Stock|Etage|Klasse|Platz|Geburtstag|Mal|Tag|Versuch|Woche|Monat)\b)")
+
+
 def sentences(text):
+    text = ORDINAL_DE.sub("\\1.\u00a0", text)
     out = []
     for para in re.split(r"\n+", text):
         para = para.strip()
         if not para:
             continue
-        parts = re.split(r"(?<=[.!?…])[\"”’)]?\s+(?=[\"“‘(A-Z0-9])", para)
+        parts = re.split(r"(?:(?<=[.!?…])|(?<=[.!?…][\"“”’«)]))[^\S\u00a0]+(?=[\"“‘„»(A-ZÄÖÜ0-9])", para)
         for s in parts:
-            s = s.strip()
+            s = s.strip().replace("\u00a0", " ")
             if not s:
                 continue
             # sehr lange Sätze an Kommas/Semikolons teilen (natürlichere TTS-Pausen)

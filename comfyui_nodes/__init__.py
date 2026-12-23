@@ -15,6 +15,7 @@ import json  # noqa: E402
 import subprocess  # noqa: E402
 
 from rvf import jobs, llm, storygen  # noqa: E402
+from rvf import lang as langs  # noqa: E402
 
 VENV_PY = os.path.join(FACTORY_DIR, ".venv", "Scripts", "python.exe") if os.name == "nt" else \
     os.path.join(FACTORY_DIR, ".venv", "bin", "python")
@@ -74,6 +75,7 @@ def _profiles():
         return ["hfy"]
 
 
+LANGUAGES = ["automatisch"] + list(langs.LANGS.values())
 PARTS = ["auto", "1", "2", "3", "4", "5", "6", "8", "10"]
 
 
@@ -92,15 +94,17 @@ class StoryPrompt:
             "mode": (["KI schreibt Story aus Prompt", "Prompt ist fertige Story (1. Zeile = Titel)"],),
             "seconds_per_part": ("INT", {"default": 60, "min": 15, "max": 180, "step": 5}),
             "parts": (PARTS, {"default": "1"}),
-        }}
+        }, "optional": {"language": (LANGUAGES, {"tooltip": "Sprache, in der die KI schreibt und das Video spricht"})}}
 
-    def run(self, prompt, mode, seconds_per_part, parts):
+    def run(self, prompt, mode, seconds_per_part, parts, language="automatisch"):
+        lang = next((k for k, v in langs.LANGS.items() if v == language), None)
         n = int(parts) if parts.isdigit() else 1
         if mode.startswith("KI"):
-            title, body = _call("write_story", prompt=prompt, seconds_total=seconds_per_part * n, parts=n)
+            title, body = _call("write_story", prompt=prompt, seconds_total=seconds_per_part * n, parts=n,
+                                language=lang or langs.detect(prompt))
         else:
             title, body = storygen.parse_own_text(prompt)
-        story = {"title": title, "body": body, "parts": parts, "seconds_per_part": seconds_per_part}
+        story = {"title": title, "body": body, "parts": parts, "seconds_per_part": seconds_per_part, "language": lang}
         return (story, f"{title}\n\n{body}")
 
 
@@ -148,7 +152,7 @@ class RenderStoryVideo:
         outs = _call("make_video", title=title, body=body, profile=settings["profile"], fmt=settings["fmt"],
                      quality=settings["quality"], parts=story["parts"], part_seconds=story["seconds_per_part"] + 5,
                      voice=settings["voice"], speed=settings["speed"], captions=settings["captions"],
-                     visual=settings.get("visual", "cartoon"))
+                     visual=settings.get("visual", "cartoon"), language=story.get("language"))
         ui = []
         if folder_paths:
             dest = os.path.join(folder_paths.get_output_directory(), "story_videos")

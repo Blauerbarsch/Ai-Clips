@@ -4,6 +4,7 @@ Ohne Sprachmodell gibt es einen einfachen Ersatzplaner (Stichwörter -> Mimik)."
 import random
 import re
 
+from . import lang as langs
 from . import planner
 from .scenes import normalize
 
@@ -164,8 +165,37 @@ IDLE_BEATS = [("Awe", "idle", "WHAT?!", "scratch"), ("Suspicious", "idle", "HMM.
               ("Cheeky", "idle", "", "pop"), ("Concerned", "idle", "UH OH", "boing")]
 
 
+# Deutsch: gleiche Bausteine, deutsche Stichwörter und Comic-Wörter
+MOODS_DE = [
+    (r"\b(?:ge)?(lach|witz|lustig|grins|kicher)", ("SmileLol", "laugh", "HA HA!", "boing", "none")),
+    (r"\b(?:ge)?(wein|heul|geheult|geweint|träne|traurig|schluchz)", ("Hectic", "sob", "BUHUU!", "wahwah", "tears")),
+    (r"\b(?:ge)?(wütend|wut|sauer|schrie|brüll|geschrien|zornig|ausgerastet)", ("Rage", "shake", "GRRR!", "boom", "steam")),
+    (r"\b(?:ge)?(angst|panik|gruselig|erschrak|erschrocken|dunkel|zitter)", ("ConcernedFear", "shake", "IIIH!", "scratch", "sweat")),
+    (r"\b(?:ge)?(gewonnen|gewann|glücklich|endlich|feier|gefeiert|super|liebe)", ("SmileBig", "jump", "JA!", "tada", "confetti")),
+    (r"\b(?:ge)?(schock|plötzlich|merkte|bemerkte|fassungslos|unglaublich)", ("Awe", "idle", "WAS?!", "scratch", "none")),
+    (r"\b(?:ge)?(chef|büro|arbeit|personalabteilung)", ("Serious", "idle", "", "none", "none")),
+]
+ITEM_WORDS_DE = {"handy": "phone", "telefon": "phone", "nachricht": "phone", "geld": "money", "euro": "money",
+                 "bezahl": "money", "mittagessen": "lunchbox", "brotdose": "lunchbox", "essen": "food", "auto": "car",
+                 "kuchen": "cake", "torte": "cake", "ring": "ring", "brief": "letter", "zettel": "letter",
+                 "e-mail": "laptop", "mail": "laptop", "laptop": "laptop", "computer": "laptop", "kaffee": "coffee",
+                 "geschenk": "gift", "schlüssel": "key", "verliebt": "heart", "schluss gemacht": "broken_heart"}
+SET_WORDS_DE = [(r"\b(büro|arbeit|chef|kolleg|besprechung|schreibtisch)", "office"),
+                (r"\b(küche|kühlschrank|mittagessen|abendessen|koch)", "kitchen"),
+                (r"\b(party|hochzeit|geburtstag|feier)", "party"),
+                (r"\b(straße|auto|parkplatz|park|draußen|einfahrt)", "outside"),
+                (r"\b(zuhause|zu hause|haus|wohnung|zimmer|vermieter|nachbar|tür)", "home")]
+IDLE_BEATS_DE = [("Awe", "idle", "WAS?!", "scratch"), ("Suspicious", "idle", "HMM...", "none"),
+                 ("Cheeky", "idle", "", "pop"), ("Concerned", "idle", "OH OH", "boing")]
+
+
 def fallback(title, sentences):
     """Ohne KI: Stimmung, Gegenstand, Ort und Sprechblasen per Stichwort. Schlichter als der KI-Plan."""
+    de = langs.detect(" ".join([title] + sentences)) == "de"
+    moods, item_words, set_words, idle_beats = ((MOODS_DE, ITEM_WORDS_DE, SET_WORDS_DE, IDLE_BEATS_DE) if de
+                                                else (MOODS, ITEM_WORDS, SET_WORDS, IDLE_BEATS))
+    they_re, me_re = ((r"\b(er|sie|ihm|ihn|ihr|ihnen|sein|seine)\b", r"\b(ich|mir|mich|mein|meine|meinen|wir)\b") if de
+                      else (r"\b(he|she|they|his|her|him|them)\b", r"\b(i|me|my|we)\b"))
     rnd = random.Random(len(title) * 31 + len(sentences))
     cast = {"me": {"hair": rnd.choice(["Long", "Bun", "MediumShort", "ShortMessy"]), "color": "#ffd54f"},
             "them": {"hair": rnd.choice(["ShortMessy", "Afro", "BaldSides", "LongCurly"]), "color": "#69f0ae"}}
@@ -175,21 +205,21 @@ def fallback(title, sentences):
     for i, s in enumerate([title] + sentences):
         low = s.lower()
         face, anim, word, sfx, part = None, "idle", "", "none", "none"
-        for pat, val in MOODS:
+        for pat, val in moods:
             if re.search(pat, low):
                 face, anim, word, sfx, part = val
                 break
         if face is None:
-            face, anim, word, sfx = IDLE_BEATS[i % len(IDLE_BEATS)] if i % 2 else ("Smile", "idle", "", "none")
-        for pat, st in SET_WORDS:
+            face, anim, word, sfx = idle_beats[i % len(idle_beats)] if i % 2 else ("Smile", "idle", "", "none")
+        for pat, st in set_words:
             if re.search(pat, low):
                 setting = st
                 break
-        item = next((v for k, v in ITEM_WORDS.items() if re.search(r"\b" + re.escape(k), low)), "none")
-        them = bool(re.search(r"\b(he|she|they|his|her|him|them)\b", low))
-        me = bool(re.search(r"\b(i|me|my|we)\b", low))
+        item = next((v for k, v in item_words.items() if re.search(r"\b" + re.escape(k), low)), "none")
+        them = bool(re.search(they_re, low))
+        me = bool(re.search(me_re, low))
         who = "them" if them and not me else "me"
-        quote = re.search(r'["“]([^"”]{2,60})["”]', s)
+        quote = re.search(r'["“„]([^"“”]{2,60})["“”]', s)
         bubble = ""
         if quote:
             q = quote.group(1).strip()
