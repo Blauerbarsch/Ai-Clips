@@ -94,5 +94,8 @@ elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 fi
 
 chmod +x start.sh scripts/*.sh
+command -v ffmpeg >/dev/null 2>&1 || echo "Hinweis: ffmpeg fehlt (nur für Low-Poly/Diorama nötig): sudo apt install ffmpeg bzw. sudo dnf install ffmpeg"
+# Ohne Distrobox (normales Linux): Startsymbol direkt anlegen
+if [ ! -f /run/.containerenv ] && [ ! -f /.dockerenv ]; then bash "$DIR/scripts/install-desktop.sh"; fi
 log "Fertig"
 echo "Start: Symbol „AI Clips“ im App-Menü/Desktop oder ./start.sh"

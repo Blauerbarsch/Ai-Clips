@@ -1,32 +1,66 @@
 # AI Clips
 
-Erzeugt am Fließband Story-Videos (Instagram Reels / TikTok / Shorts) aus Reddit-Posts oder eigenen Texten:
-KI-Stimme (Kokoro, lokal), animierte Szenen, Untertitel, Soundeffekte, Schnitt.
+AI Clips macht aus kurzen Geschichten fertige Hochkant-Videos für Instagram Reels, TikTok und YouTube Shorts.
+Du gibst eine Story ein (oder nimmst eine aus der Sammlung), wählst Kanal, Stil und Stimme, und das Programm
+erledigt den Rest: Es liest die Story mit einer KI-Stimme vor, plant passende Szenen, animiert Figuren,
+setzt Untertitel Wort für Wort, Soundeffekte und Musik und schneidet alles zu einem fertigen MP4 mit
+passendem Beschreibungstext. Lange Storys teilt es automatisch in mehrere Parts.
 
-**Looks:** `cartoon` = 2D-Comic im Sticker-Stil (Standard, Remotion), `lowpoly` = einfache 3D-Figuren, `diorama` = KI-Bilder über ComfyUI.
+Alles läuft lokal auf deinem Rechner. Die Stimme (Kokoro) und die Animation kosten nichts.
+Nur wenn Claude Storys schreiben oder Szenen planen soll, fallen wenige Cent pro Video an.
 
-## Installation (Bazzite mit Ubuntu-Distrobox)
+## Was das Programm kann
+- **Drei Stile:** 2D-Comic (Standard, gezeichnete Sticker-Figuren mit viel Mimik), Low-Poly-3D und Diorama (KI-Bilder über ComfyUI)
+- **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (18 selbst geschriebene Beispiel-Storys mit fertigen Szenenplänen) oder „KI schreibt“ aus einer kurzen Idee
+- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
+- **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
+- **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
+- **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Aktualisieren-Knopf:** holt die neueste Version aus diesem Repo; Videos und eigene Einstellungen bleiben erhalten
+- **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
+
+## Installation unter Linux
+Voraussetzungen: `git` und `curl`. Alles andere (Node.js, Python-Pakete, Browser für den Renderer, Stimmen-Modelle) lädt das Skript in den Programmordner, ohne `sudo`.
 ```bash
 git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 ~/ai-clips/install.sh
 ```
-Das Skript läuft vom Host aus automatisch in der Distrobox `ubuntu` (andere: `AICLIPS_BOX=name ./install.sh`).
-Es installiert Node.js und Python-Pakete in den Programmordner, holt die Stimmen-Modelle (übernimmt sie aus
-`~/reddit-video-factory`, falls vorhanden), richtet die ComfyUI-Nodes ein und legt das Symbol **AI Clips**
-im App-Menü und auf dem Desktop an. Nichts davon braucht `sudo`.
+- Auf **Bazzite/Fedora Atomic** arbeitet das Skript automatisch in der Distrobox `ubuntu` (andere Box: `AICLIPS_BOX=name ./install.sh`).
+- Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
+- Für Low-Poly und Diorama wird zusätzlich `ffmpeg` gebraucht (`sudo apt install ffmpeg` bzw. `sudo dnf install ffmpeg`).
+
+## Installation unter Windows 10/11 (noch ungetestet)
+1. Repo herunterladen: `git clone https://github.com/blauerbarsch/ai-clips` oder auf GitHub „Code → Download ZIP“ und entpacken
+   (für den Aktualisieren-Knopf ist der Git-Weg nötig).
+2. **`install.bat` doppelklicken.** Das Skript installiert bei Bedarf Git und ffmpeg über `winget`, lädt Node.js,
+   Python (über uv), die Stimmen-Modelle und den Renderer in den Programmordner und legt das Symbol
+   **AI Clips** auf dem Desktop und im Startmenü an.
+3. ComfyUI an einem anderen Ort als `%USERPROFILE%\ComfyUI`? Dann in PowerShell:
+   `powershell -ExecutionPolicy Bypass -File install.ps1 -ComfyDir "D:\ComfyUI_windows_portable\ComfyUI"`
 
 ## Benutzen
-- **Symbol „AI Clips“** anklicken: Die Oberfläche startet und öffnet sich im Browser (http://127.0.0.1:8765).
-- **⟳ Aktualisieren** (oben rechts): holt die neueste Version aus diesem Repo und startet neu.
-  `config.local.yaml`, `output/`, `cache/`, `models/` und die Datenbank bleiben dabei unverändert.
-- **ComfyUI:** ComfyUI neu starten, Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
+- **Symbol „AI Clips“** anklicken: Die Oberfläche startet im Hintergrund und öffnet sich im Browser (http://127.0.0.1:8765).
+- **Erstellen:** Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
+- **Aktualisieren** in der Seitenleiste zeigt mit einer Zahl an, wenn es eine neue Version gibt.
+- **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.
-- **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml`).
+- **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
 
 ### Claude (optional, empfohlen)
-Story aus Prompt schreiben und gute Szenenpläne brauchen einen Anthropic-API-Schlüssel (wenige Cent pro Video).
-Schlüssel in `~/.config/ai-clips/api_key` speichern. Ohne Schlüssel rendert AI Clips eigene Texte mit einem
-einfacheren Szenenplan.
+„KI schreibt“ und gute Szenenpläne für eigene Texte brauchen einen Anthropic-API-Schlüssel (console.anthropic.com).
+Trage ihn in der Oberfläche unter **Einstellungen** ein. Ohne Schlüssel funktionieren eigene Texte mit einem
+einfacheren Szenenplan, und die Story-Sammlung sieht trotzdem gut aus.
+
+## Ordner
+| Ordner/Datei | Inhalt |
+|---|---|
+| `output/` | fertige Videos und Beschreibungstexte |
+| `config.yaml` / `config.local.yaml` | Profile und Einstellungen / deine eigenen Änderungen |
+| `library/` | Story-Sammlung (`build.py` erzeugt `stories.json`) |
+| `cartoon/` | 2D-Comic-Renderer (Remotion) |
+| `lowpoly/` | Low-Poly-Renderer (three.js) |
+| `comfyui_nodes/`, `workflows/` | ComfyUI-Nodes und Workflows |
+| `rvf/` | Programmcode (Stimme, Untertitel, Szenenplanung, Oberfläche) |
 
 ## Details zum Diorama-Look
 Jede Story spielt in einer handgebauten Miniatur-Welt mit schlichten Figuren (runde Köpfe, Punktaugen).
@@ -58,9 +92,8 @@ Jede Nische hat ihre eigene Lichtstimmung (`scene_light` in `config.yaml`).
 - Szenenplan mit Claude: wenige Cent pro Story
 - Stimme: 0 € (Kokoro lokal)
 
-## Kommandozeile (fortgeschritten)
+## Reddit-Abruf und ComfyUI einrichten (fortgeschritten)
 ```bash
-sudo apt install ffmpeg                      # falls noch nicht vorhanden
 export REDDIT_CLIENT_ID=...  REDDIT_CLIENT_SECRET=...   # kostenlose "script"-App: reddit.com/prefs/apps
 ant auth login                               # für den Szenenplan (oder ANTHROPIC_API_KEY setzen)
 ```
@@ -104,26 +137,3 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
   nicht drin, weil dort Weiterverwendung ohne Erlaubnis verboten ist.
 - Schimpfwörter werden für Instagram automatisch entschärft (`soften: false` pro Profil schaltet das ab).
 - Bei Instagram das Label "Mit KI erstellt" setzen (KI-Stimme).
-
-## Eigene Prompts
-
-### A) Direkt in ComfyUI
-```bash
-ln -s ~/reddit-video-factory/comfyui_nodes ~/ComfyUI/custom_nodes/reddit_story_video
-~/ComfyUI/venv/bin/pip install -r ~/reddit-video-factory/requirements.txt   # bzw. das Python deines ComfyUI
-cd ~/reddit-video-factory/lowpoly && npm install                            # three.js + Renderer (Node.js nötig)
-```
-ComfyUI neu starten und `workflows/comfyui_story_workflow.json` per Drag & Drop laden. Drei Nodes:
-- **📝 Story Prompt** – Prompt-Fenster, Modus (KI schreibt Story / fertiger eigener Text), Sekunden pro Part, Anzahl Parts
-- **⚙️ Video-Einstellungen** – Profil, Format (9:16, 4:5, 1:1, 16:9), Auflösung (720p/1080p/1440p), Stimme, Tempo, Untertitel
-- **🎬 Story-Video rendern** – rendert und zeigt die Videos; optional die Story im Feld von Hand korrigieren.
-  Fertige Videos landen in `ComfyUI/output/story_videos/`.
-
-### B) Im Browser
-```bash
-python factory.py ui        # dann http://127.0.0.1:8765 öffnen
-```
-Prompt eingeben → „Story schreiben lassen“ → Story bei Bedarf bearbeiten → Einstellungen wählen → „Video rendern“.
-Aufträge laufen nacheinander, fertige Videos kannst du direkt ansehen und herunterladen.
-
-Für beides wird für Story und Szenenplan Claude genutzt (`ant auth login` oder `ANTHROPIC_API_KEY`), wenige Cent pro Video.

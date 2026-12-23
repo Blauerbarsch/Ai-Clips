@@ -1,0 +1,5846 @@
+[
+ {
+  "profile": "hfy",
+  "subreddit": "HFY",
+  "title": "The aliens banned humans from the galactic cooking contest",
+  "body": "Every year the Galactic Council holds a cooking contest, and every year a human wins. The judges finally asked why our food tastes so intense. Our chef calmly explained that humans eat plants that evolved to poison us. The room went completely silent. Then he added that we grow them on purpose, because the pain is fun. Three judges fainted on the spot. The fourth judge tasted one ghost pepper and cried for an hour. Humans are now officially classified as a spicy hazard. We printed it on t-shirts.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortMessy",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Bald",
+     "color": "#b39ddb",
+     "accessory": "GlassRoundThick"
+    }
+   },
+   "hot_words": [
+    "galactic",
+    "human",
+    "poison",
+    "silent",
+    "fainted",
+    "pepper",
+    "cried",
+    "hazard"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BANNED!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "WINNER!",
+     "item": "trophy",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "meeting",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HMM...",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "chili",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "meeting",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "...",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "PointingUp",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HA HA!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "THUD!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "WAAAH!",
+     "item": "chili",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "tears",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "night",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "LAW",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "DANGER!",
+     "item": "skull",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 9,
+     "last_sentence": 9,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "YES!",
+     "item": "gift",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "hfy",
+  "subreddit": "HFY",
+  "title": "The alien crew learned why humans name their spaceships",
+  "body": "My alien shipmate found me patting the wall of our engine room and whispering to it. He asked if the ship was alive. I told him no, but she gets grumpy when you ignore her. He laughed and called me a primitive. Two days later, every system failed except ours. Betsy kept the lights on through the whole meteor storm. Now my shipmate brings her a snack every morning. He swears it helps.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Bun",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Mohawk",
+     "color": "#69f0ae"
+    }
+   },
+   "hot_words": [
+    "spaceships",
+    "alive",
+    "grumpy",
+    "primitive",
+    "failed",
+    "betsy",
+    "snack"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WHY?!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.8,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "none",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      },
+      {
+       "id": "them",
+       "x": 0.8,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": true,
+       "enter": "right"
+      }
+     ],
+     "word": "PAT PAT",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Good girl, Betsy",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "ALIVE?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HA HA!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BOOM!",
+     "item": "bomb",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "LoveGrin",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "AWW!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "It works!",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "hfy",
+  "subreddit": "HFY",
+  "title": "Humans are the only species that pets dangerous animals",
+  "body": "Our new alien ambassador visited a human zoo for the first time. She watched a little girl hug a giant dog that could eat her in one bite. The girl just giggled and kissed it on the nose. The ambassador wrote a very panicked report to her home planet. Her report said that humans befriend predators for fun. The reply came back the next day. It said: do not, under any circumstances, make them angry.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Afro",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "BaldSides",
+     "color": "#80deea",
+     "facialHair": "Goatee"
+    }
+   },
+   "hot_words": [
+    "pets",
+    "dangerous",
+    "hug",
+    "panicked",
+    "predators",
+    "angry"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WHAT?!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Hoodie",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "EEK!",
+     "item": "heart",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SMOOCH!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "PANIC!",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Fear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BEEP!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "skull",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "revenge",
+  "subreddit": "pettyrevenge",
+  "title": "My coworker kept stealing my lunch, so I made it extremely spicy",
+  "body": "Every single day my lunch vanished from the office fridge. So I labeled it: extremely spicy, do not eat. He laughed and ate it anyway. It was ghost pepper curry. He cried through the entire meeting. HR told me I can't weaponize food. Now he brings his own lunch. Worth it.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Long",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "ShortMessy",
+     "color": "#69f0ae",
+     "facialHair": "Goatee"
+    },
+    "x": {
+     "hair": "Bun",
+     "color": "#ff8a80",
+     "accessory": "GlassButterfly"
+    }
+   },
+   "hot_words": [
+    "lunch",
+    "spicy",
+    "stealing",
+    "ghost",
+    "pepper",
+    "cried",
+    "hr",
+    "worth"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "YOINK!",
+     "item": "lunchbox",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Hoodie",
+       "face": "Calm",
+       "face2": "Angry",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "GONE!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SLAP!",
+     "item": "lunchbox",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOM NOM",
+     "item": "food",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "crumbs",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "GHOST!",
+     "item": "chili",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "meeting",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "PointingUp",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WAAAH!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "tears",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "door",
+     "setting_label": "HR",
+     "actors": [
+      {
+       "id": "x",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "x",
+     "bubble": "No food weapons!",
+     "particles": "none",
+     "particles_actor": "x",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "lunchbox",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WORTH IT!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "revenge",
+  "subreddit": "pettyrevenge",
+  "title": "My neighbor kept parking in my spot, so I got creative",
+  "body": "For three weeks my neighbor parked his giant truck in my reserved spot. I left polite notes on his windshield. He crumpled them up and threw them on the ground. So I called the landlord, who confirmed the spot was officially mine. The next morning a tow truck showed up at six AM. My neighbor ran outside in his pajamas, screaming at the driver. Now he parks three blocks away and waves at me every morning.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "MediumShort",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Afro",
+     "color": "#69f0ae"
+    }
+   },
+   "hot_words": [
+    "parking",
+    "truck",
+    "notes",
+    "landlord",
+    "tow",
+    "pajamas",
+    "screaming"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "MINE!",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "VROOM!",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Calm",
+       "face2": "Contempt",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "PFFT!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "RING!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BEEP BEEP",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Rage",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOOO!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boom"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.8,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "none",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      },
+      {
+       "id": "them",
+       "x": 0.8,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": true,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Morning...",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "revenge",
+  "subreddit": "MaliciousCompliance",
+  "title": "My boss said to print every email, so I did",
+  "body": "My boss does not trust computers. He told me to print every single email I receive and put it on his desk. I get about four hundred emails a day. By Friday his office looked like a paper snowstorm. He couldn't find his chair, his phone, or his coffee. On Monday he told me to stop printing. I asked him to send that instruction by email. I printed it.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortCurly",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "BaldSides",
+     "color": "#b39ddb",
+     "accessory": "GlassRoundThick",
+     "facialHair": "MoustacheThin"
+    }
+   },
+   "hot_words": [
+    "print",
+    "email",
+    "four",
+    "hundred",
+    "snowstorm",
+    "stop",
+    "printed"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "PRINT!",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "HMM...",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": false,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Driven",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Every. Single. One.",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "400?!",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "FWOOSH!",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WHERE?!",
+     "item": "coffee",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "STOP!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "DING!",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "PRINT!",
+     "item": "letter",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "drama",
+  "subreddit": "AmItheAsshole",
+  "title": "AITA for eating the last slice of my own birthday cake?",
+  "body": "I baked my own birthday cake because nobody else offered. My sister invited fifteen friends I had never met. They ate everything in twenty minutes. I hid the very last slice in the fridge for myself. My sister found me eating it and called me selfish. Apparently her friend wanted to take it home. It was my birthday. So, am I the jerk here?",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "LongCurly",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "MediumStraight",
+     "color": "#ff8a80"
+    }
+   },
+   "hot_words": [
+    "birthday",
+    "cake",
+    "fifteen",
+    "everything",
+    "slice",
+    "selfish",
+    "jerk"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "AITA?",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SURPRISE!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "EatingHappy",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOM NOM",
+     "item": "food",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "crumbs",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "SNEAKY!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.8,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "none",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      },
+      {
+       "id": "them",
+       "x": 0.8,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Angry",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": true,
+       "enter": "right"
+      }
+     ],
+     "word": "SELFISH!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Selfish!",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Contempt",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "MY DAY!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NTA?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "drama",
+  "subreddit": "AmItheAsshole",
+  "title": "AITA for not giving my roommate my Wi-Fi password?",
+  "body": "My roommate refused to pay for internet because she says she uses her phone data. Fine, so I pay for it alone. Last week her phone data ran out. Now she wants my password every single night. I told her she can share the bill and get the password. She told everyone I'm a greedy landlord. Half our friends agree with her. Am I the jerk?",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Short",
+     "color": "#ffd54f",
+     "accessory": "GlassRoundThick"
+    },
+    "them": {
+     "hair": "Bangs",
+     "color": "#f48fb1"
+    }
+   },
+   "hot_words": [
+    "wi-fi",
+    "password",
+    "internet",
+    "data",
+    "bill",
+    "greedy",
+    "jerk"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "AITA?",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Contempt",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "0 GB!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Cute",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "PLEASE?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Pretty please?",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "DEAL?",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Rage",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "GREEDY!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boom"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NTA?",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "drama",
+  "subreddit": "AmItheAsshole",
+  "title": "AITA for wearing the same dress as the bride?",
+  "body": "I bought a white dress on sale for my cousin's wedding. I did not know it was a wedding dress. When I arrived, the bride was wearing the exact same one. Everyone started taking photos of us side by side. The bride cried and her mom yelled at me in front of everyone. I left and changed into jeans in my car. Now the family group chat calls me the second bride. Am I the jerk here?",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "LongBangs",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "BunCurly",
+     "color": "#fff"
+    },
+    "x": {
+     "hair": "GrayMedium",
+     "color": "#b39ddb"
+    }
+   },
+   "hot_words": [
+    "dress",
+    "wedding",
+    "bride",
+    "photos",
+    "cried",
+    "yelled",
+    "jerk"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "OOPS!",
+     "item": "ring",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "SALE!",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.8,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "none",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      },
+      {
+       "id": "them",
+       "x": 0.8,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": true,
+       "enter": "none"
+      }
+     ],
+     "word": "GASP!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "CLICK!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "x",
+       "x": 0,
+       "size": "close",
+       "body": "PointingUp",
+       "face": "Calm",
+       "face2": "Rage",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "OUT!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "x",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boom"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "BRIDE #2",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "tears",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "AITA?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "creepy",
+  "subreddit": "LetsNotMeet",
+  "title": "Someone kept leaving my doormat perfectly straight",
+  "body": "I live alone, and I never straighten my doormat. For two weeks it was perfectly aligned every morning. So I put a tiny camera above my door. At three AM, a man walked up and kneeled down on my mat. He fixed the corners very carefully, then pressed his ear to my door. He stayed there for forty minutes. The police said it was my upstairs neighbor. I moved out the same week.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Medium",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Beanie",
+     "color": "#90caf9"
+    }
+   },
+   "hot_words": [
+    "doormat",
+    "alone",
+    "camera",
+    "three",
+    "man",
+    "ear",
+    "forty",
+    "neighbor"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Shirt",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HMM...",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Concerned",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Driven",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "CLICK!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Blank",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "...",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "PointingUp",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SHHH",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Blank",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "EEK!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "night",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Fear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "creepy",
+  "subreddit": "Glitch_in_the_Matrix",
+  "title": "My coffee order was ready before I ordered it",
+  "body": "I walked into a cafe I had never visited before. Before I said a word, the barista handed me a cup with my name on it. It was my exact order, oat milk and extra caramel. She said I had ordered it ten minutes ago. Ten minutes ago I was still at home. She showed me the receipt, and it had my card number on it. I never went back to that cafe. But last week, my phone showed one new photo of me drinking that coffee.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortWavy",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Bun",
+     "color": "#80deea"
+    }
+   },
+   "hot_words": [
+    "coffee",
+    "name",
+    "exact",
+    "ten",
+    "minutes",
+    "receipt",
+    "photo"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WHAT?!",
+     "item": "coffee",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Hoodie",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "coffee",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Here you go!",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HOW?!",
+     "item": "coffee",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Smile",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "10 MIN?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BEEP!",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Sweater",
+       "face": "Calm",
+       "face2": "Fear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "EEK!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "creepy",
+  "subreddit": "LetsNotMeet",
+  "title": "The hitchhiker knew where I lived",
+  "body": "I picked up a hitchhiker on a rainy night, which I never do. He was very polite and barely said a word. When we passed my street, he told me to turn left here. I had never told him where I lived. I kept driving straight and dropped him at a gas station. He smiled and said he would see me at home. I slept at my sister's place for a week.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortVolumed",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "HatHip",
+     "color": "#b39ddb",
+     "facialHair": "Full"
+    }
+   },
+   "hot_words": [
+    "hitchhiker",
+    "rainy",
+    "polite",
+    "left",
+    "lived",
+    "smiled",
+    "home"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "night",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Blank",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "...",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Smile",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "LEFT.",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Turn left here.",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WAIT...",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Fear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "VROOM!",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "night",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SEE YA",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "tears",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "worklife",
+  "subreddit": "TalesFromTechSupport",
+  "title": "Have you tried turning it on?",
+  "body": "A customer called our help line screaming that her brand new laptop was broken. She said she had spent three hours trying to fix it. I asked if the power light was on. She said, what power light? It had never been turned on. She pressed the button, and it started up instantly. Then she asked for a discount for the emotional damage. She got a free mouse pad.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortScratch",
+     "color": "#ffd54f",
+     "accessory": "GlassRoundThick"
+    },
+    "them": {
+     "hair": "GrayShort",
+     "color": "#ffab40"
+    }
+   },
+   "hot_words": [
+    "laptop",
+    "broken",
+    "three",
+    "hours",
+    "power",
+    "button",
+    "discount"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BEEP?",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Rage",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "BROKEN!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boom"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "3 HOURS!",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": false,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "me",
+     "bubble": "Is the light on?",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WHAT?",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "CLICK!",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "TA-DA!",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Cute",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "DISCOUNT?",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HA HA!",
+     "item": "gift",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "worklife",
+  "subreddit": "TalesFromRetail",
+  "title": "The customer who wanted to return a half eaten cake",
+  "body": "A woman marched up to my register holding half a cake. She said it did not taste good and wanted a full refund. I pointed out that half of it was gone. She said she had to eat that much to be sure. My manager gave her the refund just to make her leave. The next week she came back with half a pizza. We now have a sign that says no refunds on eaten food.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Buns",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "LongAfro",
+     "color": "#f48fb1"
+    }
+   },
+   "hot_words": [
+    "cake",
+    "refund",
+    "half",
+    "eat",
+    "manager",
+    "pizza",
+    "sign"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Contempt",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "REFUND!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Driven",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "STOMP!",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Angry",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "YUCK!",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HMM...",
+     "item": "cake",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": false,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "I had to be sure!",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SIGH...",
+     "item": "money",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "AGAIN?!",
+     "item": "food",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "door",
+     "setting_label": "SIGN",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Sweater",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "NOPE!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "worklife",
+  "subreddit": "talesfromthefrontdesk",
+  "title": "The guest who wanted a room with a view of the ocean",
+  "body": "Our hotel is in the middle of a desert. A guest demanded a room with an ocean view. I explained that the nearest ocean is six hundred miles away. She said that was not her problem. So I gave her the room facing the swimming pool. She left a five star review about our beautiful ocean.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "Pomp",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "GrayBun",
+     "color": "#b39ddb",
+     "accessory": "SunglassWayfarer"
+    }
+   },
+   "hot_words": [
+    "ocean",
+    "view",
+    "desert",
+    "six",
+    "hundred",
+    "pool",
+    "review"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Driven",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "VIEW!",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Hoodie",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "door",
+     "setting_label": "DESK",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "OCEAN!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Ocean view. Now.",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Smile",
+       "face2": "Calm",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "600 MI",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Contempt",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "PFFT!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SPLASH!",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "LoveGrin",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "5 STARS!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "tifu",
+  "subreddit": "tifu",
+  "title": "TIFU by sending a voice message to my boss instead of my best friend",
+  "body": "After a long meeting I recorded a two minute rant about how boring it was. I imitated my boss's voice for most of it. Then I noticed the chat name at the top. It was my boss. The message showed two blue check marks. He called me into his office ten minutes later. He said my impression was actually pretty good. Then he made me present the next meeting.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "MediumBangs",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "BaldSides",
+     "color": "#b39ddb",
+     "accessory": "GlassRoundThick"
+    }
+   },
+   "hot_words": [
+    "voice",
+    "boss",
+    "rant",
+    "imitated",
+    "check",
+    "office",
+    "impression"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "OOPS!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": true,
+     "setting": "meeting",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Rage",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "BLAH BLAH",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boom"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "HA HA!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WAIT...",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Explaining",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BOSS!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "SEEN!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "door",
+     "setting_label": "BOSS",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "ArmsCrossed",
+       "face": "Calm",
+       "face2": "Serious",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "GULP!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": false,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Sweater",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "them",
+     "bubble": "Not bad!",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 8,
+     "last_sentence": 8,
+     "bg": "blue",
+     "burst": true,
+     "setting": "meeting",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "WalkingWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "OH NO",
+     "item": "laptop",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "tears",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "tifu",
+  "subreddit": "tifu",
+  "title": "TIFU by microwaving fish in the office kitchen",
+  "body": "I brought leftover fish for lunch and put it in the shared microwave. Within one minute the whole floor smelled like a harbor. People started opening windows in the middle of winter. Someone pulled the fire alarm because they thought something was burning. Two hundred people stood outside in the snow because of my lunch. My nickname at work is now Captain Fish.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "ShortMessy",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "Long",
+     "color": "#80deea"
+    }
+   },
+   "hot_words": [
+    "fish",
+    "microwave",
+    "smelled",
+    "windows",
+    "alarm",
+    "snow",
+    "captain"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BEEP!",
+     "item": "food",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "kitchen",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "",
+     "item": "food",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Coffee",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "STINK!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "steam",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "office",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BRRR!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "RING RING!",
+     "item": "bomb",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.8,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Suspicious",
+       "anim": "idle",
+       "anim2": "none",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      },
+      {
+       "id": "them",
+       "x": 0.8,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": true,
+       "enter": "right"
+      }
+     ],
+     "word": "SNOW!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "party",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "AHOY!",
+     "item": "trophy",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    }
+   ]
+  }
+ },
+ {
+  "profile": "tifu",
+  "subreddit": "tifu",
+  "title": "TIFU by locking myself out on the balcony in a towel",
+  "body": "I stepped onto my balcony after a shower to check the weather. The door slid shut behind me and locked. I was on the fourth floor wearing only a towel. My elderly neighbor saw me from her window and called the fire department. A fire truck arrived with full sirens. A crowd gathered and someone filmed the whole rescue. The video now has two million views.",
+  "plan": {
+   "cast": {
+    "me": {
+     "hair": "CornRows",
+     "color": "#ffd54f"
+    },
+    "them": {
+     "hair": "GrayShort",
+     "color": "#aed581"
+    }
+   },
+   "hot_words": [
+    "balcony",
+    "towel",
+    "locked",
+    "fourth",
+    "fire",
+    "rescue",
+    "million"
+   ],
+   "scenes": [
+    {
+     "first_sentence": 0,
+     "last_sentence": 0,
+     "bg": "blue",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "Awe",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "CLICK!",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 1,
+     "last_sentence": 1,
+     "bg": "yellow",
+     "burst": false,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Hoodie",
+       "face": "Calm",
+       "face2": "Smile",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "me",
+     "punch": false,
+     "beat": 0.55,
+     "beat_sfx": "none"
+    },
+    {
+     "first_sentence": 2,
+     "last_sentence": 2,
+     "bg": "green",
+     "burst": true,
+     "setting": "door",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "ConcernedFear",
+       "anim": "idle",
+       "anim2": "shake",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "CLACK!",
+     "item": "key",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "scratch"
+    },
+    {
+     "first_sentence": 3,
+     "last_sentence": 3,
+     "bg": "pink",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": 0,
+       "size": "close",
+       "body": "Device",
+       "face": "Calm",
+       "face2": "Hectic",
+       "anim": "idle",
+       "anim2": "sob",
+       "talk": true,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "BRRR!",
+     "item": "none",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "sweat",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "wahwah"
+    },
+    {
+     "first_sentence": 4,
+     "last_sentence": 4,
+     "bg": "purple",
+     "burst": true,
+     "setting": "home",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "BlazerPantsWB",
+       "face": "Calm",
+       "face2": "SmileLol",
+       "anim": "idle",
+       "anim2": "laugh",
+       "talk": false,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "HA HA!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "boing"
+    },
+    {
+     "first_sentence": 5,
+     "last_sentence": 5,
+     "bg": "teal",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "ShirtPantsWB",
+       "face": "Calm",
+       "face2": "SmileBig",
+       "anim": "idle",
+       "anim2": "jump",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "WEE-OO!",
+     "item": "car",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "tada"
+    },
+    {
+     "first_sentence": 6,
+     "last_sentence": 6,
+     "bg": "orange",
+     "burst": true,
+     "setting": "outside",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "them",
+       "x": -0.75,
+       "size": "full",
+       "body": "CrossedArmsWB",
+       "face": "Calm",
+       "face2": "Cheeky",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": false,
+       "flip": false,
+       "enter": "none"
+      }
+     ],
+     "word": "CLICK!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "none",
+     "particles_actor": "them",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "ding"
+    },
+    {
+     "first_sentence": 7,
+     "last_sentence": 7,
+     "bg": "red",
+     "burst": true,
+     "setting": "none",
+     "setting_label": "",
+     "actors": [
+      {
+       "id": "me",
+       "x": -0.75,
+       "size": "full",
+       "body": "PointingFingerWB",
+       "face": "Calm",
+       "face2": "Tired",
+       "anim": "idle",
+       "anim2": "idle",
+       "talk": true,
+       "flip": false,
+       "enter": "left"
+      }
+     ],
+     "word": "VIRAL!",
+     "item": "phone",
+     "item_label": "",
+     "item_x": 0.55,
+     "bubble_actor": "",
+     "bubble": "",
+     "particles": "confetti",
+     "particles_actor": "me",
+     "punch": true,
+     "beat": 0.55,
+     "beat_sfx": "pop"
+    }
+   ]
+  }
+ }
+]
