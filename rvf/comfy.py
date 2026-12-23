@@ -46,18 +46,31 @@ def ours():
     return bool(p and p.poll() is None)
 
 
+def _smi():
+    """nvidia-smi direkt oder, in einer Distrobox ohne eigenes nvidia-smi, über den Host."""
+    smi = shutil.which("nvidia-smi")
+    if smi:
+        return [smi]
+    host = shutil.which("distrobox-host-exec")
+    if host and os.path.exists("/run/.containerenv"):
+        return [host, "nvidia-smi"]
+    return None
+
+
 def gpu():
     """Grafikspeicher und wer ihn gerade nutzt (nvidia-smi und geladene Ollama-Modelle). Nie ein Fehler."""
     info = {"ok": False, "total_gb": None, "used_gb": None, "free_gb": None, "users": []}
-    smi = shutil.which("nvidia-smi")
+    smi = _smi()
     if smi:
         try:
-            out = subprocess.run([smi, "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
-                                 capture_output=True, text=True, timeout=5).stdout.strip().splitlines()[0]
+            out = subprocess.run(smi + ["--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
+                                 capture_output=True, text=True, timeout=8,
+                                 stdin=subprocess.DEVNULL).stdout.strip().splitlines()[0]
             used, total = (float(x) / 1024 for x in out.split(","))
             info.update(ok=True, used_gb=round(used, 1), total_gb=round(total, 1), free_gb=round(total - used, 1))
-            apps = subprocess.run([smi, "--query-compute-apps=pid,process_name,used_memory",
-                                   "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5).stdout
+            apps = subprocess.run(smi + ["--query-compute-apps=pid,process_name,used_memory",
+                                         "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=8,
+                                  stdin=subprocess.DEVNULL).stdout
             for line in apps.strip().splitlines():
                 parts = [x.strip() for x in line.split(",")]
                 if len(parts) == 3 and parts[2].replace(".", "").isdigit():
