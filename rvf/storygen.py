@@ -264,9 +264,10 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     idea = f"Channel: {channel}\nLanguage: {LANGUAGES[language]} (title and story)\nLength: about {words} words.\n{extra}"
 
     def finish(title, body):
-        first, _, rest = body.partition("\n")
-        if rest.strip() and _plain(first) == _plain(title):    # sonst wird der Titel zweimal vorgelesen
-            body = rest.strip()
+        if language == "de" and _AITA.search(wish):
+            title = _aita_de(title)
+            body = re.sub(r"\b(?:die|der|das) Arschlose\b", "das Arschloch", body)
+        body = _without_title(body, title)
         # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
         if llm.is_local() and language != "en":
             body = proofread(job, body, language)
@@ -292,8 +293,16 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style))
 
 
-def _plain(text):
-    return re.sub(r"\W+", " ", text).strip().lower()
+def _aita_de(title):
+    """„Bin ich die Arschlose, weil …“ und ähnliche Erfindungen des Modells: feste Frage davor."""
+    return re.sub(r"^\W*bin ich (?:hier )?(?:das|die|der)?\s*[\w-]+(?: [\w-]+)?,? (weil|wenn|dass)\b", r"Bin ich das Arschloch, \1", title.strip(), flags=re.I)
+
+
+def _without_title(body, title):
+    """Das Modell wiederholt gern den Titel am Anfang, dann würde er zweimal vorgelesen."""
+    words = re.findall(r"\w+", title)
+    m = re.match(r"\W*" + r"\W+".join(map(re.escape, words)) + r"(?:[^\w\s]*[.!?…][^\w\s]*\s+|[^\w\s]*\n\s*)(?=\S)", body, re.I) if words else None
+    return body[m.end():].strip() if m else body
 
 
 def _need_beats(d):
