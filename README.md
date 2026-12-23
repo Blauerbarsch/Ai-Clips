@@ -10,7 +10,8 @@ Alles läuft lokal auf deinem Rechner. Die Stimme (Kokoro) und die Animation kos
 Auch das Sprachmodell, das Storys schreibt, Texte bearbeitet und Szenen plant, läuft lokal (Ollama). Claude ist nur eine freiwillige Option.
 
 ## Was das Programm kann
-- **Drei Stile:** 2D-Comic (Standard, gezeichnete Sticker-Figuren mit viel Mimik), Low-Poly-3D und Diorama (KI-Bilder über ComfyUI)
+- **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten). Rendert ohne Grafikkarte.
+- **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **Story-Quellen:** eigener Text, die eingebaute Story-Sammlung (18 selbst geschriebene Beispiel-Storys mit fertigen Szenenplänen) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
@@ -30,7 +31,6 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 ```
 - Auf **Bazzite/Fedora Atomic** arbeitet das Skript automatisch in der Distrobox `ubuntu` (andere Box: `AICLIPS_BOX=name ./install.sh`).
 - Danach gibt es das Symbol **AI Clips** im App-Menü und auf dem Desktop.
-- Für Low-Poly und Diorama wird zusätzlich `ffmpeg` gebraucht (`sudo apt install ffmpeg` bzw. `sudo dnf install ffmpeg`).
 
 ## Installation unter Windows 10/11 (noch ungetestet)
 1. Repo herunterladen: `git clone https://github.com/blauerbarsch/ai-clips` oder auf GitHub „Code → Download ZIP“ und entpacken
@@ -68,7 +68,7 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 
 - AI Clips startet Ollama nicht selbst. Der Punkt unten links zeigt, ob das Modell bereit ist.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.
-- Während ein Diorama-Video die Grafikkarte braucht, wartet die Textbearbeitung.
+- Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
 
 ### Fremde Beiträge verarbeiten
@@ -91,39 +91,19 @@ Das kostet wenige Cent pro Video. AI Clips wechselt nie von allein zu Claude.
 | `config.yaml` / `config.local.yaml` | Profile und Einstellungen / deine eigenen Änderungen |
 | `library/` | Story-Sammlung (`build.py` erzeugt `stories.json`) |
 | `cartoon/` | 2D-Comic-Renderer (Remotion) |
-| `lowpoly/` | Low-Poly-Renderer (three.js) |
 | `comfyui_nodes/`, `workflows/` | ComfyUI-Nodes und Workflows |
 | `rvf/` | Programmcode (Stimme, Untertitel, Szenenplanung, Oberfläche) |
 
-## Details zum Diorama-Look
-Jede Story spielt in einer handgebauten Miniatur-Welt mit schlichten Figuren (runde Köpfe, Punktaugen).
-Pro Szene (alle 4–7 s) erzeugt die Pipeline:
-1. **Szenenplan** – das Sprachmodell liest die Story, legt die Figuren einmal fest (gleiches Aussehen in jeder Szene)
-   und schreibt pro Szene einen Bild- und einen Bewegungs-Prompt
-2. **Szenenbild** – Flux schnell in deinem ComfyUI (wenige Sekunden pro Bild auf einer 4080 Super)
-3. **Echte Bewegung** – Wan 2.2 macht aus dem Bild einen 4-s-Clip (Figuren und Kamera bewegen sich)
-4. **Schnitt** – Clips werden exakt auf die Sätze der KI-Stimme getaktet, darüber Titelkarte + kinetische Untertitel
+## Profile
 
-Jede Nische hat ihre eigene Lichtstimmung (`scene_light` in `config.yaml`).
-
-| Profil | Subreddits | Licht | Stimme |
-|---|---|---|---|
-| hfy | HFY, humansarespaceorcs, WritingPrompts | Cyan, Weltraum | am_michael |
-| revenge | ProRevenge, MaliciousCompliance, pettyrevenge, NuclearRevenge | Rot, Glut | am_adam |
-| drama | AmItheAsshole, AITAH, BestofRedditorUpdates, TrueOffMyChest | Gold-Rosa | af_heart |
-| creepy | LetsNotMeet, creepyencounters, Glitch_in_the_Matrix, Thetruthishere | Violett, Nebel | bm_lewis |
-| worklife | TalesFromTechSupport, TalesFromRetail, talesfromthefrontdesk, entitledparents, ChoosingBeggars | Neon-Grün, Büro | am_puck |
-| tifu | tifu, confession, offmychest | Orange, Sonnenuntergang | af_bella |
-
-### Bewegungs-Modi (`visual_mode` pro Profil)
-- `ai_video` – jede Szene echte Wan-Bewegung (Standard, sieht am besten aus, braucht die meiste GPU-Zeit)
-- `hybrid` – nur die erste Szene (Hook) mit Wan, Rest Bild + Kamerafahrt (viel schneller)
-- `camera` – nur Bilder + Kamerafahrten (am schnellsten)
-
-### Kosten pro Video
-- Bilder + Bewegung: 0 € (läuft auf deiner GPU)
-- Szenenplan: 0 € mit dem lokalen Modell, mit Claude wenige Cent pro Story
-- Stimme: 0 € (Kokoro lokal)
+| Profil | Subreddits | Stimme |
+|---|---|---|
+| hfy | HFY, humansarespaceorcs, WritingPrompts | am_michael |
+| revenge | ProRevenge, MaliciousCompliance, pettyrevenge, NuclearRevenge | am_adam |
+| drama | AmItheAsshole, AITAH, BestofRedditorUpdates, TrueOffMyChest | af_heart |
+| creepy | LetsNotMeet, creepyencounters, Glitch_in_the_Matrix, Thetruthishere | bm_lewis |
+| worklife | TalesFromTechSupport, TalesFromRetail, talesfromthefrontdesk, entitledparents, ChoosingBeggars | am_puck |
+| tifu | tifu, confession, offmychest | af_bella |
 
 ## Beiträge von Reddit
 Reddit lässt Programme keine Beiträge mehr frei laden: Der Abruf ohne Zugang ist gesperrt, neue Zugänge gibt es
@@ -135,24 +115,21 @@ seit dem 31.10.2026 nicht mehr, und die bestehenden enden im März 2027. AI Clip
 
 Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
 
-## ComfyUI einrichten (fortgeschritten)
-```bash
-```
-
-### ComfyUI vorbereiten (RTX 4080 Super)
-Diese Modelle nach `ComfyUI/models/` legen:
-
-| Ordner | Datei | Quelle (Hugging Face) |
-|---|---|---|
-| checkpoints | flux1-schnell-fp8.safetensors | Comfy-Org/flux1-schnell |
-| diffusion_models | wan2.2_ti2v_5B_fp16.safetensors | Comfy-Org/Wan_2.2_ComfyUI_Repackaged |
-| text_encoders | umt5_xxl_fp8_e4m3fn_scaled.safetensors | Comfy-Org/Wan_2.2_ComfyUI_Repackaged |
-| vae | wan2.2_vae.safetensors | Comfy-Org/Wan_2.2_ComfyUI_Repackaged |
-
-ComfyUI starten (`python main.py --listen 127.0.0.1 --port 8188`). Läuft ComfyUI woanders: `export COMFY_URL=http://host:8188`.
-Die Workflows liegen in `workflows/`. Eigenen Workflow nutzen: in ComfyUI „Export (API)“, Eingaben durch
-`%PROMPT%`, `%IMAGE%`, `%SEED%`, `%WIDTH%`, `%HEIGHT%`, `%LENGTH%`, `%STEPS%` ersetzen und den Pfad in `config.yaml` eintragen.
-Tempo/Qualität der Clips: `video_width`, `video_height`, `video_frames`, `video_steps` in `config.yaml`.
+## ComfyUI
+Für den 2D-Comic wird ComfyUI nicht gebraucht und bleibt aus, damit der Grafikspeicher frei ist.
+- **Einstellungen → ComfyUI:** „Starten“ und „Stoppen“, dazu der freie Grafikspeicher und wer ihn gerade belegt
+  (z. B. ein geladenes Ollama-Modell). Ist zu wenig frei, fragt AI Clips vor dem Start nach.
+- Braucht eine Funktion ComfyUI, startet AI Clips es selbst, wartet, bis es bereit ist, und beendet es danach wieder.
+- Gestoppt wird nur ein ComfyUI, das AI Clips selbst gestartet hat. Ein von Hand gestartetes bleibt unangetastet.
+- Ordner und Startbefehl in `config.local.yaml`:
+  ```yaml
+  global:
+    comfy:
+      dir: ~/ComfyUI        # Standard
+      start: start.sh       # unter Windows run_nvidia_gpu.bat
+      min_free_gb: 10       # so viel Grafikspeicher muss frei sein
+  ```
+- Die AI-Clips-Nodes für ComfyUI liegen in `comfyui_nodes/`, der fertige Workflow in `workflows/comfyui_story_workflow.json`.
 
 ## Kommandozeile
 ```bash
