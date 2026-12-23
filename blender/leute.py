@@ -149,7 +149,7 @@ class Comic:
         world("#ffffff", .12)
 
     def neu(self):
-        self.t, self.ts = toon(), toon(spec=1.1)
+        self.t, self.ts, self.haut = toon(), toon(spec=1.1), toon(dots=False)   # Punkte im Gesicht sehen aus wie Bartstoppeln
         self.tusche = flach("#1a1020")
         self.tusche.use_backface_culling = self.tusche.use_backface_culling_shadow = True
 
@@ -161,7 +161,7 @@ class Comic:
         return o
 
     def teil(self, c, name, parent=None, falten=0.0, naht=0.0, matt=False):
-        return self.linie(c.object(name, self.t if matt or name in ("kopf", "hand") else self.ts, 0, 0, parent=parent), .024 if name in ("kopf", "haar", "koerper") else .018)
+        return self.linie(c.object(name, self.haut if name in ("kopf", "hand") else self.t if matt else self.ts, 0, 0, parent=parent), .024 if name in ("kopf", "haar", "koerper") else .018)
 
     def auge(self, iris, m):
         return eyemat(None, pup={"klein": .975, "gross": .93}.get(m.get("pup"), .955), toon=True)
@@ -180,6 +180,7 @@ LEUTE = {
         "max": dict(skin="#ffd0a6", hair="#e4472e", frisur="kappe", iris="#7a4a22", top="#2fb8a4", hose="#3f6fb0", schuh="#e4472e"),
         "lena": dict(skin="#9a5f3c", hair="#5b2333", frisur="lang", iris="#2f8f6a", top="#ffc531", hose="#2f8f8a", schuh="#ffffff"),
         "karl": dict(skin="#ffb894", hair="#7a4a2c", frisur="glatze", iris="#3f6fb0", top="#5bb368", hose="#8a5a3c", schuh="#5a3d2b"),
+        "zorp": dict(skin="#7ed957", hair="#3f9a3a", frisur="fuehler", iris="#e0489a", top="#3b8f4a", hose="#2f6f4a", schuh="#ffd34d"),
     },
     "comic3d": {
         "tim": dict(skin="#ffc89a", hair="#e8582a", frisur="stacheln", iris=None, top="#22b8a8", top2="#fff2c8", hose="#3b4a8c", schuh="#e8302a"),
@@ -188,6 +189,7 @@ LEUTE = {
         "nele": dict(skin="#ffd7b8", hair="#7a3420", frisur="lang", iris=None, top="#4fa3e8", top2="#ffffff", hose="#e8582a", schuh="#22b8a8"),
         "gerd": dict(skin="#f2a98a", hair="#d9d6e0", frisur="glatze", iris=None, top="#7cc04a", hose="#6b4a34", schuh="#3a2a2a"),
         "kim": dict(skin="#e8b07c", hair="#2a2438", frisur="dutt", iris=None, top="#a24fd0", hose="#2a2438", schuh="#ff5f9e"),
+        "zorp": dict(skin="#7ed957", hair="#3f9a3a", frisur="fuehler", iris=None, top="#3b8f4a", hose="#2f6f4a", schuh="#ffd34d"),
     },
 }
 TURN = 14
@@ -210,6 +212,13 @@ def haare(H, f):
         for x in (-1, 1):
             for i in range(4):
                 H.add(ball((x * (.56 - .02 * i), .10 + .08 * i, .02 + .11 * i - .1), .12), k=.03)
+        return
+    if k == "fuehler":   # Alien: Fuehler mit Kugeln und ein Kamm, sonst kahl
+        for x in (-1, 1):
+            H.add(roll((x * .24, 0, .50), (x * .34, -.04, .92), .085, .055), "#7ed957").add(roll((x * .34, -.04, .92), (x * .56, -.08, 1.14), .055, .05), "#7ed957", k=.03)
+            H.add(ball((x * .60, -.09, 1.20), .15), "#ffe14d", k=.01)
+        for i in range(4):
+            H.add(ball((0, -.30 + i * .2, .54 + .06 * np.sin(i + .5)), (.09, .12, .12)), k=.02)
         return
     H.add(ball((0, .10, .18), (.64, .54, .54)))
     H.carve(ball((0, -.66, -.02), (.60, .52, .50)), k=.03)

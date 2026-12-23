@@ -100,12 +100,33 @@ export const Jointed: React.FC<FigureProps> = ({ kit, fig, st, x, y, unit, t, bu
   );
 };
 
+/** Maße der Leute aus blender/leute.py (Comic in 3D und Ballonfiguren) mit Beinen. */
+export const PEOPLE = {
+  build: { shoulder: [0.34, 0.16], arm: 0.4, fore: 0.38, neck: -0.05, legs: { hip: [0.2, 0.84], thigh: 0.34, shin: 0.34 } } as Build3D,
+  height: 1.67, headTop: 0.9, units: { solo: 500, one: 370, two: 320, three: 265 },
+};
+export const ALIENS = ["alien_green", "alien_squid", "alien_lizard", "alien_horned", "robot"];
+/** Eine grüne Figur wird durch Umfärben zu allen Alien-Arten und zum Roboter. */
+const TINT: Record<string, string> = { alien_squid: "hue-rotate(165deg)", alien_lizard: "hue-rotate(65deg)", alien_horned: "hue-rotate(-75deg) saturate(1.4)", robot: "saturate(0.12) brightness(1.12)" };
+
+/** Glashelm für Szenen im Weltraum und auf fremden Planeten. */
+export const Glass: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }) => (
+  <svg width={2} height={2} style={{ position: "absolute", left: x, top: y, overflow: "visible" }}>
+    <defs><radialGradient id="glas" cx="38%" cy="30%"><stop offset="0" stopColor="#fff" stopOpacity="0.32" /><stop offset="0.62" stopColor="#bfe9ff" stopOpacity="0.08" /><stop offset="1" stopColor="#d8f3ff" stopOpacity="0.62" /></radialGradient></defs>
+    <circle r={r} fill="url(#glas)" stroke="#fff" strokeOpacity={0.75} strokeWidth={r * 0.028} />
+    <path d={`M${-r * 0.74} ${-r * 0.28} A ${r * 0.8} ${r * 0.8} 0 0 1 ${-r * 0.24} ${-r * 0.75}`} fill="none" stroke="#fff" strokeOpacity={0.9} strokeWidth={r * 0.07} strokeLinecap="round" />
+    <ellipse cy={r * 0.93} rx={r * 0.62} ry={r * 0.13} fill="#e4ebf4" stroke="#9fb0c6" strokeWidth={r * 0.03} />
+  </svg>
+);
+
 /** Verteilt die Besetzung einer Story auf die festen Figuren eines Stils: erst passend zur Frisur, keine doppelt, solange welche frei sind. */
-export const castFigures = (cast: SceneProps["cast"], figs: { name: string; hair: HairKind[] }[]): Record<string, string> => {
+export type Figure3D = { name: string; hair: HairKind[]; species?: string[] }; // species = spielt diese Arten, ohne hair nur diese
+export const castFigures = (cast: SceneProps["cast"], figs: Figure3D[]): Record<string, string> => {
   const out: Record<string, string> = {}, used = new Set<string>();
   for (const id of Object.keys(cast)) {
     const h = hairKind(cast[id].hair), gray = /Gray/.test(cast[id].hair);
-    const free = figs.filter((f) => !used.has(f.name)), pool = free.length ? free : figs;
+    const sp = cast[id].species ?? "", alien = figs.filter((f) => f.species?.includes(sp)), all = alien.length ? alien : figs.filter((f) => f.hair.length);
+    const free = all.filter((f) => !used.has(f.name)), pool = free.length ? free : all;
     const fit = pool.filter((f) => f.hair.includes(gray ? "rim" : h)), list = fit.length ? fit : pool;
     const f = list[Math.floor(random(`fig${id}${cast[id].hair}${cast[id].color}`) * list.length)];
     out[id] = f.name;
@@ -115,7 +136,7 @@ export const castFigures = (cast: SceneProps["cast"], figs: { name: string; hair
 };
 
 export const WALL: Record<string, string> = { blue: "#58a9cf", yellow: "#f0bf55", green: "#7cc08a", red: "#dd6f62", purple: "#a18bd6", pink: "#ef97b3", teal: "#55b3ab", orange: "#ee9a5b", night: "#3d4a8c", gray: "#9fabb8" };
-const FLOOR: Record<string, string> = { none: "", kitchen: "#d9b98c", office: "#a9b7c4", meeting: "#a9b7c4", door: "#c9a27a", home: "#c9a27a", outside: "#8fce74", party: "#d9a0c0" };
+const FLOOR: Record<string, string> = { none: "", kitchen: "#d9b98c", office: "#a9b7c4", meeting: "#a9b7c4", door: "#c9a27a", home: "#c9a27a", outside: "#8fce74", party: "#d9a0c0", bridge: "#6a7390", corridor: "#6a7390", engine: "#6a7390", station: "#6a7390", planet: "#c47ba0", space: "#a59bab" };
 
 /** Wand mit Lichtfleck, Strahlen, Kulisse und Boden. floorY = Höhe der Bodenlinie auf der Bühne. */
 export const Room: React.FC<{ kit: Kit; bg: string; setting: string; SW: number; t: number; floorY: number; zoom?: number; burst?: boolean; floor?: boolean }> = ({ kit, bg, setting, SW, t, floorY, zoom = 1, burst, floor }) => {
@@ -174,11 +195,11 @@ export const Words: React.FC<SceneProps & { SW: number; at?: number; beat: numbe
 
 /** Kompletter Stil: Figuren spielen hinter einer Theke (Handpuppen) oder stehen frei auf dem Boden. */
 export type Stage3D = {
-  kit: Kit; figures: { name: string; hair: HairKind[] }[]; build: Build3D;
+  kit: Kit; figures: Figure3D[]; build: Build3D;
   ledge?: "front" | "table"; // front = Theke im Vordergrund, verdeckt alles unterhalb; table = die Figuren stehen auf dem Tisch
   units?: { solo: number; one: number; two: number; three: number }; // Größe der Figuren in Pixeln pro Einheit
   height: number; // Halspunkt über dem Boden bzw. über der Thekenkante, in Einheiten
-  Figure?: React.FC<FigureProps>; step?: number; headTop?: number;
+  Figure?: React.FC<FigureProps>; step?: number; headTop?: number; glass?: number; // glass = Radius des Glashelms in Einheiten
 };
 export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => {
   const U = cfg.units ?? { solo: 520, one: 400, two: 345, three: 285 }, Fig = cfg.Figure ?? Jointed;
@@ -203,8 +224,9 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
           {table && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}
           {!front && pos.map(({ a, x }) => <Shadow key={a.a.id} x={x} y={base} r={unit * 0.62} k={1 - Math.min(0.6, a.pose.lift / 260)} />)}
           {pos.map(({ a, x, y }, i) => (
-            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: front ? "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))" : undefined }}>
+            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: [TINT[a.cast.species ?? ""], front && "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))"].filter(Boolean).join(" ") || undefined }}>
               <Fig kit={kit} fig={names[a.a.id] ?? cfg.figures[0].name} st={a} x={x} y={y} unit={unit} t={t} build={cfg.build} />
+              {a.cast.dome && <Glass x={x} y={y - ((cfg.headTop ?? 0.75) - 0.12) * unit} r={(cfg.glass ?? 1) * unit} />}
             </div>
           ))}
           {front && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}

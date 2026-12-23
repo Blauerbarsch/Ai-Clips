@@ -4,6 +4,7 @@ import argparse
 import importlib
 
 import teile
+import weltraum
 from bau import *  # noqa: F401,F403
 from dinge import DINGE
 from raeume import H, RAEUME, W, Z0, fang
@@ -38,7 +39,7 @@ def main():
         else:
             studio(power=0, amb=.5)
             licht()
-    for n, bau in RAEUME.items():
+    for n, bau in {**RAEUME, **weltraum.RAEUME}.items():
         if A.todo("raum/" + n):
             raum()
             S = stil.stoff()
@@ -53,7 +54,7 @@ def main():
             bau(stil.stoff())
             A.shoot("theke/" + n, (-W / 2, -2.4, W / 2, .8), (0, 0), 200)
     (eigen or studio)()
-    for n, bau in DINGE.items():
+    for n, bau in {**DINGE, **weltraum.DINGE}.items():
         if A.todo("ding/" + n):
             clear()
             bau(stil.stoff())
