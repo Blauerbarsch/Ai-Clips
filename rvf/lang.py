@@ -85,11 +85,25 @@ def _super(style, gender, note):
                            "spec": {"engine": "supertonic", "voice": "st_" + style, "style": style}}
 
 
+# Sprachen von Qwen3-TTS und wie das Modell sie nennt
+QWEN_LANGS = {"de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian", "pt": "Portuguese",
+              "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese"}
+QWEN_READY = "qwen-env/fertig.txt"      # gibt es erst, wenn die Umgebung vollständig ist
+
+
+def _qwen(vid, name, gender, ref, note):
+    return vid, {"name": name, "gender": gender, "langs": list(QWEN_LANGS), "license": "Qwen3-TTS, Apache 2.0",
+                 "note": note, "package": "qwen", "ai_label": True,
+                 "spec": {"engine": "qwen", "voice": vid, "ref": ref}}
+
+
 VOICES = dict([
     _super("F1", "f", "mittel"), _super("F2", "f", "hell"), _super("F3", "f", "ruhig"),
     _super("F4", "f", "schnell"), _super("F5", "f", "tief"),
     _super("M1", "m", "hell"), _super("M2", "m", "tief"), _super("M3", "m", "schnell"),
     _super("M4", "m", "mittel"), _super("M5", "m", "sehr tief"),
+    _qwen("qw_mann", "Jonas", "m", "mann", "warm, natürlich, braucht Nvidia-Karte"),
+    _qwen("qw_frau", "Lena", "f", "frau", "warm, natürlich, braucht Nvidia-Karte"),
     _piper("de_thorsten", "Thorsten", "m", "de_DE-thorsten-medium", "neutral", "Thorsten-Voice, CC0"),
     _piper("de_thorsten_amused", "Thorsten", "m", "de_DE-thorsten_emotional-medium", "amüsiert",
            "Thorsten-Voice, CC0", 0),
@@ -150,6 +164,8 @@ PACKAGES = {
     "supertonic": {"name": "Supertonic 3 (31 Sprachen in einem Paket)", "mb": 400,
                    "license": "OpenRAIL-M, Videos als KI-Stimme kennzeichnen",
                    "url": f"{HF}/Supertone/supertonic-3/blob/main/LICENSE"},
+    "qwen": {"name": "Qwen3-TTS (natürlicher, 10 Sprachen, für Nvidia-Karten)", "mb": 7600, "license": "Apache 2.0",
+             "url": f"{HF}/Qwen/Qwen3-TTS-12Hz-1.7B-Base"},
 }
 _NAMES = {"upc_ona": "Ona", "bu_tts": "Universität Bangor", "talromur": "Talrómur", "issai": "ISSAI",
           "nvcc": "Nationalbibliothek", "thorsten_emotional": "Thorsten mit Gefühl"}
@@ -188,6 +204,12 @@ def package_files(pkg):
     if pkg == "supertonic":
         return ["supertonic-3/onnx/" + f for f in ("duration_predictor.onnx", "text_encoder.onnx", "vector_estimator.onnx",
                                                    "vocoder.onnx", "tts.json", "unicode_indexer.json")]
+    if pkg == "qwen":
+        return ["qwen3-tts/" + f for f in (
+            "config.json", "generation_config.json", "merges.txt", "vocab.json", "tokenizer_config.json",
+            "preprocessor_config.json", "speech_tokenizer/config.json", "speech_tokenizer/configuration.json",
+            "speech_tokenizer/preprocessor_config.json", "speech_tokenizer/model.safetensors", "model.safetensors")
+        ] + [QWEN_READY]
     return [f"piper/{pkg}.onnx.json", f"piper/{pkg}.onnx"]
 
 
@@ -200,7 +222,7 @@ def expand(voice, lang):
     voice = dict(voice)
     if voice.get("voice") in VOICES:
         voice = {**voice, **VOICES[voice["voice"]]["spec"]}
-    if voice.get("engine") == "supertonic":
+    if voice.get("engine") in ("supertonic", "qwen"):
         voice["lang"] = lang
     return voice
 

@@ -204,7 +204,7 @@ Szenenpläne, Bilder und Clips werden in `cache/` gespeichert, ein erneuter Lauf
 - **Alter Grafik-Look** ohne KI-Bilder: `visual` im Profil entfernen (dann gilt `theme`)
 - **Musik**: mp3s in den `music:`-Ordner des Profils legen (Lautstärke `music_volume`)
 - **ElevenLabs-Stimme**: `voice: {engine: elevenlabs, voice: <voice_id>}` + `ELEVENLABS_API_KEY`
-- **Deutsch pro Profil**: Stimme und Hashtags stehen unter `de:` im Profil, z. B. `de: {voice: {voice: st_F1, speed: 1.2}}`
+- **Deutsch pro Profil**: Stimme und Hashtags stehen unter `de:` im Profil, z. B. `de: {voice: {voice: st_F1, speed: 1.05}}`
 - **Eigene Storys in die Sammlung**: in `library/texte/<profil>.txt` eintragen (Aufbau steht in `library/build.py`), dann `python library/build.py`
 
 ## Stimmen und Lizenzen
@@ -216,10 +216,15 @@ Stimme beim ersten Gebrauch geladen.
 |---|---|---|---|
 | Kokoro (14 Stimmen) | Englisch | 354 MB | Apache 2.0 |
 | Supertonic 3 (Frau 1-5, Mann 1-5) | 31 Sprachen in einem Paket: Arabisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Hindi, Indonesisch, Italienisch, Japanisch, Koreanisch, Kroatisch, Lettisch, Litauisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch, Vietnamesisch | 400 MB | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
+| Qwen3-TTS (Jonas, Lena) | Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Russisch, Japanisch, Koreanisch, Chinesisch | etwa 7,6 GB Download, 13 GB auf der Platte (mit PyTorch) | Apache 2.0. Gedacht für Nvidia-Karten, ohne Karte sehr langsam |
 | Piper: Thorsten (neutral oder mit Gefühl), Kerstin | Deutsch | je 63-77 MB | CC0 (Kerstin: Basismodell mit Hi-Fi TTS, CC BY 4.0) |
 | Piper: Chaowen, Edon, Ganji, Chitwan, Talesyntese, Nationalbibliothek | Chinesisch, Albanisch, Persisch, Nepalesisch, Norwegisch | je 63-77 MB | CC0 |
 | Piper: Universität Bangor, Maider, Antton, Talrómur, ISSAI | Walisisch, Baskisch, Isländisch, Kasachisch | je 63-128 MB | CC BY 4.0 |
 | Piper: Google-Stimmen, Ona | Afrikaans, Bengalisch, Gujarati, Kannada, Malayalam, Marathi, Nepalesisch, Singhalesisch, Tamil, Telugu, Katalanisch | je 63-77 MB | CC BY-SA |
+
+Jonas und Lena sind erfundene Stimmen: Die kurzen Vorlagen in `rvf/stimmen/` hat Qwen3-TTS nur aus einer Beschreibung
+erzeugt, es wird keine echte Person nachgeahmt. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
+Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab etwa 1.2 wirkt es gehetzt.
 
 Bei CC BY und CC BY-SA steht die Namensnennung automatisch in der Beschreibung zum Video.
 
