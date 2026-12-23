@@ -79,6 +79,7 @@ class _Making:
 def _worker(base, cfg, stories, plan):
     """Arbeitet die Warteschlange ab. Kein Fehler darf diesen Thread beenden."""
     import factory
+    from . import tts
     while True:
         jid = Q.get()
         try:
@@ -93,6 +94,7 @@ def _worker(base, cfg, stories, plan):
         finally:
             BUSY["job"] = None
             _save_jobs(base)
+            tts.release()      # auch nach Abbruch oder Fehler
             try:
                 plan.finished(jid, JOBS.get(jid) or {"status": "abgebrochen"})
             except Exception:
@@ -397,6 +399,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                             v = langs.expand({"voice": voice, "speed": speed}, lang)
                             audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(
                                 langs.t(lang, "sample"), v))
+                            if not any(j["status"] in ("wartet", "läuft") for j in JOBS.values()):
+                                tts.release()
                             tmp = f"{f}.{threading.get_ident()}.tmp.wav"
                             sf.write(tmp, audio, tts.SR)
                             os.replace(tmp, f)
