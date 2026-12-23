@@ -18,6 +18,7 @@ from . import comfy, jobs, llm, reddit, setup, storage, storygen, styles, textap
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
 SAVE_LOCK = threading.Lock()
+SAMPLE_LOCKS = {}
 BUSY = {"job": None}  # Auftrag, den der Arbeits-Thread gerade wirklich rechnet
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
 SFX_NAMES = {"whoosh": "Wusch (Schnitt)", "pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
@@ -303,16 +304,20 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     return self._send(400, {"error": "Diese Stimme ist noch nicht geladen."})
                 os.makedirs(sample_dir, exist_ok=True)
                 f = os.path.join(sample_dir, f"{voice}_{lang}_{speed:.2f}.wav")
-                if not os.path.exists(f):
-                    try:
-                        import soundfile as sf
-                        from . import tts
-                        v = langs.expand({"voice": voice, "speed": speed}, lang)
-                        audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(
-                            langs.t(lang, "sample"), v))
-                        sf.write(f, audio, tts.SR)
-                    except Exception as e:
-                        return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})
+                # Eine Sperre je Hörprobe und Zwischendatei: ein zweiter Klick bekommt nie eine halbe Datei
+                with SAMPLE_LOCKS.setdefault(f, threading.Lock()):
+                    if not os.path.exists(f):
+                        try:
+                            import soundfile as sf
+                            from . import tts
+                            v = langs.expand({"voice": voice, "speed": speed}, lang)
+                            audio = tts.trim_silence(tts.get_engine(v, cfg["global"]["models_dir"]).synth(
+                                langs.t(lang, "sample"), v))
+                            tmp = f"{f}.{threading.get_ident()}.tmp.wav"
+                            sf.write(tmp, audio, tts.SR)
+                            os.replace(tmp, f)
+                        except Exception as e:
+                            return self._send(500, {"error": f"Hörprobe fehlgeschlagen: {e}"})
                 return self._file(f)
             if path == "/text.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "text_ui.js"), encoding="utf-8").read(),
