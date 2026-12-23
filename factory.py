@@ -24,7 +24,7 @@ import soundfile as sf
 import yaml
 
 from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan
-from rvf import storage
+from rvf import llm, planner, storage
 from rvf.db import DB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -316,6 +316,10 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         prof["visual"] = "cartoon"
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)
+
+    def tick():   # fragt während der Szenenplanung ständig, ob der Auftrag abgebrochen wurde
+        step("Szenenplan", 3)
+
     step("Stimme wird geladen", 1)
     eng = tts.get_engine(voice, g["models_dir"])
     soften = prof.get("soften", True)
@@ -336,31 +340,26 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         else:
             log("    Szenenplan (2D-Comic) ...")
             step("Szenenplan", 3)
-            plan = cartoon_plan.plan(title, body_sents, prof)
-            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
-            with open(plan_path, "w", encoding="utf-8") as f:
-                json.dump(plan, f, indent=1)
+            plan = cartoon_plan.plan(title, body_sents, prof, log, tick)
+            planner.save(plan, plan_path)
     elif prof.get("visual") == "lowpoly":
         plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.lowpoly.json")
         if os.path.exists(plan_path):
             with open(plan_path, encoding="utf-8") as f:
                 plan = scenes.normalize(json.load(f), len(body_sents) + 1)
         else:
-            plan = lowpoly_plan.plan(title, body_sents, prof)
-            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
-            with open(plan_path, "w", encoding="utf-8") as f:
-                json.dump(plan, f, indent=1)
+            plan = lowpoly_plan.plan(title, body_sents, prof, log, tick)
+            planner.save(plan, plan_path)
     elif prof.get("visual") == "diorama":
         plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.json")
         if os.path.exists(plan_path):
             with open(plan_path, encoding="utf-8") as f:
                 plan = scenes.normalize(json.load(f), len(body_sents) + 1)
         else:
-            plan = scenes.plan_scenes(title, body_sents, prof.get("display_name", ""))
-            os.makedirs(os.path.dirname(plan_path), exist_ok=True)
-            with open(plan_path, "w", encoding="utf-8") as f:
-                json.dump(plan, f, indent=1)
+            plan = scenes.plan_scenes(title, body_sents, prof.get("display_name", ""), log, tick)
+            planner.save(plan, plan_path)
 
+    llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
     step("Stimme wird gesprochen", 5)
     title_clip = synth(title)
     body = []

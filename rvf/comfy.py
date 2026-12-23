@@ -100,6 +100,11 @@ def start(cfg, base, log=print, wait=180, force=False):
                 who = ", ".join(f"{u['name']} ({u['gb']} GB)" for u in g["users"]) or "unbekannt"
                 raise RuntimeError(f"Zu wenig freier Grafikspeicher: {g['free_gb']} von {g['total_gb']} GB frei, "
                                    f"gebraucht werden etwa {s['min_free_gb']:.0f} GB. Belegt durch: {who}.")
+            try:  # das lokale Sprachmodell aus dem Grafikspeicher holen, ComfyUI braucht ihn
+                from . import llm
+                llm.unload(log)
+            except Exception:
+                pass
             os.makedirs(os.path.join(base, "logs"), exist_ok=True)
             lf = open(os.path.join(base, "logs", "comfyui.log"), "a", encoding="utf-8")
             if os.name == "nt":
@@ -150,9 +155,11 @@ def stop(cfg=None, log=print):
 @contextlib.contextmanager
 def need(cfg, base, log=print):
     """Für Funktionen, die ComfyUI brauchen: bei Bedarf starten und danach wieder beenden."""
-    started = start(cfg, base, log=log)
-    try:
-        yield
-    finally:
-        if started:
-            stop(cfg, log=log)
+    from . import llm
+    with llm.gpu_reserved():  # Textbearbeitung wartet, solange ComfyUI die Grafikkarte braucht
+        started = start(cfg, base, log=log)
+        try:
+            yield
+        finally:
+            if started:
+                stop(cfg, log=log)
