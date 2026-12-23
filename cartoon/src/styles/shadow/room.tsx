@@ -3,7 +3,7 @@ import React from "react";
 import { random } from "remotion";
 import { at, Brush, Props } from "../../furniture";
 import { Pt } from "../../puppet";
-import { isSpace, spaceSet } from "../../space";
+import { isOpenAir, isShared, sharedSet } from "../../past";
 
 export const LIGHT: Record<string, string> = { blue: "#6d9fe6", yellow: "#f0b04a", green: "#52c98a", red: "#ff3a24", purple: "#a06bf0", pink: "#ff4f86", teal: "#3fc9c4", orange: "#ff8238", night: "#5f86e0", gray: "#a9bcd6" };
 export const FLOOR = 1230, FEET = 1450;
@@ -68,8 +68,8 @@ export const Place: React.FC<{ kind: string; bg: string; label?: string; t: numb
         <radialGradient id={`${id}f`}><stop offset="0" stopColor={mixc(L, "#c9d6ea", 0.5)} stopOpacity={0.3} /><stop offset="1" stopColor={L} stopOpacity={0} /></radialGradient>
       </defs>
   );
-  if (isSpace(kind)) return (
-    <g>{defs}<g opacity={0.55 + 0.45 * fl}>{spaceSet(b, glowing(L), kind, { SW, floor: FLOOR, t, bg, label })}</g>{halo(cx, 640, 620, 0.5)}{wall}{!["planet", "space"].includes(kind) && spill(cx - 300, cx + 300, FLOOR)}</g>
+  if (isShared(kind)) return (
+    <g>{defs}<g opacity={0.55 + 0.45 * fl}>{sharedSet(b, glowing(L), kind, { SW, floor: FLOOR, t, bg, label })}</g>{halo(cx, 640, 620, 0.5)}{wall}{!isOpenAir(kind) && spill(cx - 300, cx + 300, FLOOR)}</g>
   );
   return (
     <g>

@@ -8,7 +8,7 @@ import unittest
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, "library"))
 import build  # noqa: E402
-from rvf import cartoon_plan, chinese, lang, subs, textproc  # noqa: E402
+from rvf import cartoon_plan, chinese, lang, subs, textproc, tts  # noqa: E402
 
 
 class Text(unittest.TestCase):
@@ -120,6 +120,48 @@ class Voices(unittest.TestCase):
 
     def test_missing_german(self):
         self.assertEqual(lang.resolve_voice({"voice": self.prof["voice"]}, "de")["voice"], "de_thorsten")
+
+
+class Speaking(unittest.TestCase):
+    """Mehrere Sätze am Stück sprechen und an den Sprechpausen wieder trennen."""
+    sents = ["Ein kurzer Satz.", "Hier kommt ein deutlich längerer zweiter Satz.", "Und Schluss."]
+
+    def tone(self, secs):
+        import numpy as np
+        return 0.5 * np.sin(np.arange(int(secs * tts.SR)) * 0.05).astype("float32")
+
+    def audio(self, *parts):      # Zahl > 0: Ton, Zahl < 0: Stille (Sekunden)
+        import numpy as np
+        return np.concatenate([self.tone(p) if p > 0 else np.zeros(int(-p * tts.SR), "float32") for p in parts])
+
+    def test_groups(self):
+        self.assertEqual(tts.groups(self.sents, 70), [[0, 1], [2]])
+        self.assertEqual(tts.groups(self.sents, 0), [[0], [1], [2]])
+
+    def test_split(self):
+        # die kurze Pause nach dem Komma im zweiten Satz ist keine Satzgrenze
+        clips = tts.split_at_pauses(self.audio(1, -0.4, 1.4, -0.15, 1.4, -0.5, 0.8), self.sents)
+        self.assertEqual([round(len(a) / tts.SR, 1) for a, _ in clips], [1.0, 3.0, 0.8])
+        self.assertAlmostEqual(clips[0][1], 0.34, delta=0.03)
+        self.assertIsNone(clips[2][1])
+
+    def test_unclear(self):
+        self.assertIsNone(tts.split_at_pauses(self.audio(5), self.sents))
+
+    def test_speak_falls_back(self):
+        class Flat:      # macht nie Pausen: dann wird jeder Satz einzeln gesprochen
+            calls = []
+
+            def synth(_, text, voice):
+                Flat.calls.append(text)
+                return self.tone(1)
+        old, tts.get_engine = tts.get_engine, lambda *a: Flat()
+        try:
+            out = tts.speak(self.sents, {"engine": "supertonic"}, "", 0.35)
+        finally:
+            tts.get_engine = old
+        self.assertEqual([p for _, p in out], [0.35] * 3)
+        self.assertEqual(Flat.calls, [" ".join(self.sents), *self.sents])
 
 
 class Library(unittest.TestCase):

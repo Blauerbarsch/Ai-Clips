@@ -194,7 +194,7 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
         sf.write(os.path.join(jdir, "voice.wav"), audio, tts.SR)
         props = {"style": prof["visual"], "width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
                  "voice": job + "/voice.wav", "music": "music.wav", "musicVolume": prof.get("music_volume", 0.13),
-                 "subreddit": row.get("subreddit") or prof.get("subreddit_label", ""), "title": tl[0][2],
+                 "subreddit": row.get("subreddit") or (prof.get(lang) or {}).get("subreddit_label") or prof.get("subreddit_label", ""), "title": tl[0][2],
                  "partLabel": part_label or "", "titleEnd": round(tl[0][1] + 0.35, 3),
                  "outroText": outro[0] if outro else "", "outroStart": outro[1] if outro else None,
                  "lang": lang, "cast": plan.get("cast", {}), "scenes": scs, "words": words, "captions": bool(captions),
@@ -365,19 +365,21 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
     step("Stimme wird gesprochen", 5)
     title_clip = synth(title)
-    body = []
-    for k, s in enumerate(body_sents):
-        body.append((synth(s), s))
-        step("Stimme wird gesprochen", 5 + 20 * (k + 1) / len(body_sents))
+    sp = max(g["sentence_pause"], tts.GROUP_PAUSE if voice["engine"] in tts.GROUP_CHARS else 0)
+    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 5 + 20 * x))
+    body = [(a, s) for (a, _), s in zip(spoken, body_sents)]
+    gaps = [p for _, p in spoken]
     log(f"    Stimme fertig: {len(body_sents)} Sätze")
-    sp = g["sentence_pause"]
-    durs = [len(a) / tts.SR + sp for a, _ in body]
+    durs = [len(a) / tts.SR + p for (a, _), p in zip(body, gaps)]
     budget = g["max_part_seconds"] - len(title_clip) / tts.SR - g["title_pause"] - 2.5
     force = opts.get("parts") if str(opts.get("parts", "auto")).isdigit() else None
     parts = _split_by_duration(durs, budget, int(opts.get("max_parts", prof.get("max_parts", 3))), force)
     if parts is None:
         return None, f"zu lang ({sum(durs):.0f}s)"
     n = len(parts)
+    extra = {t: synth(t) for i in range(1, n) for t in (langs.t(lang, "follow", n=i + 1),
+                                                        langs.t(lang, "part", n=i + 1, title=title))}
+    tts.release()      # ab hier braucht nur noch das Rendern Grafikspeicher
 
     day = dt.date.today().isoformat()
     outdir = opts.get("outdir") or os.path.join(g["output_dir"], pname, day)
@@ -389,14 +391,14 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     for pi, idx in enumerate(parts, 1):
         clips, pauses = [], []
         title_text = title if pi == 1 else langs.t(lang, "part", n=pi, title=title)
-        clips.append((title_clip if pi == 1 else synth(title_text), title_text))
+        clips.append((title_clip if pi == 1 else extra[title_text], title_text))
         pauses.append(g["title_pause"])
         for i in idx:
             clips.append(body[i])
-            pauses.append(sp)
+            pauses.append(gaps[i])
         if pi < n:
             follow = langs.t(lang, "follow", n=pi + 1)
-            clips.append((synth(follow), follow))
+            clips.append((extra[follow], follow))
             pauses.append(0.6)
         else:
             pauses[-1] = 0.8

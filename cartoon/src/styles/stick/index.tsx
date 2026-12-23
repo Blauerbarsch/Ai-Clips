@@ -2,7 +2,7 @@
 import React from "react";
 import { interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "../../Auto";
-import { fitSize, isRtl, upper } from "../../fonts";
+import { channelTag, fitSize, isRtl, upper } from "../../fonts";
 import { at, thing } from "../../furniture";
 import { Comic, Particles, Pop, StageW } from "../../kit";
 import type { Pt } from "../../puppet";
@@ -105,7 +105,7 @@ const TopBar: NonNullable<Style["TopBar"]> = ({ sub, hideUntil }) => {
   const k = spring({ frame: f - Math.round(hideUntil * fps), fps, config: { damping: 12 } });
   return (
     <div style={{ position: "absolute", left: 56, width: SW - 112, top: 78, display: "flex", justifyContent: "space-between", alignItems: "center", translate: `0 ${(1 - k) * -220}px` }}>
-      <div style={{ ...chip("#17131a"), color: "#fff", fontSize: 50, padding: "20px 28px 14px", position: "relative", overflow: "hidden" }}>r/{sub || "stories"}
+      <div style={{ ...chip("#17131a"), color: "#fff", fontSize: 50, padding: "20px 28px 14px", position: "relative", overflow: "hidden" }}>{channelTag(sub)}
         <div style={{ position: "absolute", left: 0, bottom: 0, height: 9, width: `${(f / durationInFrames) * 100}%`, background: "#ff4b3e" }} /></div>
       {part && <div style={{ ...chip(YELLOW), color: INK, fontSize: 50, padding: "20px 28px 14px" }}>{part}</div>}
     </div>
@@ -120,7 +120,7 @@ const TitleCard: NonNullable<Style["TitleCard"]> = ({ title, sub, part, end, lan
   return (
     <div style={{ position: "absolute", left: SW / 2, top: 1330, width: w, translate: "-50% -50%", scale: `${k * (1 - out)}`, rotate: `${-1.5 + (1 - k) * 9}deg`, background: "#fff", border: `12px solid ${INK}`, borderRadius: 40, padding: "36px 40px 34px", boxShadow: "0 18px 0 rgba(0,0,0,0.35)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 22 }}>
-        <span style={{ ...chip("#ff4b3e"), color: "#fff", fontSize: 42, padding: "14px 22px 8px", borderWidth: 7 }}>r/{sub || "stories"}</span>
+        <span style={{ ...chip("#ff4b3e"), color: "#fff", fontSize: 42, padding: "14px 22px 8px", borderWidth: 7 }}>{channelTag(sub)}</span>
         {part && <span style={{ ...chip(YELLOW), color: INK, fontSize: 42, padding: "14px 22px 8px", borderWidth: 7 }}>{part}</span>}
       </div>
       <div style={{ ...COMIC, direction: isRtl(lang) ? "rtl" : "ltr", fontSize: size, lineHeight: "var(--comic-line, 1.08)" as any, color: INK }}>{upper(title, lang)}</div>

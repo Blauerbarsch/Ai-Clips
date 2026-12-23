@@ -78,3 +78,6 @@ export const useFonts = (lang: string, texts: unknown) => {
   }, []);
   return ready;
 };
+
+/** Schild über der Story: „r/tifu“, oder ein freier Name, wenn er Leerzeichen hat (zum Beispiel „Was wäre, wenn“) */
+export const channelTag = (sub?: string) => (sub?.includes(" ") ? sub : `r/${sub || "stories"}`);
