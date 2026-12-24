@@ -76,7 +76,7 @@ def edit(op, title, body, source=None, language="", style="", wish="", target_wo
         raise llm.LLMError(f"Der Text hat {n} Wörter. Wähle zum Kürzen eine kleinere Länge.")
     if op == "lengthen" and target <= n:
         raise llm.LLMError(f"Der Text hat {n} Wörter. Wähle zum Verlängern eine größere Länge.")
-    llm.require(lambda: job.step("Sprachmodell startet"), job.cancelled)
+    llm.require(lambda: job.step(llm.START), job.cancelled)
     if op == "retell":
         title, body = _retell(job, title, body, lang, extra, target)
     else:
@@ -189,7 +189,7 @@ def split(title, body, source=None, language="", parts=0, part_seconds=60, job=N
     use_ai = n > 1
     if use_ai:
         try:
-            llm.require(lambda: job.step("Sprachmodell startet"), job.cancelled)
+            llm.require(lambda: job.step(llm.START), job.cancelled)
         except llm.Unavailable:
             use_ai = False
     cuts, prev = [], -1
