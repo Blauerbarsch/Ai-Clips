@@ -59,11 +59,12 @@ export type FigureProps = { kit: Kit; fig: string; st: Staged; x: number; y: num
 export const mouthOf = (open: number): 0 | 1 | 2 => (open < 0.3 ? 0 : open < 0.72 ? 1 : 2);
 const RAD = Math.PI / 180;
 
+const NO_BLINK = new Set<Mood>(["lacht", "wuetend", "tobt"]);   // das Lid-Bild hat die ruhige Hautfarbe, rot vor Wut sähe man seinen Rand
 /** Kopf mit Mimik, Mund und Blinzeln. */
 export const Head: React.FC<{ kit: Kit; fig: string; st: Staged; x: number; y: number; unit: number; rot: number; view?: View }> = ({ kit, fig, st, x, y, unit, rot, view = "side" }) => {
   const mood = moodOf(st.face), pop = 1 + 0.07 * st.pop + st.squash;
   const p = { x, y, unit, rot, sx: 2 - pop, sy: pop };
-  return <><Sprite p={kit.head(fig, mood, mouthOf(st.open), view)} {...p} />{st.blink && mood !== "lacht" && <Sprite p={kit.blink(fig, view)} {...p} />}</>;
+  return <><Sprite p={kit.head(fig, mood, mouthOf(st.open), view)} {...p} />{st.blink && !NO_BLINK.has(mood) && <Sprite p={kit.blink(fig, view)} {...p} />}</>;
 };
 
 /** Figur aus Gelenkteilen: Körper, Kopf, Arme mit Händen, auf Wunsch Beine. (x, y) = Halspunkt des Körpers. */
