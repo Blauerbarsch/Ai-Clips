@@ -133,7 +133,8 @@ def _comfy_upload(image_path):
         return json.load(r)["name"]
 
 
-def comfy_run(workflow_path, values, out_path, timeout=1800):
+def comfy_run(workflow_path, values, out_path, timeout=1800, tick=None):
+    """tick() wird beim Warten ständig aufgerufen (Anzeige, Abbrechen)."""
     with open(workflow_path, encoding="utf-8") as f:
         wf = _fill(json.load(f), values)
     pid = _comfy_json("/prompt", {"prompt": wf})["prompt_id"]
@@ -149,7 +150,9 @@ def comfy_run(workflow_path, values, out_path, timeout=1800):
                                                     "type": item.get("type", "output")})
                         return _download(f"{COMFY_URL}/view?{q}", out_path)
             raise RuntimeError(f"ComfyUI lieferte keine Ausgabe: {hist[pid].get('status')}")
-        time.sleep(1.0)
+        if tick:
+            tick()
+        time.sleep(0.4)
     raise TimeoutError("ComfyUI hat nicht rechtzeitig geantwortet")
 
 

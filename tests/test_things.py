@@ -8,7 +8,7 @@ from unittest import mock
 
 from PIL import Image, ImageDraw
 
-from rvf import cartoon_plan as cp, comfy, styles, things, visuals
+from rvf import cartoon_plan as cp, comfy, llm, styles, things, visuals
 
 CAST = {"ich": {"hair": "Long", "color": "#fff"}, "anna": {"hair": "Bun", "color": "#69f0ae"}}
 
@@ -61,7 +61,7 @@ class Things(unittest.TestCase):
         img = things.cutout(ring((30, 220, 40)), border=False)
         self.assertEqual(img.getpixel((img.width // 2, img.height // 2))[3], 0)               # durch das Loch sieht man hindurch
         self.assertEqual(img.getpixel((img.width // 2, 8))[3], 255)
-        self.assertEqual(things.cutout(Image.new("RGB", (200, 200), "white")).getpixel((0, 0))[3], 255)   # nichts da: Bildkarte
+        self.assertIsNone(things.cutout(Image.new("RGB", (200, 200), "white")))                # nichts da
 
     def test_every_style_has_its_own_look(self):
         looks = {k: things.prompt("rocket", k) for k in styles.STYLES}
@@ -75,7 +75,7 @@ class Things(unittest.TestCase):
                            scene("outside | - | cheese car | - | - | -", 2)]}
         cfg = {"global": {"draw_things": True, "comfy": {"url": "http://127.0.0.1:9", "dir": "/gibt/es/nicht"}}}
 
-        def fake(flow, values, out, timeout):
+        def fake(flow, values, out, timeout, tick):
             ring("white").save(out, "PNG")
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need", mock.MagicMock()), \
                 mock.patch.object(things, "_has_model", return_value=True), mock.patch.object(visuals, "comfy_run", side_effect=fake) as run:
@@ -95,6 +95,59 @@ class Things(unittest.TestCase):
             scs = [dict(s) for s in plan["scenes"]]
             things.attach(scs, {}, CAST, tmp, "jobs/x")
             self.assertTrue(all(s["actors"] and "shown" not in s for s in scs))
+
+    def test_same_things_share_a_picture(self):
+        same = lambda a, b: things._words(a)[1] == things._words(b)[1]
+        self.assertTrue(same("pair of glasses", "glasses") and same("bicycle made of mud", "mud bicycle"))
+        self.assertFalse(same("wooden glasses", "glasses") or same("broken glasses", "glasses"))
+        self.assertTrue(things.similar("glasses", "wooden glasses made of oak"))
+        self.assertFalse(things.similar("broken glasses", "glasses") or things.similar("rocket", "rocket engine")
+                         or things.similar("mud bicycle", "wooden bicycle"))
+
+    def test_orders_are_english_and_drawable(self):
+        texts = ["Was wäre, wenn du eine Brille bauen müsstest?", "Du nimmst die Zange.", "Die Farben werden grell.", "Du hältst das Ding fest."]
+        rows = [("Brille", []), ("Zange", [0]), ("grelle Farben", [0]), ("Dingsbums", [0])]
+
+        def plan(actors=True):
+            return {"scenes": [{"show": w, "show_move": "spin", "first_sentence": i, "item": "none",
+                                "actors": [{"x": -0.8} for _ in a] if actors else []} for i, (w, a) in enumerate(rows)]}
+        answer = "1 | round glasses with wooden frame\n2 | iron blacksmith tongs\n3 | -\n4 | hölzernes Ding"
+        with mock.patch.object(llm, "chat", return_value=answer) as chat:
+            p = cp.drawable(plan(), texts, lambda m: None)
+            self.assertEqual([s["show"] for s in p["scenes"]], ["round glasses with wooden frame", "iron blacksmith tongs", "", ""])
+            self.assertEqual((p["scenes"][2]["actors"][0]["x"], p["scenes"][2]["show_move"]), (0, "none"))
+            cp.drawable(p, texts)
+            self.assertEqual(chat.call_count, 1)                                  # einmal pro Plan
+            shown = [s["show"] for s in cp.drawable(plan(False), texts, lambda m: None)["scenes"]]
+            self.assertEqual(shown[1:], ["iron blacksmith tongs"] * 3)            # Erklärvideo: voriges Ding bleibt
+        with mock.patch.object(llm, "chat", side_effect=llm.LLMError("aus")):
+            p = cp.drawable(plan(), texts, lambda m: None)
+            self.assertEqual(([s["show"] for s in p["scenes"]], p.get("drawable")), ([""] * 4, None))    # nie Deutsch ans Bild-Modell
+
+    def test_important_things_first(self):
+        rows = [("lens", 1), ("coin", 1), ("mud bicycle", 1), ("market stall", 1), ("mud bicycle", 1), ("cow", 0)]
+        plan = {"scenes": [{"show": w, "actors": [1] * n} for w, n in rows]}
+        self.assertEqual(things.ranked(plan)[:2], ["mud bicycle", "cow"])
+        self.assertEqual(sorted(things.ranked(plan)), sorted(things.wanted(plan)))
+
+    def test_time_budget_and_remaining_time(self):
+        plan = {"scenes": [{"show": f"{w} box", "actors": []} for w in "abcdefghijklmnopqrst"[1:]] + [{"show": "box", "actors": []}]}
+        cfg = {"global": {"draw_things": True, "comfy": {"url": "http://127.0.0.1:9", "dir": "/gibt/es/nicht"}}}
+        for seconds, count, shown in ((22, 9, 10), (2, 20, 20)):
+            clock, said, log = [1000.0], [], []
+
+            def fake(flow, values, out, timeout, tick):
+                clock[0] += seconds
+                tick()
+                ring("white").save(out, "PNG")
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need", mock.MagicMock()), \
+                    mock.patch.object(things.time, "time", lambda: clock[0]), \
+                    mock.patch.object(things, "_has_model", return_value=True), mock.patch.object(visuals, "comfy_run", side_effect=fake) as run:
+                images = things.draw(plan, "cartoon", cfg, tmp, log.append, lambda label, part: said.append((label, part)))
+            self.assertEqual(run.call_count, count)
+            self.assertEqual(len(images), shown)                    # „box“ leiht sich ein ähnliches Bild
+            self.assertTrue(any("noch etwa" in s or "noch unter" in s for s, _ in said))
+            self.assertEqual([p for _, p in said if not 0 <= p < 1], [])
 
     def test_no_start_without_switch_or_model(self):
         plan = {"scenes": [scene("outside | - | mud bicycle | - | - | -")]}

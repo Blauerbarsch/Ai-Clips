@@ -5,7 +5,7 @@ import random
 import re
 
 from . import lang as langs
-from . import planner
+from . import llm, planner
 from .scenes import normalize
 
 HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRows", "FlatTop", "GrayBun", "GrayMedium",
@@ -133,7 +133,8 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
     text = " ".join([title] + sentences)
     lang, you = langs.detect(text), _to_viewer(text)
     system = SYSTEM + (f"\n- The story is in {langs.LLM_NAMES[lang]}. Write bubbles, comic words, sticker texts and "
-                       f"hot_words in {langs.LLM_NAMES[lang]} too, never in English."
+                       f"hot_words in {langs.LLM_NAMES[lang]}. The ITEM itself is ALWAYS written in English, for example: "
+                       "iron tongs, not Zange."
                        + (" German comic words: WAS?!, MAMPF!, RUMS!, KLATSCH!, AUTSCH!, SCHWUPS!, OH NEIN!, ZACK!" if lang == "de" else "")
                        if lang != "en" else "")
     res = planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
@@ -141,6 +142,66 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
     # „Was wäre, wenn du …“ handelt von dir, auch wenn das Modell es für ein Erklärvideo hält
     told = len(re.findall(r"\b(you|du|dich|dir|i|me|ich|mich|mir)\b", text.lower())) > len(sentences) / 3
     return res if told or res.get("kind") != "explainer" else only_things(res)
+
+
+DRAWABLE = """You prepare orders for an illustrator who draws one single object on an empty white page. The illustrator speaks only
+English, does not know the story and takes every word literally.
+You get numbered items from a scene plan, each with the sentence it belongs to. Answer with one line per item, nothing else:
+number | what to draw
+- Write 2 to 8 plain English words: one solid object everybody recognises, with shape, material and state.
+  Zange = iron blacksmith tongs. Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps.
+- Use common words for how it LOOKS. Rare or ambiguous names become the closest well-known object.
+- A detail that is nothing by itself becomes the whole object with that detail: Kratzer im Glas = glass disc with deep scratches.
+- An object on or in a person becomes the object alone: Brille auf Gesicht = round glasses with wooden frame.
+- Same object in the same state = exactly the same words, every time.
+- Write - when there is no such object: light, colours, moods, ideas, views, worlds, dust, single dots, blood, places,
+  and people, faces or parts of the body without any object."""
+
+
+def drawable(plan, texts, log=print, tick=None):
+    """Macht aus jedem Ding im Plan einen englischen Bildauftrag. Das Bild-Modell versteht kein Deutsch, und Licht, Farben oder
+    Stimmungen kann es nicht als Ding zeichnen. Solche Einträge fallen weg, dann stehen dort die Figuren."""
+    todo = {}
+    for s in plan["scenes"]:
+        if s.get("show"):
+            todo.setdefault(s["show"], texts[min(s["first_sentence"], len(texts) - 1)])
+    if not todo or plan.get("drawable"):
+        return plan
+    found, names = {}, list(todo)
+    try:
+        for a in range(0, len(names), 25):
+            part = names[a:a + 25]
+            used = list(dict.fromkeys(w for w in found.values() if w))
+            text = llm.chat(DRAWABLE, ("Already used words: " + ", ".join(used) + "\n\n" if used else "")
+                            + "\n".join(f"{i + 1} | {w} | {todo[w]}" for i, w in enumerate(part)),
+                            max_tokens=len(part) * 30 + 100, temperature=0.2, cancelled=tick)
+            for m in re.finditer(r"^\W*(\d+)\W*\|([^|\n]*)", text, re.M):
+                if 0 < int(m[1]) <= len(part):
+                    found[part[int(m[1]) - 1]] = _order(m[2])
+        plan["drawable"] = True
+    except llm.LLMError as e:
+        log(f"    Bildbegriffe fehlen: {e}")
+    if langs.detect(" ".join(texts)) == "en":
+        found = {**{w: w for w in names}, **found}
+    last = "" if any(s["actors"] for s in plan["scenes"]) else next((w for w in found.values() if w), "")
+    for s in plan["scenes"]:
+        if s.get("show"):
+            s["show"] = found.get(s["show"], "")
+            if not s["show"]:                    # im Erklärvideo ohne Figuren bleibt das vorige Ding im Bild
+                s.update(show=last, show_move="none")
+                if len(s["actors"]) == 1 and s["item"] == "none":
+                    s["actors"][0]["x"] = 0      # der Platz für das Ding bleibt sonst leer
+            elif last:
+                last = s["show"]
+    gone = [w for w in names if not found.get(w)]
+    if gone:
+        log("    Nicht als Bild geeignet: " + ", ".join(gone))
+    return plan
+
+
+def _order(text):
+    text = " ".join(re.sub(r"[^\w\s,'-]", " ", text).split()).strip(" -,'")
+    return "" if not re.search("[a-z]", text, re.I) or re.search("[^\x00-\x7f]", text) else re.sub(r"^(an?|the)\s+", "", text, flags=re.I)[:90]
 
 
 # Das Modell vergisst die Bewegung oft. Sagt der Satz deutlich, was passiert, kommt sie daher.

@@ -8,12 +8,18 @@ import hashlib
 import http.client
 import os
 import re
+import time
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 from . import comfy, styles, visuals
 
-LIMIT = 24          # höchstens so viele neue Bilder pro Story, damit eine lange Story nicht ewig braucht
+LIMIT = 40          # höchstens so viele neue Bilder pro Story …
+BUDGET = 180        # … und höchstens so viele Sekunden Zeichnen (ohne Laden des Modells). Schnelle Rechner schaffen alles.
+AT_LEAST = 8        # so viele entstehen auch auf langsamen Rechnern
+FILLER = {"a", "an", "the", "of", "made", "from", "out", "pair", "piece", "set", "single", "simple", "plain", "one", "some"}
+STATE = {"broken", "cracked", "burning", "empty", "full", "open", "closed", "cut", "half", "finished", "unfinished", "exploded",
+         "exploding", "melted", "melting", "destroyed", "bent", "torn", "dirty", "clean", "part", "parts", "inside", "no", "without"}
 SIZE = 768
 MODEL = "flux1-schnell-fp8.safetensors"
 NO_MODEL = "Das Bild-Modell fehlt. Du kannst es auf der Seite „Einrichtung“ dazunehmen."
@@ -35,7 +41,7 @@ def _key(text):
 
 def cutout(img, border=True):
     """Entfernt den Hintergrund vom Rand her, mit weicher Kante. border = weißer Aufkleber-Rand wie bei den Comic-Bausteinen.
-    Klappt das Freistellen nicht (Ding füllt das Bild oder ist weg), wird es eine Bildkarte mit Rahmen."""
+    Füllt das Ding das ganze Bild, wird es eine Bildkarte mit Rahmen. None = das Bild ist leer."""
     img = img.convert("RGB")
     w, h = img.size
     edge = sorted([img.getpixel((x, y)) for x in range(0, w, 8) for y in (0, h - 1)]
@@ -53,7 +59,9 @@ def cutout(img, border=True):
     mask = flat.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MedianFilter(5))
     box = mask.getbbox()
     share = mask.histogram()[255] / (w * h)
-    if not box or not 0.02 < share < 0.85:
+    if not box or share < 0.02 or max(ImageStat.Stat(img).stddev) < 8:
+        return None
+    if share > 0.85:
         return ImageOps.expand(ImageOps.expand(img, 26, "white"), 10, "#1b1b1b").convert("RGBA")
     # Kante einen Bildpunkt nach innen, sonst bleibt ein heller Saum
     soft = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
@@ -85,6 +93,37 @@ def wanted(plan):
     return list(dict.fromkeys(s["show"] for s in plan["scenes"] if s.get("show")))
 
 
+def _words(what):
+    """-> (Hauptwort, alle wichtigen Wörter): "pair of glasses made of wood" und "wood glasses" sind dasselbe."""
+    words = [w if w.endswith("ss") else w.rstrip("s") for w in re.findall(r"[\w'-]+", what.lower()) if w not in FILLER]
+    front = re.split(r"\b(?:made|with|without|in|on|at|under|from|full|cut|for|and)\b", re.sub(r"^.*?\b(?:pair|piece|set)s? of ", "", what.lower()))[0]
+    head = [w if w.endswith("ss") else w.rstrip("s") for w in re.findall(r"[\w'-]+", front.split(" of ")[0]) if w not in FILLER]
+    return (head or words or [""])[-1], frozenset(words)
+
+
+def similar(a, b):
+    """Kann das Bild von a notfalls auch b zeigen? Gleiches Hauptwort, eins nur genauer beschrieben, gleicher Zustand."""
+    (ha, wa), (hb, wb) = _words(a), _words(b)
+    return ha == hb and (wa <= wb or wb <= wa) and not (wa ^ wb) & STATE
+
+
+def ranked(plan):
+    """Die Dinge nach Wichtigkeit: oft gezeigt und allein im Bild zuerst, dann gleichmäßig über die Story verteilt."""
+    at, weight = {}, {}
+    for i, s in enumerate(plan["scenes"]):
+        if s.get("show"):
+            at.setdefault(s["show"], []).append(i)
+            weight[s["show"]] = weight.get(s["show"], 0) + (1 if s.get("actors") else 2)
+    out, left = [], list(at)
+    while left:
+        shown = [i for w in out for i in at[w]]
+        best = max(left, key=lambda w: (weight[w] / (2 if any(similar(o, w) for o in out) else 1),
+                                        min((abs(i - at[w][0]) for i in shown), default=0)))
+        out.append(best)
+        left.remove(best)
+    return out
+
+
 def model_on_disk(cfg):
     """Liegt das Bild-Modell im ComfyUI-Ordner? None = der Ordner ist nicht bekannt."""
     from . import setup
@@ -108,9 +147,14 @@ def draw(plan, style, cfg, base, log=print, tick=None):
     os.makedirs(folder, exist_ok=True)
     look = styles.STYLES.get(style, {})
     paths = {w: os.path.join(folder, _key(prompt(w, style)) + ".png") for w in wanted(plan)}
-    todo = [w for w, p in paths.items() if not os.path.exists(p)]
+    first = {}      # gleiche Dinge mit anderen Worten bekommen dasselbe Bild, ein schon fertiges zuerst
+    for w in sorted(paths, key=lambda w: not os.path.exists(paths[w])):
+        first.setdefault(_words(w)[1], w)
+    paths = {w: paths[first[_words(w)[1]]] if not os.path.exists(p) else p for w, p in paths.items()}
+    merged = {**plan, "scenes": [{**s, "show": first[_words(s["show"])[1]]} if s.get("show") else s for s in plan["scenes"]]}
+    todo = [w for w in ranked(merged) if not os.path.exists(paths[w])]
     if len(todo) > LIMIT:
-        log(f"    {len(todo)} Dinge zu zeichnen, die ersten {LIMIT} davon werden gemacht")
+        log(f"    {len(todo)} Dinge zu zeichnen, die {LIMIT} wichtigsten davon werden gemacht")
         todo = todo[:LIMIT]
     if todo:
         g = cfg["global"]
@@ -125,20 +169,49 @@ def draw(plan, style, cfg, base, log=print, tick=None):
             with comfy.need(cfg, base, log):
                 if not _has_model(model):
                     raise RuntimeError(NO_MODEL)
+                begin, per = time.time(), 0      # per = Sekunden pro Bild, das erste zählt nicht mit (lädt das Modell)
                 for i, what in enumerate(todo):
-                    say(f"Bild {i + 1} von {len(todo)} wird gezeichnet", i / len(todo))
+                    t0 = time.time()
+                    if i == 1:
+                        begin = t0
+                    elif i > 1:
+                        per = (t0 - begin) / (i - 1)
+                    total = len(todo)
+                    if per:
+                        total = min(total, max(AT_LEAST, i + int((BUDGET - (t0 - begin)) / per)))
+                    if i >= total:
+                        log(f"    Zeit fürs Zeichnen ist um, {len(todo) - i} weniger wichtige Dinge bleiben weg")
+                        break
+
+                    def waiting(i=i, t0=t0, per=per, total=total):
+                        rest = per * (total - i) - (time.time() - t0)
+                        say(f"Bild {i + 1} von {total} wird gezeichnet" + (f", noch {_about(rest)}" if per else ""), i / total)
+                    waiting()
                     raw = paths[what] + ".raw"
                     visuals.comfy_run(flow, {"%PROMPT%": prompt(what, style), "%SEED%": int(_key(what)[:8], 16), "%WIDTH%": SIZE,
-                                             "%HEIGHT%": SIZE, "%CKPT%": model}, raw, timeout=300)
+                                             "%HEIGHT%": SIZE, "%CKPT%": model}, raw, timeout=300, tick=waiting)
                     with Image.open(raw) as img:
-                        cutout(img, look.get("thing_border", True)).save(paths[what] + ".tmp", "PNG")
-                    os.replace(paths[what] + ".tmp", paths[what])
+                        cut = cutout(img, look.get("thing_border", True))
                     os.remove(raw)
-                    log(f"    Gezeichnet: {what}")
+                    if not cut:
+                        log(f"    Leeres Bild weggelassen: {what}")
+                        continue
+                    cut.save(paths[what] + ".tmp", "PNG")
+                    os.replace(paths[what] + ".tmp", paths[what])
+                    log(f"    Gezeichnet: {what} ({time.time() - t0:.0f} s)")
         except (OSError, RuntimeError, LookupError, ValueError, TypeError, http.client.HTTPException) as e:     # Video entsteht trotzdem
             log(f"    Eigene Bilder gehen gerade nicht: {e}")
             log("    Das Video zeigt dort stattdessen die Figuren.")
-    return {w: p for w, p in paths.items() if os.path.exists(p)}
+    done = {w: p for w, p in paths.items() if os.path.exists(p)}
+    for w in paths:       # nicht gezeichnet: lieber ein ähnliches Bild als gar keins
+        near = next((o for o in done if similar(o, w)), None)
+        if w not in done and near:
+            done[w] = done[near]
+    return done
+
+
+def _about(seconds):
+    return f"etwa {round(seconds / 60)} Min." if seconds >= 90 else "etwa 1 Min." if seconds >= 40 else "unter 1 Min."
 
 
 def attach(scenes, images, cast, folder, url):
@@ -149,13 +222,16 @@ def attach(scenes, images, cast, folder, url):
         what = sc.pop("show", "")
         if what and what not in images and not sc["actors"]:     # Erklärvideo mit mehr als LIMIT Dingen: voriges Bild behalten
             what = last
+        if what and what not in images and len(sc["actors"]) == 1 and sc.get("item", "none") == "none":
+            sc["actors"][0]["x"] = 0        # der Platz für das Ding bleibt sonst leer
         if what in images:
             last = what
-            if what not in used:
-                used[what] = f"thing_{len(used)}.png"
-                shutil.copyfile(images[what], os.path.join(folder, used[what]))
-            with Image.open(images[what]) as im:
-                sc["shown"] = {"src": f"{url}/{used[what]}", "w": im.width, "h": im.height, "move": sc.get("show_move", "none")}
+            img = images[what]
+            if img not in used:
+                used[img] = f"thing_{len(used)}.png"
+                shutil.copyfile(img, os.path.join(folder, used[img]))
+            with Image.open(img) as im:
+                sc["shown"] = {"src": f"{url}/{used[img]}", "w": im.width, "h": im.height, "move": sc.get("show_move", "none")}
         elif not sc["actors"] and sc.get("item", "none") == "none":
             sc["actors"] = [{"id": next(iter(cast)), "x": 0, "size": "close", "body": "Explaining", "face": "Calm", "face2": "Awe",
                              "anim": "idle", "anim2": "none", "talk": False, "flip": False, "enter": "none"}]
