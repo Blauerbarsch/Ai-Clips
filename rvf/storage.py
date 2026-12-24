@@ -654,12 +654,17 @@ class Store:
         for r in rows.values():
             vids.append({"file": r["dest"], "folder": os.path.dirname(r["rel"]), "mtime": r["mtime"] / 1e9,
                          "mb": round(r["size"] / 1e6, 1), "caption": r["caption"], "pending": False,
-                         "at": label(json.loads(r["loc"])), "url": f"/stored/{r['id']}.mp4"})
+                         "at": label(json.loads(r["loc"])), "url": f"/stored/{r['id']}.mp4",
+                         "thumb": f"/thumb/stored/{r['id']}"})
         return vids
 
     def stored_id(self, rel):
         r = self._sql("SELECT id FROM copies WHERE rel=? ORDER BY id DESC LIMIT 1", (rel.replace(os.sep, "/"),))
         return r[0]["id"] if r else None
+
+    def copy_info(self, cid):
+        r = self._sql("SELECT * FROM copies WHERE id=?", (cid,))
+        return r[0] if r else None
 
     def open_stored(self, cid):
         """-> (Datei, Größe, Aufräumfunktion)"""

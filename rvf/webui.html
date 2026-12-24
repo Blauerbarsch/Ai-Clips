@@ -513,11 +513,14 @@ setInterval(()=>{if(JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll(
 
 /* Bibliothek */
 let VF="alle";
+// Vorschaubilder erst holen, wenn die Kachel fast zu sehen ist: Beim ersten Mal werden sie noch erzeugt
+const POSTERS=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){POSTERS.unobserve(e.target);e.target.poster=e.target.dataset.poster}}),{rootMargin:"400px"});
 async function loadLib(){const v=await api("/api/library").catch(()=>[]);if(!v.length){$("vlist").innerHTML='<p class="hint">Noch keine Videos.</p>';$("vchips").innerHTML="";return}
  const fold=["alle",...new Set(v.map(x=>x.folder.split("/")[0]))];$("vchips").innerHTML=fold.map(f=>`<button data-vf="${esc(f)}" class="${f===VF?"on":""}">${f==="alle"?"Alle":esc(f)}</button>`).join("");
  document.querySelectorAll("[data-vf]").forEach(b=>b.onclick=()=>{VF=b.dataset.vf;loadLib()});
- $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" src="${x.url||"/files/"+encodeURI(x.file)}#t=0.5"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>${window.storageTag?storageTag(x):""}
+ $("vlist").innerHTML=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/")).map((x,i)=>`<div class="vid"><video controls preload="none" data-poster="${x.thumb||"/thumb/files/"+encodeURI(x.file)+"?v="+x.mtime}" src="${x.url||"/files/"+encodeURI(x.file)}"></video><div class="m"><b>${esc(x.file.split("/").pop())}</b><span class="tiny">${esc(x.folder)} · ${x.mb} MB · ${new Date(x.mtime*1000).toLocaleDateString("de-DE")}</span>${window.storageTag?storageTag(x):""}
  <div style="display:flex;gap:6px"><a class="btn" href="${x.url||"/files/"+encodeURI(x.file)}" download="${esc(x.file.split("/").pop())}">${ICON("dl")}Laden</a>${x.caption?`<button class="btn" data-cap="${i}">${ICON("copy")}Text</button>`:""}</div></div></div>`).join("");
+ POSTERS.disconnect();document.querySelectorAll("[data-poster]").forEach(e=>POSTERS.observe(e));
  document.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const t=v.filter(x=>VF==="alle"||x.folder.startsWith(VF+"/"))[+b.dataset.cap].caption;navigator.clipboard?.writeText(t).then(()=>{b.lastChild.textContent="Kopiert"},()=>{$("dlgt").textContent="Beschreibung";$("dlgb").textContent=t;$("dlg").showModal()})})}
 
 /* Status, Einstellungen, Aktualisieren */

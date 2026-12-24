@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, updater
+from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, thumbs, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -142,6 +142,8 @@ def _run_job(base, cfg, stories, jid, factory):
         j["outputs"] = [os.path.relpath(o, cfg["global"]["output_dir"]) for o in outs]
         # Eigener Schritt nach dem Rendern: Fehler hier ändern nichts daran, dass das Video fertig ist.
         j["step"] = "kopiert an den Speicherort"
+        for f in outs:          # vor dem Kopieren: Danach liegt das Video vielleicht nur noch auf dem NAS
+            thumbs.for_file(base, cfg["global"]["output_dir"], f)
         storage.Store(base, cfg["global"]["output_dir"]).deliver(outs, log=j["log"].append)
         j.update(status="fertig", step="fertig", pct=100)
     except (factory.Cancelled, llm.Cancelled):
@@ -273,6 +275,14 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     fh.close()
                 finally:
                     done()
+
+        def _stored_thumb(self, cid):
+            """Liest über /stored/, ffmpeg holt so nur den Anfang des Videos statt der ganzen Datei."""
+            r = store.copy_info(cid)
+            if not r:
+                return None
+            return thumbs.make(base, f"http://127.0.0.1:{self.server.server_port}/stored/{cid}.mp4",
+                               thumbs.path(base, r["rel"], r["size"], r["mtime"]), group="stored:" + r["loc"])
 
         def _storage_allowed(self):
             """Fremde Webseiten im selben Browser dürfen den Speicherort nicht verstellen."""
@@ -447,6 +457,13 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, plan_view(first, days))
             if path == "/api/storage":
                 return self._send(200, store.state())
+            if path.startswith("/thumb/files/"):
+                f = self._safe(out_root, path[13:])
+                f = f and thumbs.for_file(base, out_root, f)
+                return self._file(f) if f else self._send(404, {"error": "kein Vorschaubild"})
+            if path.startswith("/thumb/stored/") and path[14:].isdigit():
+                f = self._stored_thumb(int(path[14:]))
+                return self._file(f) if f else self._send(404, {"error": "kein Vorschaubild"})
             if path.startswith("/stored/") and path[8:].removesuffix(".mp4").isdigit():
                 return self._stored(int(path[8:].removesuffix(".mp4")))
             if path.startswith("/media/"):

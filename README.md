@@ -44,7 +44,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips
-- **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit allen fertigen Videos zum Ansehen, Laden und Kopieren der Beschreibung
+- **Aufträge** laufen nacheinander im Hintergrund, mit Protokoll; **Bibliothek** mit Vorschaubild zu allen fertigen Videos, zum Ansehen, Laden und Kopieren der Beschreibung
 - **Planer mit Kalender:** viele Videos Tage im Voraus einplanen, auch als Serie, mit Uhrzeit und erlaubten Zeitfenstern. Ist die Grafikkarte belegt, wartet der Planer, siehe [Videos planen](#videos-planen)
 - **Speicherort wählbar:** eigener Ordner, Laufwerk oder SMB-Freigabe (NAS), mit Schreibtest und freiem Platz
 - **Aktualisieren-Knopf:** holt die neueste Version (Windows: aus den Releases, Linux: aus diesem Repo); Videos und eigene Einstellungen bleiben erhalten
