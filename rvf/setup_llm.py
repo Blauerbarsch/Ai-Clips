@@ -70,7 +70,7 @@ def _host_answers():
 
 
 def _foreign():
-    """Gehört das Ollama hier einem anderen Projekt? (Benutzerdienst, zum Beispiel „lokale ki“)"""
+    """Gehört das Ollama hier einem anderen Projekt? (zum Beispiel ein Benutzerdienst)"""
     ctl = service._ctl()
     return bool(ctl) and "--user" in ctl
 

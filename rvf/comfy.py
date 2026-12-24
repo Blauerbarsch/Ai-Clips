@@ -81,7 +81,7 @@ def gpu():
                     info["users"].append({"name": name[:40], "gb": round(float(parts[-1]) / 1024, 1)})
         except Exception:
             pass
-    try:  # Ollama (z. B. vom Projekt „lokale ki“): geladene Modelle belegen auch Grafikspeicher
+    try:  # Ollama (auch eines anderen Programms): geladene Modelle belegen auch Grafikspeicher
         with urllib.request.urlopen("http://127.0.0.1:11434/api/ps", timeout=0.8) as r:
             for m in json.load(r).get("models", []):
                 info["users"].append({"name": f"Ollama: {m.get('name')}", "gb": round(m.get("size_vram", 0) / 1e9, 1)})

@@ -255,6 +255,25 @@ und Armenisch ist die Lizenz der Aufnahmen unklar.
 
 **Schriften:** Baloo, Rubik, Dela Gothic One, Jua und Noto Sans (alle SIL Open Font License), Luckiest Guy (Apache 2.0).
 
+## Lizenz
+AI Clips steht unter der **GNU General Public License 3.0 oder neuer** (Datei [LICENSE](LICENSE)). Du darfst das Programm
+benutzen, verändern und weitergeben. Gibst du eine veränderte Fassung weiter, muss sie ebenfalls unter der GPL stehen und
+den Quelltext mitliefern. Die Lizenz gilt für das Programm, nicht für die Videos, die du damit machst.
+Für die Bibliothek Remotion gibt es eine zusätzliche Erlaubnis, siehe [LICENSES/Remotion-Ausnahme.md](LICENSES/Remotion-Ausnahme.md).
+
+Mitgeliefert und nicht unter der GPL:
+| Teil | Ort | Lizenz |
+|---|---|---|
+| Schrift „Luckiest Guy“ (Astigmatic) | `cartoon/public/luckiest.woff2`, `blender/luckiest.ttf`, `clay/luckiest.ttf` | Apache 2.0, siehe [LICENSES/Apache-2.0-LuckiestGuy.txt](LICENSES/Apache-2.0-LuckiestGuy.txt) |
+
+Alles andere im Repo ist für AI Clips selbst entstanden und steht unter der GPL: Programmcode, Storys, Szenenpläne,
+die vorgerechneten Figuren, Räume und Gegenstände der 3D- und Knete-Stile (mit den Skripten in `blender/` und `clay/` erzeugt),
+Geräusche und Musik (mit den Skripten in `cartoon/tools/` erzeugt) und die Vorschaubilder.
+
+Nicht im Repo, sondern beim Einrichten nachgeladen, jeweils mit eigener Lizenz (siehe [Lizenzen](#lizenzen-stand-23122026-keine-rechtsberatung)
+und [packaging/LIZENZEN.md](packaging/LIZENZEN.md)): Python-Pakete wie Piper (GPL 3.0), npm-Pakete wie Remotion (eigene Lizenz,
+kostenlos für Einzelpersonen und Firmen bis 3 Leute) und Open Peeps (CC0), Stimmen und KI-Modelle.
+
 ## Hinweise
 - Die Storys der Sammlung sind frei erfunden. Das steht auch in der Beschreibung zum Video.
 - Reddit-Texte gehören ihren Autoren: vor dem Veröffentlichen um Erlaubnis fragen. Credit steht automatisch in der Caption; r/nosleep ist bewusst
