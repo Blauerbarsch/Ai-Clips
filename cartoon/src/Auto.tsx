@@ -201,11 +201,11 @@ const Captions: React.FC<{ words: AutoProps["words"]; from: number; hot: RegExp 
   const g = groups[gi];
   const pop = spring({ frame: f - Math.round(g[0].s * fps), fps, config: { damping: 10, stiffness: 300 } });
   return (
-    <div style={{ position: "absolute", left: 75, width: SW - 150, top: 1430, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: cjk ? "0 4px" : "0 26px", direction: isRtl(lang) ? "rtl" : "ltr", scale: `${interpolate(pop, [0, 1], [0.6, 1])}` }}>
+    <div style={{ position: "absolute", left: 100, width: SW - 200, top: 1430, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: cjk ? "0 4px" : "0 26px", direction: isRtl(lang) ? "rtl" : "ltr", scale: `${interpolate(pop, [0, 1], [0.6, 1])}` }}>
       {g.map((w, i) => {
         const clean = upper(w.w.replace(/[.,:;!?"“”„»«…¿¡。、，！？：；「」『』؟،؛۔।]/g, ""), lang);
         return (
-          <Comic key={i} size={fitSize(clean, 118, SW - 160, lang)} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
+          <Comic key={i} size={fitSize(clean, 118, SW - 240, lang)} stroke={18} color={hot && hot.test(clean) ? "#ffea00" : "#fff"}
             style={{ opacity: t >= w.s ? 1 : 0, textShadow: `0 9px 0 ${INK}` }}>
             {clean}
           </Comic>
