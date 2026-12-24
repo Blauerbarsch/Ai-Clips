@@ -56,7 +56,7 @@ def _run(task, d, cfg):
     if op == "write":
         if not (d.get("prompt") or "").strip():
             raise llm.LLMError("Bitte beschreibe kurz, worum es gehen soll.")
-        llm.require(lambda: task.step("Sprachmodell startet"), task.cancelled)
+        llm.require(lambda: task.step(llm.START), task.cancelled)
         # Steht die Länge im Wunsch („3 Parts, ca. 3 Minuten“), gilt sie. Die Oberfläche stellt sich danach darauf ein.
         parts, per, told = storygen.read_wish(d["prompt"], _parts(d), float(d.get("part_seconds") or 60))
         prof = cfg["profiles"].get(d.get("profile")) or {}

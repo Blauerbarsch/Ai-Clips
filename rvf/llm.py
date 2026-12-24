@@ -29,12 +29,19 @@ DEFAULTS = {
 }
 
 
+START = "Sprachmodell startet, das kann beim ersten Mal etwa 2 Minuten dauern"
+
+
 class LLMError(RuntimeError):
     """Meldung, die so in der Oberfläche stehen darf."""
 
 
 class Unavailable(LLMError):
     """Kein Modell erreichbar (Dienst aus, Modell fehlt, kein Schlüssel)."""
+
+
+class BadAnswer(LLMError):
+    """Das Modell hat geantwortet, aber unbrauchbar."""
 
 
 class Cancelled(LLMError):
@@ -221,16 +228,22 @@ def unload(log=None, wait=20):
 
 # ---------------------------------------------------------------- Anfragen
 def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=None, cancelled=None, on_wait=None,
-         on_start=None):
-    """Eine Anfrage -> Text. on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab."""
+         on_start=None, on_ready=None):
+    """Eine Anfrage -> Text. on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab.
+    on_start() meldet, dass das Modell erst geladen werden muss, on_ready() danach das erste Wort."""
     s = settings()
     _wait_for_gpu(cancelled, on_wait)
     if s["provider"] == "claude":
         require()
         return _claude(s, system, user, schema, max_tokens)
     with _CALL:
-        api = require(on_start, cancelled)["api"]
+        told = []
+        api = require(on_start and (lambda: (told.append(1), on_start())), cancelled)["api"]
         service.touch()
+        if on_start and api == "ollama" and not _loaded(s):
+            if not told:
+                on_start()
+            on_text = _first(on_ready, on_text)
         try:
             fn = _ollama if api == "ollama" else _openai
             text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled)
@@ -253,6 +266,26 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
         m = re.search(r"\A.*[.!?…][\"”“’»)]?(?=\s|\Z)", text, re.S)
         text = m.group(0) if m else text
     return text
+
+
+def _loaded(s):
+    """Liegt das Modell schon im Speicher? Im Zweifel ja."""
+    try:
+        return _has([m["name"] for m in get_json(s["url"] + "/api/ps").get("models") or []], s["model"])
+    except (OSError, ValueError, http.client.HTTPException):
+        return True
+
+
+def _first(on_ready, on_text):
+    told = []
+
+    def show(text):
+        if on_ready and not told:
+            told.append(1)
+            on_ready()
+        if on_text:
+            on_text(text)
+    return show
 
 
 def _strip_thinking(t):
