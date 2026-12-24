@@ -6,8 +6,8 @@ import re
 
 from . import lang as langs
 from . import cliff, llm
-from .storygen import (LANGUAGES, OUTLINE, STYLE, NullJob, _need_beats, ask, ask_json, hooks, lang_code,
-                       tidy, words_per_second, write_long)
+from .storygen import (IDEA_GUIDE, LANGUAGES, OUTLINE, NullJob, _need_beats, ask, ask_json, hooks, lang_code,
+                       style_for, tidy, words_per_second, write_long)
 from .textproc import count_words, pieces, split_sentences, tail
 
 OPS = ("retell", "rephrase", "shorten", "lengthen", "translate", "custom", "split")
@@ -78,7 +78,7 @@ def edit(op, title, body, source=None, language="", style="", wish="", target_wo
         raise llm.LLMError(f"Der Text hat {n} Wörter. Wähle zum Verlängern eine größere Länge.")
     llm.require(lambda: job.step(llm.start_label()), job.cancelled)
     if op == "retell":
-        title, body = _retell(job, title, body, lang, extra, target)
+        title, body = _retell(job, title, body, lang, extra, target, str((source or {}).get("subreddit") or ""))
     else:
         body = _by_chunks(job, op, body, lang, old, extra, n, target)
         if op in ("rephrase", "translate", "custom") or lang != old:
@@ -147,7 +147,7 @@ def _title(job, op, title, body, lang, extra):
     return tidy(data["title"]).split("\n")[0].strip('"„“” ') or title
 
 
-def _retell(job, title, body, lang, extra, target):
+def _retell(job, title, body, lang, extra, target, subreddit=""):
     """Frei nacherzählen: Das Modell notiert nur die Handlung und schreibt danach ohne Blick auf das Original neu."""
     parts, notes = chunks(body, 1500 if llm.is_local() else 6000), []
     for i, part in enumerate(parts):
@@ -159,13 +159,14 @@ def _retell(job, title, body, lang, extra, target):
             f"Title: {title}\n<text>\n{part}\n</text>", max_tokens=900, temperature=0.4, **hooks(job))))
     n = max(1, round(target / (420 if llm.is_local() else 1500)))
     job.step("Plane die neue Fassung", 0, n)
-    outline = ask_json(job, STYLE, f"Language: {LANGUAGES[lang]}\n{extra}\n\nPlot notes of an existing story:\n"
+    rules = style_for("reddit", f"{extra}\n{subreddit}\n{title}", lang)
+    outline = ask_json(job, rules, f"Language: {LANGUAGES[lang]}\n{extra}\n\nPlot notes of an existing story:\n"
                        + "\n".join(notes) + "\n\nPlan a new story that uses only the basic idea of these notes. "
                        "Invent new names, a different place, different jobs or objects and at least one new scene. Keep "
                        "what makes the story work (conflict, twist, payoff). Give a new Reddit-style title, the people and "
                        f"places, and exactly {n} beat{'s' if n > 1 else ''} (one or two sentences each, the resolution "
-                       "only in the last one).", OUTLINE, check=_need_beats)
-    return outline["title"].strip().strip('"„“” '), write_long(job, outline, target, lang, extra)
+                       f"only in the last one). The other fields: {IDEA_GUIDE}", OUTLINE, check=_need_beats)
+    return outline["title"].strip().strip('"„“” '), write_long(job, outline, target, lang, extra, style=rules)
 
 
 # ---------------------------------------------------------------- In Parts teilen

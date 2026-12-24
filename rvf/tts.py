@@ -22,6 +22,7 @@ import soundfile as sf
 
 from . import aussprache
 from . import lang as langs
+from . import vortrag
 
 SR = 24000
 _cache = {}
@@ -289,8 +290,6 @@ def trim_silence(audio, thresh=0.01, pad=int(0.03 * SR)):
 
 # Diese Stimmen betonen besser, wenn sie mehrere Sätze am Stück sprechen.
 GROUP_CHARS = {"supertonic": 280, "qwen": 280}
-PAUSE = (0.22, 0.7)     # kürzeste und längste Pause zwischen zwei Sätzen (s)
-GROUP_PAUSE = 0.35      # Pause zwischen zwei Stücken (s)
 
 
 def groups(sents, limit):
@@ -343,15 +342,16 @@ def split_at_pauses(audio, sents, min_gap=0.12):
     return [(audio[max(0, a - pad) * hop:(b + pad) * hop], p) for a, b, p in zip(starts, ends, pauses)]
 
 
-def speak(sents, voice, models_dir, pause, progress=None):
+def speak(sents, voice, models_dir, pause, progress=None, breaks=()):
     """Spricht alle Sätze und gibt [(Audio, Pause danach), ...] zurück. Wo die Stimme es kann, werden mehrere Sätze am
-    Stück gesprochen. Dann stimmt die Satzmelodie, und die Pausen sind die der Stimme. pause: sonst nach jedem Satz."""
-    eng, out = get_engine(voice, models_dir), []
+    Stück gesprochen. Dann stimmt die Satzmelodie. Tempo und Pausen bestimmt rvf/vortrag.py, pause ist die kürzeste Pause zwischen zwei Sätzen,
+    breaks sind die Sätze, mit denen ein Absatz beginnt."""
+    eng, out, plan = get_engine(voice, models_dir), [], vortrag.score(sents, breaks)
     for idx in groups(sents, GROUP_CHARS.get(voice["engine"], 0)):
         part = [sents[i] for i in idx]
         clips = split_at_pauses(eng.synth(" ".join(part), voice), part) or \
             [(trim_silence(eng.synth(s, voice)), None) for s in part]
-        out += [(a, pause if p is None else min(max(p, PAUSE[0]), PAUSE[1])) for a, p in clips]
+        out += [(stretch(a, plan[i][0]), max(pause, plan[i][1])) for i, (a, _) in zip(idx, clips)]
         if progress:
             progress(len(out) / len(sents))
     return out

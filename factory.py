@@ -342,7 +342,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     eng = tts.get_engine(voice, g["models_dir"])
     soften = prof.get("soften", True)
     title = textproc.clean(row["title"], soften, lang)
-    body_sents = textproc.sentences(textproc.clean(row["body"], soften, lang))
+    spoken_text = textproc.clean(row["body"], soften, lang)
+    body_sents = textproc.sentences(spoken_text)
     if not body_sents:
         raise ValueError("Leerer Text nach Bereinigung")
 
@@ -394,8 +395,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         if plan and prof["visual"] in styles.STYLES else {}
     step("Stimme wird gesprochen", 20)
     title_clip = synth(title)
-    sp = max(g["sentence_pause"], tts.GROUP_PAUSE if voice["engine"] in tts.GROUP_CHARS else 0)
-    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 20 + 5 * x))
+    spoken = tts.speak(body_sents, voice, g["models_dir"], g["sentence_pause"], lambda x: step("Stimme wird gesprochen", 20 + 5 * x),
+                       textproc.paragraph_starts(spoken_text))
     body = [(a, s) for (a, _), s in zip(spoken, body_sents)]
     gaps = [p for _, p in spoken]
     log(f"    Stimme fertig: {len(body_sents)} Sätze")

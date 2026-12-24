@@ -177,21 +177,35 @@ def tail(text, n):
     return text[-2 * n:] if re.search(f"[{CJK}]", text) else " ".join(text.split()[-n:])
 
 
-def sentences(text):
+def _sentences(text):
+    """[(Satz, beginnt hier ein Absatz?), ...]"""
     text = ORDINAL_DE.sub("\\1.\u00a0", text)
     out = []
     for para in re.split(r"\n+", text):
+        first = True
         for s in split_sentences(para.strip()):
-            s = s.replace("\u00a0", " ")
+            s, done = s.replace("\u00a0", " "), []
             # sehr lange Sätze an Kommas/Semikolons teilen (natürlichere TTS-Pausen)
             while count_words(s) > 40:
                 cut = max((m.end() for m in re.finditer(r"[,;،؛]\s|[，、；]", s) if m.end() <= len(s) // 2 + 40), default=0)
                 if cut < 20:
                     break
-                out.append(s[:cut].strip())
+                done.append(s[:cut].strip())
                 s = s[cut:]
-            out.append(s)
-    return [s for s in out if re.search(r"\w", s)]
+            for x in done + [s]:
+                if re.search(r"\w", x):
+                    out.append((x, first))
+                    first = False
+    return out
+
+
+def sentences(text):
+    return [s for s, _ in _sentences(text)]
+
+
+def paragraph_starts(text):
+    """Nummern der Sätze aus sentences(), mit denen ein neuer Absatz beginnt."""
+    return {i for i, (_, first) in enumerate(_sentences(text)) if first}
 
 
 def split_parts(sents, words_per_part, max_parts):

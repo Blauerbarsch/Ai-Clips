@@ -5,7 +5,7 @@ import contextlib
 import re
 
 from . import lang as langs
-from . import llm
+from . import llm, ton
 from .textproc import count_words, tail
 
 WORDS_PER_SECOND = 2.7   # Kokoro (Englisch) mit dem Tempo der Profile
@@ -13,12 +13,6 @@ WORDS_PER_SECOND = 2.7   # Kokoro (Englisch) mit dem Tempo der Profile
 RATES = {"piper": {"words": 3.4, "chars": 19.5}, "": {"words": 2.7, "chars": 15.5}}
 SPEED = 1.05             # Tempo der meisten Profile
 LANGUAGES = langs.LLM_NAMES
-
-STYLE = ("You write gripping first-person stories in the style of popular Reddit story posts, to be read aloud by a "
-         "narrator in a short video. Plain spoken language, short sentences, concrete details, dialogue in quotes, a "
-         "strong hook in the first sentence and a satisfying ending. Paragraphs of 2 to 4 sentences. "
-         "No markdown, no headings, no hashtags, no emojis, no comments about your work. "
-         "In German: natural everyday German as people really speak it, correct grammar (articles, gender, cases), never word-for-word English phrasing.")
 
 # „Was wäre, wenn du …“: ein Erzähler spricht die Zuschauer an, die Figuren im Bild reden nicht.
 WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...', to be read aloud by one narrator in a short video. "
@@ -40,12 +34,20 @@ WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...
           "kostet dich eine Münze und deinen linken Schuh.“\n"
           "English: \"Sadly, you have never really watched a pizza being made. The flour here is brown and coarse, and some of it is stone "
           "from the mill. The brewer has sold many things, but never the foam. It costs you one coin and your left shoe.\"")
-STYLES = {"reddit": STYLE, "whatif": WHATIF}
+def style_for(kind, wish="", language="en"):
+    return WHATIF if kind == "whatif" else ton.reddit(wish, language)
 
+
+# Erst die Ideen, dann der Text: Ohne diesen Schritt erzählt ein kleines Modell nur brav nach, was im Wunsch steht.
+IDEAS = {"opening_line": "the first sentence of the story, already in the middle of the trouble",
+         "conflict": "what the narrator (I) wants, who or what stands in the way, and why that makes perfect sense to the other side",
+         "ending": "how it ends: a surprise that follows from what the people wanted and needs no explanation",
+         "last_line": "the last sentence, short, something from the beginning comes back in it"}
 OUTLINE = {"type": "object", "properties": {
-    "title": {"type": "string"}, "people_and_places": {"type": "string"},
+    "title": {"type": "string"}, "people_and_places": {"type": "string"}, **{k: {"type": "string"} for k in IDEAS},
     "beats": {"type": "array", "items": {"type": "string"}}},
-    "required": ["title", "people_and_places", "beats"], "additionalProperties": False}
+    "required": ["title", "people_and_places", *IDEAS, "beats"], "additionalProperties": False}
+IDEA_GUIDE = " ".join(f"{k}: {v}." for k, v in IDEAS.items())
 
 
 def _engine(voice):
@@ -127,7 +129,7 @@ def split_title(text):
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
-def write_long(job, outline, words, language, extra="", epilogue=False, style=STYLE, parts=1):
+def write_long(job, outline, words, language, extra="", epilogue=False, style="", parts=1):
     """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan. epilogue: danach EDIT und UPDATE anhängen.
     parts: so viele Folgen hat das Video. Jede außer der letzten endet mit dem Ende eines Abschnitts und einem Cliffhanger."""
     beats, body = outline["beats"], ""
@@ -139,7 +141,7 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=ST
     total = len(beats) + bool(epilogue)
     plan = "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats))
     head = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
-            f"People and places: {outline['people_and_places']}\n{extra}\n\nOutline of the whole story:\n{plan}\n\n")
+            f"People and places: {outline['people_and_places']}\n{extra}\n{_plan_text(outline)}\n\nOutline of the whole story:\n{plan}\n\n")
     for i, beat in enumerate(beats):
         job.step(f"Schreibe Abschnitt {i + 1} von {total}", i, total)
         last = i == len(beats) - 1
@@ -175,11 +177,64 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=ST
     return body
 
 
+def _ideas(job, style, idea):
+    """Der Plan für eine kurze Story: wenige Zeilen, die der Schreibschritt danach umsetzt."""
+    job.step("Sammle Ideen")
+    text, three = {"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}
+    fields = {"conflict": text, "escalation": three, "endings": three, "best_ending": {"type": "integer", "enum": [1, 2, 3]},
+              "opening_line": text, "last_line": text}          # in dieser Reihenfolge: erst die Handlung, dann die Sätze
+    schema = {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+    try:
+        data = ask_json(job, style, f"{idea}\n\nDo not write the story yet. First collect the ideas that make it worth watching, one "
+                        f"short sentence each, in the language of the story. conflict: {IDEAS['conflict']}. escalation: three events, "
+                        "each one is the logical result of the one before and turns the situation around. endings: three different "
+                        "endings that follow from the conflict. best_ending: the number of the ending that is the most surprising and "
+                        f"still needs no explanation. opening_line: {IDEAS['opening_line']}. last_line: the last sentence of that ending, "
+                        "short, something from the beginning comes back in it. Stay with the topic of the wish. Everything must be easy to "
+                        "picture and could happen in real life, unless the wish says otherwise.", schema, max_tokens=900, temperature=0.7)
+        data["ending"] = data["endings"][int(data["best_ending"]) - 1]
+    except (llm.Cancelled, llm.Unavailable):
+        raise
+    except (llm.LLMError, IndexError, TypeError, ValueError):        # ohne Ideen geht es auch
+        return ""
+    return _plan_text(data)
+
+
+def _sharpen(job, form, title, body, language, words, parts=1):
+    """Zweiter Blick mit den Augen der Zuschauer: unklare Stellen klären, flache Sätze durch Szene und Pointe ersetzen."""
+    job.step("Schärfe die Pointen")
+    user = (f"Language: {LANGUAGES[language]}\nThis is a first draft:\n<text>\n{title}\n\n{body}\n</text>\n\n"
+            "Read it like a viewer who hears it only once, then write the final version:\n"
+            "1. Where the viewer would ask 'why?' or 'who?', give the reason in a few words. Cut whatever does not belong to the "
+            "conflict.\n"
+            "2. Replace reported speech and general statements ('he complained', 'I was rude') with what exactly was said or done.\n"
+            "3. Turn the flattest sentences into the best lines of the story, in the tone of the example.\n"
+            "4. The ending follows from the conflict, and the last line lands.\n"
+            + (f"5. The story is shown in {parts} episodes of equal length. Each one but the last stops at an open question.\n" if parts > 1
+               else "")
+            + f"Keep the plot. Write about {words} words. Same answer format.")
+    try:
+        new = split_title(ask(job, form, user, words))
+    except llm.BadAnswer:
+        return title, body
+    new = tuple(re.sub(r"</?text>", "", t).strip() for t in new)
+    return new if 0.7 * words <= count_words(new[1]) <= 1.4 * words else (title, body)
+
+
+def _plan_text(d):
+    """Die Ideen als Notiz für den Schreibschritt."""
+    keys = [("Conflict", "conflict"), ("What happens", "escalation"), ("Ending", "ending"),
+            ("First sentence", "opening_line"), ("Last sentence", "last_line")]
+    lines = [f"- {name}: {' / '.join(map(str, v)) if isinstance(v, list) else v}" for name, k in keys if (v := d.get(k))]
+    return "Notes for the plot. Do not copy their wording: play them out as scenes in spoken language, with short direct "\
+        "quotes, dry comments by the narrator and very short sentences in between:\n" + "\n".join(lines) if lines else ""
+
+
 def _join(a, b):
     return f"{a}\n\n{b}".strip()
 
 
-def _sized(job, user, words, before, style=STYLE):
+def _sized(job, user, words, before, style):
     """Ein Abschnitt; liegt die Länge weit daneben, ein zweiter Versuch, der bessere gewinnt."""
     prefix = before + "\n\n" if before else ""
     res = ask(job, style, user, words, prefix=prefix)
@@ -191,8 +246,9 @@ def _sized(job, user, words, before, style=STYLE):
 
 
 PROOF = ("You are a careful proofreader and native speaker. Correct spelling, grammar, wrong or invented words, stray "
-         "letters from other alphabets and sentences that say the opposite of what is meant. If nobody would say a phrase "
-         "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. Keep the labels EDIT: and UPDATE:. "
+         "letters from other alphabets and sentences that say the opposite of what is meant. If a "
+         "listener could not follow why something happens, make that sentence clear. If nobody would say a phrase "
+         "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. "
          "Answer only with the corrected text.")
 # Kyrillische Buchstaben, die lokale Modelle manchmal mitten in ein lateinisches Wort mischen
 _LOOKALIKE = str.maketrans("авекмнопрстухдиіАВЕКМНОРСТХ", "abekmnoprctyxdiiABEKMHOPCTX")
@@ -217,12 +273,13 @@ def proofread(job, text, language):
         job.step("Lese Korrektur", i, len(blocks))
         old, words = "\n\n".join(b), count_words(" ".join(b))
         rest = "\n\n".join("\n\n".join(x) for x in blocks[i + 1:])
-        new = tidy(llm.chat(PROOF, f"Language: {LANGUAGES[language]}\n<text>\n{old}\n</text>", max_tokens=words * 6 + 400,
+        labels = re.findall(r"(?m)^(EDIT|UPDATE): ", old)
+        new = tidy(llm.chat(PROOF + " Keep the labels EDIT: and UPDATE:." * bool(labels), f"Language: {LANGUAGES[language]}\n<text>\n{old}\n</text>", max_tokens=words * 6 + 400,
                             temperature=0.2, on_text=lambda t: job.show(_join("\n\n".join(out), t + "\n\n" + rest)),
                             **hooks(job)))
         new = re.sub(r"</?text>", "", new).strip()
-        labels = [re.findall(r"(?m)^(EDIT|UPDATE): ", t) for t in (old, new)]
-        out.append(new if 0.85 * words <= count_words(new) <= 1.15 * words and labels[0] == labels[1] else old)
+        same = re.findall(r"(?m)^(EDIT|UPDATE): ", new) == labels
+        out.append(new if 0.85 * words <= count_words(new) <= 1.15 * words and same else old)
     return latin("\n\n".join(out), language)
 
 
@@ -305,7 +362,7 @@ def read_wish(prompt, parts=0, part_seconds=60):
 def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None, kind="reddit", shape="", voice=""):
     """seconds_total: Länge aller Parts zusammen, mit Titel und Ansagen. kind: Erzählweise aus STYLES.
     shape: fester Aufbau aus einem Preset, zusätzlich zum Wunsch."""
-    job, style = job or NullJob(), STYLES[kind]
+    job = job or NullJob()
     language = lang_code(language)
     parts = max(1, int(parts or 1))
     short = seconds_total / parts <= 45      # bei kurzen Parts frisst ein langer Titel zu viel Zeit
@@ -319,6 +376,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
             return spoken_seconds(t, language, speed, voice)
         return (secs(body) + _overhead(title, parts, secs)) / seconds_total
     wish = f"{shape}\n{prompt}"
+    style = style_for(kind, f"{channel}\n{wish}", language)
     epilogue = kind == "reddit" and bool(_EDIT.search(wish))
     rules = [f"Wish of the creator (follow it; numbers about length are already taken care of): {prompt}"]
     if shape:
@@ -346,13 +404,17 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
         return latin(title, language), body
 
     if words <= (300 if llm.is_local() else 4000) and not epilogue:
-        job.step("Schreibe Story")
         form = (f"{style}\nAnswer format: the title on the first line (one sentence, at most {title_words} words), then an empty "
                 "line, then the story.")
         if parts > 1:
             idea += (f" Each of the {parts} episodes has about {round(words / parts)} words; the last sentence of an episode opens a "
                      "question or a danger, and the answer comes in the next one. Do not number or announce the episodes.")
+        if kind == "reddit":
+            idea = f"{idea}\n\n{_ideas(job, style, idea)}".strip()
+        job.step("Schreibe Story")
         best = split_title(ask(job, form, idea, words))
+        if kind == "reddit":
+            best = _sharpen(job, form, *best, language, words, parts)
         for _ in range(2):                  # höchstens zweimal nachbessern, der beste Versuch gewinnt
             r = ratio(*best)
             if 0.88 <= r <= 1.1:
@@ -381,7 +443,8 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
                                      "and the outcome comes only in the next beat.")
     outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most {title_words} words), the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
-                       f"what happens, with rising tension and {end}.{episodes}", OUTLINE, check=_need_beats)
+                       f"what happens. Every beat turns the situation around ('but', 'so', never 'and then'), with rising tension and {end}.{episodes}\n"
+                       f"The other fields: {IDEA_GUIDE}", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
     return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style, parts))
 

@@ -135,6 +135,11 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 - Bevor AI Clips ComfyUI startet, entlädt es das Sprachmodell. Solange ComfyUI für eine Funktion läuft, wartet die Textbearbeitung.
 - **Ohne Modell** funktionieren eigene Texte (mit einem einfacheren Szenenplan), die Story-Sammlung und das Teilen in Parts weiter.
 
+### So werden die Storys geschrieben
+Das Sprachmodell sammelt erst Ideen (Streitpunkt, drei Wendungen, Überraschung, erster und letzter Satz) und schreibt dann danach.
+Ton und Beispiele stehen in `rvf/ton.py`: normalerweise trockener Humor, bei Grusel und ernsten Themen Spannung ohne Witze. Umstellen geht
+im eigenen Wunsch, zum Beispiel mit „lustig“, „ernst“, „gruselig“ oder „ohne Humor“.
+
 ### Presets
 Die eingebauten Presets stehen in `rvf/presets.py`, eigene in `stories/presets.json` (bleibt beim Aktualisieren erhalten). Ein eigenes Preset
 merkt sich Themen, Aufbau und alles, was in „Erstellen“ rechts eingestellt ist. Ohne Thema wird gewürfelt, zuletzt benutzte Themen kommen
@@ -243,6 +248,9 @@ Stimme beim ersten Gebrauch geladen.
 Jonas und Lena sind erfundene Stimmen: Die kurzen Vorlagen in `rvf/stimmen/` hat Qwen3-TTS nur aus einer Beschreibung
 erzeugt, es wird keine echte Person nachgeahmt. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
 Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab etwa 1.2 wirkt es gehetzt.
+
+Der Vortrag ist nicht gleichmäßig: Lange Sätze laufen etwas schneller, vor einer Pointe, einer Wendung, einem neuen Absatz und dem letzten Satz macht
+die Stimme eine Pause und wird langsamer. Die Regeln stehen in `rvf/vortrag.py` und gelten für alle Stimmen und auch für eigene Texte.
 
 Bei CC BY und CC BY-SA steht die Namensnennung automatisch in der Beschreibung zum Video.
 

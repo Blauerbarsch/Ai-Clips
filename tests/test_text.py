@@ -9,7 +9,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from rvf import cartoon_plan, cliff, llm, ollama_service, lowpoly_plan, scenes, storygen, textapi, textedit, textproc
+from rvf import cartoon_plan, cliff, llm, ollama_service, lowpoly_plan, scenes, storygen, textapi, textedit, textproc, ton
 
 ollama_service_blocked = ollama_service.blocked
 LONG = "\n\n".join(f"Paragraph {i} starts here and the dog runs away. " + "He was very fast and I was not. " * 12
@@ -51,10 +51,19 @@ def auto_reply(d):
     if not props:
         return user.split("<text>\n")[-1].split("\n</text>")[0]
     if "beats" in props:
-        return json.dumps({"title": "Neuer Titel", "people_and_places": "Mia, Hof", "beats": ["a", "b"]})
+        return json.dumps({"title": "Neuer Titel", "people_and_places": "Mia, Hof", **dict.fromkeys(storygen.IDEAS, "Kaktus"),
+                           "beats": ["a", "b"]})
+    if "escalation" in props:
+        return json.dumps({**dict.fromkeys(storygen.IDEAS, "Kaktus"), "escalation": ["eins", "zwei", "drei"], "endings": ["a", "b", "c"],
+                           "best_ending": 2})
     if "cut_after" in props:
         return json.dumps({"cut_after": int(user.split("Sentences:\n[")[1].split("]")[0])})
     return json.dumps({"title": "Neuer Titel"})
+
+
+def side_step(d):
+    """Alles außer dem eigentlichen Schreiben: Ideen, Schärfen, Korrektur."""
+    return bool(d.get("format") or "proofreader" in d["messages"][0]["content"] or "first draft" in d["messages"][1]["content"])
 
 
 class Base(unittest.TestCase):
@@ -250,7 +259,7 @@ class Wish(Base):
         def reply(d):
             u = d["messages"][1]["content"]
             if d.get("format"):
-                return json.dumps({"title": "Bin ich das Arschloch?", "people_and_places": "Ich", "beats": ["a", "b", "c"]})
+                return json.dumps({"title": "Bin ich das Arschloch?", "people_and_places": "Ich", **dict.fromkeys(storygen.IDEAS, "Kaktus"), "beats": ["a", "b", "c"]})
             return "Edit - sie rief an. " + "wort " * 60 + "\n\nDanach zog sie aus." if "added to the post later" in u \
                 else "wort " * 115 + "Ende."
         FakeOllama.reply = staticmethod(reply)
@@ -280,16 +289,30 @@ class Wish(Base):
 
     def test_short_story_gets_a_second_try(self):
         answers = iter(["Titel eins ist da\n\n" + "Worte " * 30, "Titel zwei ist da\n\n" + "Worte " * 72])
-        FakeOllama.reply = staticmethod(lambda d: next(answers) if "proofreader" not in d["messages"][0]["content"]
-                                        else auto_reply(d))
+        FakeOllama.reply = staticmethod(lambda d: auto_reply(d) if side_step(d) else next(answers))
         title, body = storygen.write_story("Kaffee", 30, language="de")
         self.assertEqual((title, textproc.count_words(body)), ("Titel zwei ist da", 72))
+
+    def test_ideas_reach_the_writer(self):
+        FakeOllama.reply = staticmethod(lambda d: auto_reply(d) if d.get("format") else "Ein Titel ist da\n\n" + "Worte " * 72)
+        storygen.write_story("Kaffee", 30, language="en")
+        self.assertIn("- What happens: eins / zwei / drei", FakeOllama.calls[1][1]["messages"][1]["content"])
+        FakeOllama.calls.clear()        # brauchbare Story auch dann, wenn das Modell keine Ideen liefert
+        FakeOllama.reply = staticmethod(lambda d: "Quatsch" if d.get("format") else "Ein Titel ist da\n\n" + "Worte " * 72)
+        self.assertEqual(storygen.write_story("Kaffee", 30, language="en")[0], "Ein Titel ist da")
+
+    def test_mood_fits_the_wish(self):
+        for wish in ("Kunde will Schnee zurückgeben", "Lustige Gruselgeschichte", "Ist das dein Ernst, Chef?"):
+            self.assertIn(ton.HUMOR, ton.reddit(wish), wish)
+        for wish in ("Unheimliche Begegnung im Wald", "Real Creepy Encounters", "eine traurige Geschichte", "bitte nicht lustig",
+                     "LetsNotMeet"):
+            self.assertIn(ton.SERIOUS, ton.reddit(wish), wish)
 
     def test_too_long_story_is_shortened(self):
         asked = []
 
         def reply(d):
-            if "proofreader" in d["messages"][0]["content"]:
+            if side_step(d):
                 return auto_reply(d)
             asked.append(d["messages"][1]["content"])
             return "Titel ist jetzt da\n\n" + "Worte " * (204 if len(asked) == 1 else 125)
@@ -520,7 +543,7 @@ class Cliffhanger(Base):
 
         def reply(d):
             if d.get("format"):
-                return json.dumps({"title": "Ein Titel für alle", "people_and_places": "Ich", "beats": ["a", "b", "c"]})
+                return json.dumps({"title": "Ein Titel für alle", "people_and_places": "Ich", **dict.fromkeys(storygen.IDEAS, "Kaktus"), "beats": ["a", "b", "c"]})
             u = d["messages"][1]["content"]
             if "Now write ONLY" in u:
                 asked.append((("End it on a cliffhanger" in u.split("Now write ONLY")[1]), int(re.search(r"about (\d+) words", u.split("Now write ONLY")[1])[1])))

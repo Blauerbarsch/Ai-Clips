@@ -14,7 +14,7 @@ OWN = {"name": "WG", "profile": "tifu", "lang": "en", "visual": "stick", "parts"
 
 def reply(d):
     if "beats" in ((d.get("format") or {}).get("properties") or {}):
-        return json.dumps({"title": "BIDA, weil ich lache?", "people_and_places": "Mia", "beats": ["a", "b", "c"]})
+        return json.dumps({"title": "BIDA, weil ich lache?", "people_and_places": "Mia", **dict.fromkeys(storygen.IDEAS, "Kaktus"), "beats": ["a", "b", "c"]})
     return "BIDA, weil ich lache?\n\nIch war dabei. Es war laut."
 
 
@@ -30,7 +30,7 @@ class Presets(Base):
         for p in presets.BUILTIN:
             self.assertIn(p["profile"], CFG["profiles"])
             self.assertIn(p["visual"], styles.STYLES)
-            self.assertIn(p.get("kind", "reddit"), storygen.STYLES)
+            self.assertIn(p.get("kind", "reddit"), presets.KINDS)
             self.assertGreaterEqual(len(p["topics"]), 8)
         for p in presets.catalog(self.base):
             self.assertIn(p["format"], jobs.FORMATS)

@@ -94,7 +94,6 @@ BUILTIN = [
 # Zufällige Zutaten, damit zwei Storys zum selben Thema verschieden werden
 NAMES = ["Jana", "Milo", "Tarek", "Greta", "Pia", "Oskar", "Leyla", "Bruno", "Nele", "Emre", "Frieda", "Anton", "Marta", "Linus", "Rosa", "Kofi", "Ida", "Matteo", "Svenja", "Paul"]
 PLACES = ["Kleingartenverein", "Hochhaus", "Dorf am See", "Campingplatz", "Bäckerei", "Schwimmbad", "Baumarkt", "Reihenhaus", "Zahnarztpraxis", "Flughafen", "Bibliothek", "Imbiss", "Musikschule", "Ferienhaus"]
-THINGS = ["ein Kaktus", "ein altes Fahrrad", "eine Gießkanne", "ein Kuchen", "ein Wellensittich", "ein Klavier", "ein Regenschirm", "ein Hausschuh", "ein Drucker", "eine Tupperdose", "ein Rasenmäher", "ein Wecker"]
 
 LIMITS = {"parts": (1, 10), "part_seconds": (15, 180)}
 
@@ -208,8 +207,8 @@ def _remember(base, preset, topic):
 def _prompt(preset, topic, rnd=random):
     lines = [f"Topic: {topic}" if topic else "Topic: invent a fresh, surprising one that fits the structure."]
     if preset["kind"] == "reddit" and preset["profile"] != "hfy":
-        lines.append(f"Use the names {' and '.join(rnd.sample(NAMES, 2))}, unless the topic gives other names. Work in, if it fits naturally: "
-                     f"the place {rnd.choice(PLACES)} and {rnd.choice(THINGS)}.")
+        lines.append(f"Names of the people: {' and '.join(rnd.sample(NAMES, 2))}, unless the topic gives other names. "
+                     f"If the topic does not suggest a place of its own: {rnd.choice(PLACES)}.")
     return "\n".join(lines)
 
 

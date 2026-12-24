@@ -8,7 +8,7 @@ import unittest
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, "library"))
 import build  # noqa: E402
-from rvf import aussprache, cartoon_plan, chinese, lang, subs, textproc, tts  # noqa: E402
+from rvf import aussprache, cartoon_plan, chinese, lang, subs, textproc, tts, vortrag  # noqa: E402
 
 
 class Text(unittest.TestCase):
@@ -152,6 +152,17 @@ class Speaking(unittest.TestCase):
         self.assertAlmostEqual(clips[0][1], 0.34, delta=0.03)
         self.assertIsNone(clips[2][1])
 
+    def test_punchline_gets_a_pause(self):
+        s = ["Mein Nachbar hat gestern wirklich meinen kleinen Gartenzwerg verklagt.", "Nicht mich.", "Den Zwerg.",
+             "Plötzlich klingelte es an der Tür.", "Er hatte einen Anwalt dabei."]
+        tempo, pause = zip(*vortrag.score(s))
+        self.assertEqual(pause[:4], (vortrag.POINT, vortrag.CALM, vortrag.TURNING, vortrag.LAST))
+        # Absätze zählen, aber nicht, wenn jeder Satz einer ist
+        self.assertEqual(vortrag.score(s, {0, 2})[1][1], vortrag.PARAGRAPH)
+        self.assertEqual(vortrag.score(s, {0, 1, 2, 3, 4}), vortrag.score(s))
+        self.assertEqual(textproc.paragraph_starts("Eins. Zwei.\n\nDrei. Vier.\nFünf."), {0, 2, 4})
+        self.assertTrue(tempo[1] < 1 and tempo[4] < 1 and tempo[2] == 1)
+
     def test_unclear(self):
         self.assertIsNone(tts.split_at_pauses(self.audio(5), self.sents))
 
@@ -167,7 +178,7 @@ class Speaking(unittest.TestCase):
             out = tts.speak(self.sents, {"engine": "supertonic"}, "", 0.35)
         finally:
             tts.get_engine = old
-        self.assertEqual([p for _, p in out], [0.35] * 3)
+        self.assertEqual([p for _, p in out], [max(0.35, p) for _, p in vortrag.score(self.sents)])
         self.assertEqual(Flat.calls, [" ".join(self.sents), *self.sents])
 
 
