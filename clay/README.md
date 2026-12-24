@@ -21,7 +21,7 @@ Eine Figur sind 88 Bilder, auf 4 Prozessorkernen ohne Grafikkarte ungefähr eine
 - `figure.py`: Menschen (`PEOPLE`), Mimik (`FACES`), Kleidung und Frisuren
 - `fruits.py`: Erdbeere, Banane, Zitrone, Avocado, Orange
 - `scifi.py`: vier Aliens, Roboter, Raumanzug
-- `kit.py`: Haltungen (`POSES`) und Einzelteile, `things.py`: Gegenstände (Formen aus `blender/dinge.py`), `places.py`: 15 Orte
+- `kit.py`: Haltungen (`POSES`) und Einzelteile, `things.py`: Gegenstände (Formen aus `blender/dinge.py`), `places.py`: 17 Orte
 - `basement.py`, `stills.py`, `caption.py`: Keller und die ersten Standbilder in einem Stück
 - `luckiest.ttf`: Luckiest Guy (Apache-Lizenz 2.0), aus `cartoon/public/luckiest.woff2` umgewandelt
 
