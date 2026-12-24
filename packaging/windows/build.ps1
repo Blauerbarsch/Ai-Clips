@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Force $App, dist | Out-Null
 Write-Host "== Programmdateien (nur eingecheckte)"
 git archive --format=zip -o build\src.zip HEAD
 Expand-Archive build\src.zip $App
-foreach ($x in "tests", "packaging", ".github", "scripts", "clay", "examples", "install.sh", "install.ps1", "install.bat", "start.sh", "start.ps1", "start.bat", ".gitignore") {
+foreach ($x in "tests", "packaging", ".github", "scripts", "clay", "blender", "examples", "install.sh", "install.ps1", "install.bat", "start.sh", "start.ps1", "start.bat", ".gitignore") {
   Remove-Item -Recurse -Force "$App\$x" -ErrorAction SilentlyContinue
 }
 Copy-Item packaging\LIZENZEN.md $App
