@@ -79,7 +79,7 @@ const Glass: React.FC<{ r: number; id: string }> = ({ r, id }) => (
 // Licht der Kulisse auf den Figuren, damit sie nicht wie aufgeklebt wirken
 const LIGHT: Record<string, string> = {
   keller: "brightness(0.86) sepia(0.16) saturate(1.1)", space: "brightness(0.9) saturate(0.95) hue-rotate(-4deg)", planet: "brightness(0.93) sepia(0.1)", engine: "brightness(0.88) saturate(1.05)",
-  outside: "brightness(1.05)", party: "brightness(0.96) saturate(1.06)", night: "brightness(0.8) saturate(0.88) hue-rotate(6deg)",
+  outside: "brightness(1.05)", village: "brightness(1.05)", market: "brightness(1.04) sepia(0.05)", party: "brightness(0.96) saturate(1.06)", night: "brightness(0.8) saturate(0.88) hue-rotate(6deg)",
 };
 const PlaceContext = React.createContext("none");
 
@@ -135,7 +135,7 @@ const kit: Kit = { head: () => undefined, blink: () => undefined, limb: () => un
 /** Stil aus Knetfiguren. figures = Namen aus clay/figure.py oder clay/fruits.py mit passenden Frisuren. */
 export const clayStyle = (figures: { name: string; hair: HairKind[] }[]): Style => {
   const style = makeStyle3D({
-    kit, figures, Figure: Clay, Room: ClayRoom, height: 0, headTop: 1.95, step: 12,
+    kit, figures, Figure: Clay, Room: ClayRoom, height: 0, headTop: 1.95, step: 12, dome: false,
     floor: { solo: 2030, stand: 1530 }, units: { solo: 640, one: 420, two: 350, three: 290 },
     build: { shoulder: [0, 0], arm: 0, fore: 0, neck: 0 },
   });
