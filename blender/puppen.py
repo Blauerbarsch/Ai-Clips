@@ -7,6 +7,8 @@ from stimmung import MOODS, MOUTHS
 from teile import Atlas, clear, studio
 
 M = {}
+# Handpuppen klappen das ganze Maul auf, sonst sieht man das Reden im Fell kaum: die offene Stufe weiter als bei den anderen Stilen
+WEIT = {"ruhig": (23, 35), "froh": (24, 36), "wuetend": (24, 36), "ernst": (21, 33), "angst": (24, 36), "traurig": (23, 35)}
 
 
 def materials():
@@ -184,6 +186,8 @@ TURN = 16   # alle Figuren schauen leicht nach rechts, der Szenenplan spiegelt s
 def kopf(f, m, mund_, zu=False):
     root = empty((0, 0, 0), (2, 0, TURN))
     up, down, bend = MOUTHS[m["mund"]][mund_]
+    if mund_ == 2:
+        up, down = WEIT.get(m["mund"], (up, down))
     mund(f, root, up, down, bend)
     frisur(f, root)
     gesicht(f, root, m, zu)
