@@ -10,6 +10,6 @@ export default makeStyle3D({
     { name: "kalle", hair: ["spiky", "mohawk", "short"] }, { name: "opa", hair: ["rim", "bald"] },
     { name: "grumpf", hair: ["short", "beanie", "cap", "bald"], species: ALIENS }, { name: "zottel", hair: ["curly", "spiky", "beanie", "cap"], species: ALIENS },
   ],
-  build: { shoulder: [0.42, 0.15], arm: 0.5, fore: 0.46, neck: 0.07 },
+  build: { shoulder: [0.42, 0.15], arm: 0.5, fore: 0.46, neck: 0.07, talk: [0.55, 0.75] },
   ledge: "front", height: 0.8, headTop: 0.75, glass: 1.1,
 });
