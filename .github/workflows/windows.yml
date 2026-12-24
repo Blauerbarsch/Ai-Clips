@@ -1,7 +1,7 @@
 name: Windows-Setup
-# Baut das Setup, prüft es auf einem echten Windows und legt einen Release samt Tag an, sobald in main eine neue
-# Version in packaging/VERSION steht. Von Hand gestartet wird nur gebaut und geprüft.
-# Windows-Minuten sind im privaten Repo knapp (ein Lauf: 10 bis 15), deshalb kein Lauf bei jedem Push.
+# Baut das Setup, prüft es auf einem echten Windows und legt einen Release samt Tag an, wenn es zur Version in
+# packaging/VERSION noch keinen gibt. Startet auf main, sobald sich packaging/VERSION ändert, oder von Hand.
+# Von Hand auf einem anderen Branch oder bei schon veröffentlichter Version wird nur gebaut und geprüft.
 on:
   workflow_dispatch:
   push:
@@ -23,9 +23,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version bestimmen
         run: |
-          $v = if ("${{ github.event_name }}" -eq "push") { (Get-Content packaging\VERSION -Raw).Trim() } else { "0.0.9-test.${{ github.run_number }}" }
+          $v = (Get-Content packaging\VERSION -Raw).Trim()
+          $release = "${{ github.ref }}" -eq "refs/heads/main" -and -not (git ls-remote --tags origin "refs/tags/v$v")
+          if (-not $release) { $v = "0.0.9-test.${{ github.run_number }}" }
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Ungültige Version: $v" }
           "VERSION=$v" >> $env:GITHUB_ENV
+          "RELEASE=$release" >> $env:GITHUB_ENV
       - name: Bauen
         run: packaging\windows\build.ps1 -Version $env:VERSION -Repo "${{ github.repository }}"
       - name: Prüfen
@@ -40,7 +43,7 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - name: Release anlegen
-        if: github.event_name == 'push'
+        if: env.RELEASE == 'True'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
