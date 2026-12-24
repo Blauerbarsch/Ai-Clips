@@ -8,7 +8,7 @@ import unittest
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, "library"))
 import build  # noqa: E402
-from rvf import cartoon_plan, chinese, lang, subs, textproc, tts  # noqa: E402
+from rvf import aussprache, cartoon_plan, chinese, lang, subs, textproc, tts  # noqa: E402
 
 
 class Text(unittest.TestCase):
@@ -133,6 +133,13 @@ class Speaking(unittest.TestCase):
     def audio(self, *parts):      # Zahl > 0: Ton, Zahl < 0: Stille (Sekunden)
         import numpy as np
         return np.concatenate([self.tone(p) if p > 0 else np.zeros(int(-p * tts.SR), "float32") for p in parts])
+
+    def test_respell(self):
+        r = aussprache.respell
+        self.assertEqual(r("Altes Heu, eine instabile Leiter und die Chefinnen am See.", "de"),
+                         "Altes Hoi, eine instaabile Leiter und die Scheffinnen am Seh.")
+        self.assertEqual(r("Heute scheute das Pferd die Seele der Museen.", "de"), "Heute scheute das Pferd die Seele der Museen.")
+        self.assertEqual(r("I see the axt.", "en"), "I see the axt.")
 
     def test_groups(self):
         self.assertEqual(tts.groups(self.sents, 70), [[0, 1], [2]])

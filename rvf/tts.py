@@ -20,6 +20,7 @@ import wave
 import numpy as np
 import soundfile as sf
 
+from . import aussprache
 from . import lang as langs
 
 SR = 24000
@@ -148,7 +149,7 @@ class SupertonicTTS:
         if name not in self.styles:
             self.styles[name] = self.tts.get_voice_style(voice_name=name)
         # „…“ und andere Zeichen, die Supertonic nicht kennt, brechen sonst das ganze Video ab
-        text = text.translate(QUOTES)
+        text = aussprache.respell(text.translate(QUOTES), voice.get("lang", "en"))
         for c in self.tts.model.text_processor.validate_text(text)[1]:
             text = text.replace(c, " ")
         text = text.strip()

@@ -246,6 +246,9 @@ Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab
 
 Bei CC BY und CC BY-SA steht die Namensnennung automatisch in der Beschreibung zum Video.
 
+Spricht Supertonic ein deutsches Wort falsch aus, hilft oft eine andere Schreibweise nur für die Stimme. Die Liste steht in
+`rvf/aussprache.py`, die Untertitel bleiben unverändert.
+
 **Qualität:** Jede Sprache wurde vorgelesen und mit einer Spracherkennung zurückgelesen. Das prüft nur, ob man die Wörter
 versteht, nicht ob es natürlich klingt. Muttersprachler haben nichts davon geprüft, auch nicht die kurzen Einblendungen
 wie „Folgt für Teil 2“ (`rvf/lang_data.py`).
