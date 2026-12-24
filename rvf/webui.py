@@ -64,13 +64,18 @@ class _Making:
     """Fortschritt und Abbruch für rvf/presets.py, dieselben Methoden wie storygen.NullJob."""
 
     def __init__(self, job, progress):
-        self.job, self.progress = job, progress
+        self.job, self.progress, self.label, self.part = job, progress, "", 0
 
     def step(self, label, done=0, total=0):
-        self.progress("Story: " + label, 2)
+        """Der Start des Modells zählt bis 4 %, das Schreiben bis 6 %."""
+        self.label, self.part = label, done / total if total else 0
+        if label.startswith(llm.START):
+            self.progress(label, 1 + 3 * llm.start_part())
+        else:
+            self.progress("Story: " + label, 4 + 2 * self.part)
 
     def show(self, text):
-        pass
+        self.progress(f"Story: {self.label}, {len(text.split())} Wörter", 4 + 2 * self.part)
 
     def cancelled(self):
         return bool(self.job.get("cancel"))

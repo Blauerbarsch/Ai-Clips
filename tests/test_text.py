@@ -168,7 +168,7 @@ class Service(Base):
         self.assertEqual(llm.status()["state"], "standby")
         steps = []
         llm.chat("s", "<text>\nHallo.\n</text>", on_start=lambda: steps.append("start"))
-        self.assertEqual((steps, self.befehle), (["start"], ["start"]))
+        self.assertEqual((set(steps), self.befehle), ({"start"}, ["start"]))
         FakeOllama.loaded.clear()
         self.assertTrue(llm.stop_service())
         self.assertEqual(self.befehle, ["start", "stop"])
@@ -279,11 +279,26 @@ class Wish(Base):
         self.assertEqual(short("sehr lang " * 20)[0], "Ein kurzer Titel über Kaffee")
 
     def test_short_story_gets_a_second_try(self):
-        answers = iter(["Titel eins ist da\n\n" + "wort " * 40, "Titel zwei ist da\n\n" + "wort " * 100])
+        answers = iter(["Titel eins ist da\n\n" + "Worte " * 30, "Titel zwei ist da\n\n" + "Worte " * 72])
         FakeOllama.reply = staticmethod(lambda d: next(answers) if "proofreader" not in d["messages"][0]["content"]
                                         else auto_reply(d))
         title, body = storygen.write_story("Kaffee", 30, language="de")
-        self.assertEqual((title, textproc.count_words(body)), ("Titel zwei ist da", 100))
+        self.assertEqual((title, textproc.count_words(body)), ("Titel zwei ist da", 72))
+
+    def test_too_long_story_is_shortened(self):
+        asked = []
+
+        def reply(d):
+            if "proofreader" in d["messages"][0]["content"]:
+                return auto_reply(d)
+            asked.append(d["messages"][1]["content"])
+            return "Titel ist jetzt da\n\n" + "Worte " * (204 if len(asked) == 1 else 125)
+        FakeOllama.reply = staticmethod(reply)
+        _, body = storygen.write_story("Rache", 60, 2, "de", speed=1.0, voice="st_M1")
+        self.assertEqual((len(asked), textproc.count_words(body)), (2, 125))
+        self.assertIn("Worte Worte", asked[1])                       # der Entwurf geht zum Kürzen mit
+        goal = int(re.search(r"it must have (\d+)", asked[1])[1])
+        self.assertTrue(90 <= goal <= 150, goal)
 
     def test_loading_hint_goes_away_with_the_first_word(self):
         task = textapi.Task()
@@ -293,7 +308,20 @@ class Wish(Base):
         for loaded in (False, True):
             FakeOllama.loaded = {llm.settings()["model"]} if loaded else set()
             llm.chat("s", "<text>\nHallo.\n</text>", **storygen.hooks(task))
-        self.assertEqual(steps, [llm.START, "Schreibe Story"])     # beim zweiten Mal ist das Modell schon da
+        self.assertTrue(steps[0].startswith(llm.START + ", noch etwa"), steps)
+        self.assertEqual(steps[1:], ["Schreibe Story"])     # beim zweiten Mal ist das Modell schon da
+
+    def test_start_shows_a_countdown(self):
+        FakeOllama.loaded, seen = set(), []
+        FakeOllama.reply = staticmethod(lambda d: time.sleep(2.5) or auto_reply(d))
+        with mock.patch.dict(llm._EXPECT, warm=100):
+            llm.chat("s", "<text>\nHallo.\n</text>", on_start=lambda: seen.append((llm.start_label(), llm.start_part())),
+                     on_ready=lambda: seen.append(("bereit", 1)))
+            self.assertLess(llm._EXPECT["warm"], 10)         # gemessen für das nächste Mal
+        self.assertGreaterEqual(len(seen), 3)
+        self.assertEqual(seen[-1], ("bereit", 1))            # danach überschreibt nichts mehr die Anzeige
+        self.assertEqual(seen, sorted(seen, key=lambda x: x[1]))
+        self.assertIsNone(llm._START["since"])
 
     def test_title_is_not_told_twice(self):
         t = "Bin ich das Arschloch, weil ich ging?"
@@ -302,7 +330,8 @@ class Wish(Base):
             self.assertEqual(storygen.without_title(t, body), body)
 
     def test_length_fits_the_voice(self):
-        self.assertAlmostEqual(storygen.words_per_second("de", 1.2), 3.78, 1)     # deutsche Stimmen sprechen schneller
+        self.assertAlmostEqual(storygen.words_per_second("de", 1.0, "st_M1"), 2.7, 1)
+        self.assertGreater(storygen.words_per_second("de", 1.0, "de_thorsten"), 3)        # Piper spricht schneller
         self.assertEqual(storygen.words_per_second("en", 1.35), 2.7)
 
     def test_proofreading_repairs_or_keeps(self):

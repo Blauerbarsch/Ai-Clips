@@ -30,9 +30,12 @@ def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, s
 
 
 def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick, show, lines):
-    def starting():
-        log(f"    {llm.START} …")
-        show(llm.START, 0)
+    told = []
+
+    def starting():         # kommt während des Starts jede Sekunde
+        if not told:
+            told.append(log(f"    {llm.START} …"))
+        show(llm.start_label(), 0.2 * llm.start_part())
     wait = {"cancelled": tick, "on_start": starting}
     llm.require(starting, tick)
     texts = [title] + sentences
@@ -60,10 +63,10 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     head = llm.chat_json(system + "\n\nSTEP 1: Define only the head of the plan (the recurring characters, 1 to 5, and the "
                          "other fields of the schema). No scenes yet. Use short lowercase character ids.",
                          f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7,
-                         on_ready=lambda: show("Szenenplan: Figuren", 0), **wait)
+                         on_ready=lambda: show("Szenenplan: Figuren", 0.2), **wait)
     cast = {c["id"]: {k: v for k, v in c.items() if k != "id" and v not in ("none", "None")}
             for c in head["cast"]} if keyed else head["cast"]
-    show("Szenenplan: Figuren", 0.05)
+    show("Szenenplan: Figuren", 0.25)
     hint = llm.slow_hint()
     if hint:
         log(f"    {hint}")
@@ -74,7 +77,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
               "required": ["scenes"], "additionalProperties": False}
     for a in range(0, n, size):
         b = min(a + size, n)
-        show(f"Szenenplan: Satz {a + 1} von {n}", 0.05 + 0.95 * a / n)
+        show(f"Szenenplan: Satz {a + 1} von {n}", 0.25 + 0.75 * a / n)
         if n > size:
             log(f"    Szenenplan: Satz {a + 1} bis {b} von {n}")
         lines = "\n".join(f"[{i}] {texts[i]}" for i in range(a, b))
@@ -118,7 +121,7 @@ def _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, 
     def ask(wanted):
         def live(text):
             read(text.rpartition("\n")[0], wanted)
-            show(f"Szenenplan: Satz {min(n, len(done) + 1)} von {n}", 0.05 + 0.95 * len(done) / n)
+            show(f"Szenenplan: Satz {min(n, len(done) + 1)} von {n}", 0.25 + 0.75 * len(done) / n)
         first = wanted[0]
         before = "\n".join(f"[{i + 1}] {texts[i]}" + (f"\n{i + 1} |{done[i]}" if i in done else "") for i in range(max(0, first - 2), first))
         read(llm.chat(system, (f"Just before (already planned):\n{before}\n\n" if before else "")

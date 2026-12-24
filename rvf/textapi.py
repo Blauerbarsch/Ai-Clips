@@ -57,14 +57,14 @@ def _run(task, d, cfg):
     if op == "write":
         if not (d.get("prompt") or "").strip():
             raise llm.LLMError("Bitte beschreibe kurz, worum es gehen soll.")
-        llm.require(lambda: task.step(llm.START), task.cancelled)
+        llm.require(lambda: task.step(llm.start_label()), task.cancelled)
         # Steht die Länge im Wunsch („3 Parts, ca. 3 Minuten“), gilt sie. Die Oberfläche stellt sich danach darauf ein.
         parts, per, told = storygen.read_wish(d["prompt"], _parts(d), float(d.get("part_seconds") or 60))
         prof = cfg["profiles"].get(d.get("profile")) or {}
         lang = storygen.lang_code(d.get("language"), textedit.detect_language(d["prompt"]))
         title, body = storygen.write_story(d["prompt"], per * parts, parts, lang,
                                            prof.get("display_name", ""), job=task,
-                                           speed=float(d.get("speed") or 0) or None)
+                                           speed=float(d.get("speed") or 0) or None, voice=d.get("voice") or "")
         return {"title": title, "body": body, "source": None, "language": lang, "words": textedit.count(body),
                 **({"parts": parts, "part_seconds": per} if told else {})}
     if op == "split":

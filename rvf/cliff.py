@@ -7,7 +7,7 @@ import re
 from . import llm
 
 TURN = re.compile(r"\W*(?:plötzlich|doch|aber|dann|bis|da\b|but|then|suddenly|until|and then|und dann)", re.I)
-REACH = 0.25          # so weit darf ein Schnitt vom Gleichmaß abweichen, gemessen an der Länge eines Parts
+REACH = 0.2           # so weit darf ein Schnitt vom Gleichmaß abweichen, gemessen an der Länge eines Parts
 
 
 def _near(sizes, n, k, first):

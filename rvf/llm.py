@@ -29,7 +29,7 @@ DEFAULTS = {
 }
 
 
-START = "Sprachmodell startet, das kann beim ersten Mal etwa 2 Minuten dauern"
+START = "Sprachmodell startet"          # so beginnt jede Anzeige aus start_label()
 
 
 class LLMError(RuntimeError):
@@ -147,19 +147,70 @@ def require(on_start=None, cancelled=None):
         why = service.blocked()
         if why:
             raise Unavailable(why)
-        if on_start:
-            on_start()
+        _START["since"] = None
+        ticker = _Starting(on_start or (lambda: None), "cold")
 
         def check():
             if cancelled and cancelled():
                 raise Cancelled("Abgebrochen.")
-        if not service.start(lambda: _probe(st) is not None, check):
+        try:
+            up = service.start(lambda: _probe(st) is not None, check)
+        finally:
+            ticker.stop()
+        if not up:
             raise Unavailable("Das Sprachmodell ließ sich nicht starten. Starte „Ollama“ von Hand und klick dann noch "
                               "einmal.")
         st = status()
     if st["state"] != "ready":
         raise Unavailable(st["message"])
     return st
+
+
+# ---------------------------------------------------------------- Anzeige, während das Modell startet
+_START = {"since": None, "expect": 0}
+_EXPECT = {"cold": 130, "warm": 12}      # Sekunden bis zum ersten Wort: Dienst war aus / nur das Modell war entladen
+
+
+def start_part():
+    """Geschätzter Fortschritt des Starts, 0 bis 1."""
+    t = _START["since"]
+    return min(0.97, (time.monotonic() - t) / _START["expect"]) if t else 0.0
+
+
+def start_label():
+    left = _START["expect"] * (1 - start_part()) if _START["since"] else 0
+    if left <= _START["expect"] * 0.04:
+        return START + ", gleich geht es los"
+    return f"{START}, noch etwa {max(5, -int(-left // 5) * 5)} Sekunden"
+
+
+class _Starting:
+    """Ruft on_start() jede Sekunde auf, damit die Anzeige weiterläuft, obwohl der Dienst noch nicht antwortet."""
+
+    def __init__(self, on_start, kind):
+        self.on_start, self.kind, self.lock, self.done = on_start, kind, threading.Lock(), threading.Event()
+        if _START["since"] is None:
+            _START.update(since=time.monotonic(), expect=_EXPECT[kind], kind=kind)
+        on_start()
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _loop(self):
+        while not self.done.wait(1):
+            with self.lock, contextlib.suppress(Exception):      # ein Abbruch wirkt im Hauptablauf, nicht hier
+                if not self.done.is_set():
+                    self.on_start()
+
+    def stop(self):
+        """Danach kommt garantiert kein on_start() mehr."""
+        with self.lock:
+            self.done.set()
+
+    def ready(self):
+        """Das erste Wort ist da. Merkt sich die Dauer für die nächste Schätzung."""
+        self.stop()
+        if _START["since"]:
+            _EXPECT[_START["kind"]] = max(5, time.monotonic() - _START["since"])
+        _START["since"] = None
 
 
 # ---------------------------------------------------------------- Grafikkarte: immer nur einer
@@ -237,13 +288,11 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
         require()
         return _claude(s, system, user, schema, max_tokens)
     with _CALL:
-        told = []
-        api = require(on_start and (lambda: (told.append(1), on_start())), cancelled)["api"]
+        api, ticker = require(on_start, cancelled)["api"], None
         service.touch()
         if on_start and api == "ollama" and not _loaded(s):
-            if not told:
-                on_start()
-            on_text = _first(on_ready, on_text)
+            ticker = _Starting(on_start, "warm")
+            on_text = _first(lambda: (ticker.ready(), on_ready and on_ready()), on_text)
         try:
             fn = _ollama if api == "ollama" else _openai
             text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled)
@@ -256,6 +305,9 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
                                   "Klick nach dem Spielen noch einmal.") from e
             raise Unavailable(f"Die Verbindung zum lokalen Modell ist abgebrochen ({e}).") from e
         finally:
+            if ticker:
+                ticker.stop()
+                _START["since"] = None
             service.touch()
     text = _strip_thinking(text)
     if not text:

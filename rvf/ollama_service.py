@@ -30,7 +30,9 @@ GAME_FILE = os.path.join(os.path.expanduser("~"), ".local", "share", "kopf", "sp
 GAME = "spielmodus"   # steht statt der InvocationID im Merker, solange ein Spiel unseren Lauf unterbricht
 GAME_TEXT = ("Der Spielmodus ist an, deshalb bleibt das Sprachmodell aus. Beende das Spiel und klick dann noch einmal.")
 MARKER = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "ollama_started")   # überlebt einen Neustart
-IDLE = 180            # so viele Sekunden ohne Anfrage, dann wird gestoppt
+IDLE = 900            # so viele Sekunden ohne Anfrage, dann wird gestoppt. Der Grafikspeicher ist schon vorher frei: vor dem
+                      # Rendern und nach KEEP_ALIVE. Nach einem Neustart des Containers dauert die erste Antwort fast 2 Minuten
+                      # (die Grafikkarten-Programme werden neu übersetzt), deshalb nicht nach jedem Video stoppen.
 NEED_GB = 8           # freier Grafikspeicher für gemma4:12b
 NEED_SMALL = {"gemma4:e4b-it-qat": 6, "gemma4:e4b": 6, "gemma4:e2b-it-qat": 4, "gemma4:e2b": 4}
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

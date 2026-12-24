@@ -260,10 +260,10 @@ def job(base, cfg, preset_id, *, language=None, topic="", settings=None, log=pri
         v = langs.profile_voice(prof, lang, cfg["global"]["models_dir"])
         voice, speed = v["voice"], speed or v.get("speed", 1.0)
     task = task or storygen.NullJob()
-    llm.require(lambda: task.step(llm.START), task.cancelled)
+    llm.require(lambda: task.step(llm.start_label()), task.cancelled)
     log(f"    Preset „{p['name']}“, Thema: {topic or 'frei erfunden'}")
     title, body = storygen.write_story(_prompt(p, topic), p["part_seconds"] * p["parts"], p["parts"], lang, prof.get("display_name", ""),
-                                       job=task, speed=float(speed), kind=p["kind"], shape=p["shape"])
+                                       job=task, speed=float(speed), voice=voice, kind=p["kind"], shape=p["shape"])
     _remember(base, p, topic)
     sub = (p["subreddit"].split("/") * 2)[lang == "de"] if p["subreddit"] else ""
     return {"story": title + "\n" + body, "language": lang, "source": {"kind": "preset", "subreddit": sub, "fiction": p["kind"] == "reddit"},

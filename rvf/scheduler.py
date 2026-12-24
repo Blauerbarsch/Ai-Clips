@@ -101,7 +101,7 @@ def _spoken(words, params):
         speed = float(params.get("speed") or 0) or None
     except (TypeError, ValueError):
         speed = None
-    return words / storygen.words_per_second(params.get("language"), speed)
+    return words / storygen.words_per_second(params.get("language"), speed, params.get("voice"))
 
 
 # ---------------------------------------------------------------- Zeitfenster

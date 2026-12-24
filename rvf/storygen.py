@@ -9,7 +9,9 @@ from . import llm
 from .textproc import count_words, tail
 
 WORDS_PER_SECOND = 2.7   # Kokoro (Englisch) mit dem Tempo der Profile
-GERMAN_AT_1 = 3.15       # gemessen bei Tempo 1.2 mit Satzpausen: Supertonic 3,8 und Thorsten 3,9 Wörter pro Sekunde
+# Gemessen mit Satzpausen bei Tempo 1.0. Zeichen pro Sekunde schwanken je Text nur um 2 bis 3 %, Wörter um 6 %.
+RATES = {"piper": {"words": 3.4, "chars": 19.5}, "": {"words": 2.7, "chars": 15.5}}
+SPEED = 1.05             # Tempo der meisten Profile
 LANGUAGES = langs.LLM_NAMES
 
 STYLE = ("You write gripping first-person stories in the style of popular Reddit story posts, to be read aloud by a "
@@ -46,11 +48,29 @@ OUTLINE = {"type": "object", "properties": {
     "required": ["title", "people_and_places", "beats"], "additionalProperties": False}
 
 
-def words_per_second(language, speed=None):
+def _engine(voice):
+    return ((langs.VOICES.get(voice or "") or {}).get("spec") or {}).get("engine", "")
+
+
+def words_per_second(language, speed=None, voice=""):
     """Wie viele Wörter pro Sekunde die Stimme schafft. Dieselbe Rechnung steht als wps() in webui.html."""
-    if lang_code(language) == "de":
-        return GERMAN_AT_1 * (speed or 1.2)
+    engine = _engine(voice)
+    if lang_code(language) == "de" or engine in ("supertonic", "qwen"):
+        return RATES.get(engine, RATES[""])["words"] * (speed or SPEED)
     return WORDS_PER_SECOND             # das Tempo der englischen Profile gleicht nur langsame Stimmen aus
+
+
+def spoken_seconds(text, language, speed=None, voice=""):
+    """Geschätzte Sprechdauer. Bei Deutsch und Englisch nach Zeichen, das ist genauer als nach Wörtern."""
+    engine, code = _engine(voice), lang_code(language)
+    if code == "de" or code == "en" and engine in ("supertonic", "qwen"):
+        return len(" ".join(text.split())) / RATES.get(engine, RATES[""])["chars"] / (speed or SPEED)
+    return count_words(text) / words_per_second(language, speed, voice)
+
+
+def _overhead(title, parts, seconds):
+    """Sekunden, die nicht zur Story gehören: Titel mit Pause in jedem Part, „Teil 2“ und „Folgt für Teil 2“."""
+    return parts * (seconds(title) + 0.7) + (parts - 1) * 3.6
 
 
 class NullJob:
@@ -74,8 +94,8 @@ def lang_code(language, default="en"):
 def hooks(job):
     """Rückfragen des Sprachmodells an den Auftrag: abgebrochen? wartet? startet? bereit?"""
     before = getattr(job, "label", "")
-    return {"cancelled": job.cancelled, "on_start": lambda: job.step(llm.START),
-            "on_ready": lambda: job.step(before if before and before != llm.START else "Schreibe"),
+    return {"cancelled": job.cancelled, "on_start": lambda: job.step(llm.start_label()),
+            "on_ready": lambda: job.step(before if before and not before.startswith(llm.START) else "Schreibe"),
             "on_wait": lambda: job.step("Warte, bis das Video fertig gerendert ist")}
 
 
@@ -124,7 +144,7 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=ST
         job.step(f"Schreibe Abschnitt {i + 1} von {total}", i, total)
         last = i == len(beats) - 1
         have = count_words(body)
-        per = max(60, goals[i] - have if goals[i] else round((main - have) / (len(beats) - i)))   # gleicht frühere Längen aus
+        per = max(40, goals[i] - have if goals[i] else round((main - have) / (len(beats) - i)))   # gleicht frühere Längen aus
         end = ("Stop after this section, do not end the story yet." if not last else
                "End the post here, before anything is resolved: the author asks the readers for their judgement. Do not "
                "write any edit or update yet." if epilogue else "Bring the story to a satisfying end.")
@@ -143,7 +163,7 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=ST
         job.show(body)
     if epilogue:
         job.step(f"Schreibe Abschnitt {total} von {total}", total - 1, total)
-        per = max(60, words - count_words(body))
+        per = max(40, words - count_words(body))
         user = (f"{head}The post ends like this:\n...{tail(body, 200)}\n\n"
                 f"Now write ONLY what the author added to the post later, about {per} words in total:\n"
                 "- one paragraph that starts with \"EDIT:\" (a few hours later: reacts to the comments, adds a detail that "
@@ -163,7 +183,7 @@ def _sized(job, user, words, before, style=STYLE):
     """Ein Abschnitt; liegt die Länge weit daneben, ein zweiter Versuch, der bessere gewinnt."""
     prefix = before + "\n\n" if before else ""
     res = ask(job, style, user, words, prefix=prefix)
-    if not 0.7 * words <= count_words(res) <= 1.5 * words:
+    if not 0.75 * words <= count_words(res) <= 1.25 * words:
         again = ask(job, style, f"{user}\n\nYour last try had {count_words(res)} words. It has to be about {words} words.",
                     words, prefix=prefix)
         res = min(res, again, key=lambda t: abs(count_words(t) - words))
@@ -282,13 +302,22 @@ def read_wish(prompt, parts=0, part_seconds=60):
     return n, max(15, round(per)), True
 
 
-def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None, kind="reddit", shape=""):
-    """kind: Erzählweise aus STYLES. shape: fester Aufbau aus einem Preset, zusätzlich zum Wunsch."""
+def write_story(prompt, seconds_total, parts=1, language="English", channel="", job=None, speed=None, kind="reddit", shape="", voice=""):
+    """seconds_total: Länge aller Parts zusammen, mit Titel und Ansagen. kind: Erzählweise aus STYLES.
+    shape: fester Aufbau aus einem Preset, zusätzlich zum Wunsch."""
     job, style = job or NullJob(), STYLES[kind]
     language = lang_code(language)
     parts = max(1, int(parts or 1))
-    # 8 % gehen für Titel, Teil-Ansagen und Pausen drauf
-    words = max(60, int(seconds_total * 0.92 * words_per_second(language, speed)))
+    short = seconds_total / parts <= 45      # bei kurzen Parts frisst ein langer Titel zu viel Zeit
+    title_words = 9 if short else 14
+    wps = words_per_second(language, speed, voice)
+    words = max(35 * parts, int((seconds_total - _overhead("", parts, lambda _: title_words / wps)) * wps))
+
+    def ratio(title, body):
+        """Geschätzte Länge des ganzen Videos im Verhältnis zur gewünschten."""
+        def secs(t):
+            return spoken_seconds(t, language, speed, voice)
+        return (secs(body) + _overhead(title, parts, secs)) / seconds_total
     wish = f"{shape}\n{prompt}"
     epilogue = kind == "reddit" and bool(_EDIT.search(wish))
     rules = [f"Wish of the creator (follow it; numbers about length are already taken care of): {prompt}"]
@@ -318,15 +347,27 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
 
     if words <= (300 if llm.is_local() else 4000) and not epilogue:
         job.step("Schreibe Story")
-        form = (f"{style}\nAnswer format: the title on the first line (one sentence, at most 14 words), then an empty line, "
-                "then the story.")
-        title, body = split_title(ask(job, form, idea, words))
-        if not 0.8 * words <= count_words(body) <= 1.4 * words:      # der bessere von zwei Versuchen gewinnt
+        form = (f"{style}\nAnswer format: the title on the first line (one sentence, at most {title_words} words), then an empty "
+                "line, then the story.")
+        if parts > 1:
+            idea += (f" Each of the {parts} episodes has about {round(words / parts)} words; the last sentence of an episode opens a "
+                     "question or a danger, and the answer comes in the next one. Do not number or announce the episodes.")
+        best = split_title(ask(job, form, idea, words))
+        for _ in range(2):                  # höchstens zweimal nachbessern, der beste Versuch gewinnt
+            r = ratio(*best)
+            if 0.88 <= r <= 1.1:
+                break
+            have = count_words(best[1])
+            goal = max(30, round(have - (r - 1) * seconds_total * wps))
+            how = "Leave out side details, keep the hook, the turning points and the ending" if goal < have else \
+                "Add concrete details and dialogue, no new storyline"
             with contextlib.suppress(llm.BadAnswer):
-                again = split_title(ask(job, form, f"{idea}\n\nYour last story had {count_words(body)} words. It has to be "
-                                                   f"about {words} words, without counting the title.", words))
-                title, body = min((title, body), again, key=lambda r: abs(count_words(r[1]) - words))
-        return finish(title, body)
+                again = split_title(ask(job, form, f"{idea}\n\nThis is your draft:\n<text>\n{best[0]}\n\n{best[1]}\n</text>\n\n"
+                                        f"It has {have} words, but it must have {goal}. {how}. Write the whole story again with "
+                                        f"about {goal} words, without counting the title.", words))
+                again = tuple(re.sub(r"</?text>", "", t).strip() for t in again)
+                best = min(best, again, key=lambda b: abs(ratio(*b) - 1))
+        return finish(*best)
     size = 420 if llm.is_local() else 1500
     n = max(1, round(words * (0.72 if epilogue else 1) / size))
     if parts > 1:                       # Abschnitte passend zu den Parts, damit die Cliffhanger stimmen
@@ -338,7 +379,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     episodes = "" if parts < 2 else (f" The {n} beats form {parts} episodes of {n // parts} each. The last beat of every episode except "
                                      "the last one ends on a cliffhanger: something is discovered, goes wrong or is about to happen, "
                                      "and the outcome comes only in the next beat.")
-    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most 18 words), the people "
+    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most {title_words} words), the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
                        f"what happens, with rising tension and {end}.{episodes}", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]

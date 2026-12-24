@@ -412,12 +412,12 @@ function setMode(m){MODE=m;document.querySelectorAll("#mode button").forEach(x=>
  $("textbox").hidden=m==="preset";$("rendert").textContent=m==="preset"?"Video erstellen":"Video rendern";$("err").textContent="";est()}
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{const from=MODE;setMode(b.dataset.m);if(MODE==="preset"&&from!=="preset")window.enterPresets?.();if(MODE==="lib")go("stories")});
 /* Wörter pro Sekunde, dieselbe Rechnung wie words_per_second() in rvf/storygen.py */
-function wps(lang,speed){return lang==="de"?3.15*(speed||1.2):2.7}
-function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+function wps(lang,speed,voice){const v=voice||"",p=/^de_/.test(v),s=/^(st|qw)_/.test(v);return lang==="de"||p||s?(p?3.4:2.7)*(speed||1.05):2.7}
+function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value,$("voice").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=MODE==="preset"?window.presetLength?.()||"":w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
- try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
+ try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value,voice:$("voice").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
    if(s.parts){const o=$("parts");if(![...o.options].some(x=>x.value===String(s.parts)))o.add(new Option(s.parts,s.parts));o.value=String(s.parts);$("secs").value=s.part_seconds;said=`Aus deinem Wunsch übernommen: ${s.parts} ${s.parts>1?"Parts":"Part"} zu je ${s.part_seconds} Sekunden.`}est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=said};
 /* Alle Felder eines Auftrags, für „Video rendern“ und „Einplanen“ */
@@ -444,7 +444,7 @@ function showSource(){const s=SOURCE&&SOURCE.kind!=="preset";$("srcinfo").hidden
 window.useStory=item=>{$("story").value=item.title+"\n"+item.body;STORY_ID=null;SOURCE=item.source||null;showSource();
  const prof=SOURCE&&SOURCE.kind!=="preset"&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
  if(prof&&OPT.profiles[prof[0]]){$("profile").value=prof[0];syncProfile()}
- if(item.body.split(/\s+/).length/wps($("lang").value)>(+$("secs").value||60))$("parts").value="auto";
+ if(item.body.split(/\s+/).length/wps($("lang").value,+$("speed").value,$("voice").value)>(+$("secs").value||60))$("parts").value="auto";
  setMode("own");go("create")};
 $("srcdel").onclick=()=>{SOURCE=null;showSource()};
 
@@ -471,7 +471,7 @@ function redditUrl(){const s=rname(),q=$("rq").value.trim(),sort=$("rsort").valu
 $("ropen").onclick=()=>{$("rerr1").textContent="";try{const sh=window.aiclipsShell,u=sh&&!rname()&&!$("rq").value.trim()?"https://www.reddit.com/":redditUrl();if(sh)sh.openReddit(u);else window.open(u,"_blank","noopener,noreferrer")}catch(e){$("rerr1").textContent=e.message}};
 $("rq").onkeydown=$("rsub").onkeydown=e=>{if(e.key==="Enter")$("ropen").click()};
 function rfill(p){RID=p.id||null;$("rform").hidden=false;$("rtitle").value=p.title;$("rbody").value=p.body;$("rauthor").value=p.author||"";$("rpsub").value=p.subreddit||"";$("rurl").value=p.url||"";$("rmsg").textContent="";rwords()}
-function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/wps($("lang").value,+$("speed").value));
+function rwords(){const w=$("rbody").value.split(/\s+/).filter(Boolean).length,s=Math.round(w/wps($("lang").value,+$("speed").value,$("voice").value));
  $("rinfo").textContent=`${w} Wörter, etwa ${s<90?s+" Sekunden":Math.round(s/60)+" Minuten"} gesprochen`+(s>600?". Mehr als 10 Parts gehen nicht: Sekunden pro Part erhöhen oder den Text kürzen.":s>60?`, etwa ${Math.ceil(s/60)} Parts zu 60 Sekunden`:"")}
 $("rbody").oninput=rwords;
 $("rpaste").oninput=async()=>{const text=$("rpaste").value;if(!text.trim())return;$("rerr2").textContent="";

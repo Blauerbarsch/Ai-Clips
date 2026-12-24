@@ -125,7 +125,7 @@ Adresse und Modell stellst du unter **Einstellungen → Sprachmodell** ein. LM S
 mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber selbst entladen.
 
 - **Automatisch an und aus (Linux mit systemd):** Ist der vorhandene Dienst `ollama.service` aus, startet AI Clips ihn, sobald du
-  ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
+  ihn brauchst, auch aus der Distrobox heraus. Etwa 15 Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
   wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
 - Gibt es diesen Dienst nicht (auch unter Windows), startet AI Clips das installierte oder das selbst eingerichtete Ollama.
 - Bei mehreren Parts endet jeder außer dem letzten an einer spannenden Stelle. Die Schnitte dürfen dafür etwas vom Gleichmaß abweichen.

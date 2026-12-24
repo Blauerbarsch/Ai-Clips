@@ -343,7 +343,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             planning("Szenenplan", 0)
             plan = cartoon_plan.plan(title, body_sents, prof, log, tick, planning)
             want = opts.get("parts") if str(opts.get("parts", "auto")).isdigit() else np.ceil(
-                sum(map(textproc.count_words, body_sents)) / storygen.words_per_second(lang, voice.get("speed"))
+                sum(map(textproc.count_words, body_sents)) / storygen.words_per_second(lang, voice.get("speed"), voice.get("voice"))
                 / max(10, g["max_part_seconds"] - 8))
             if int(want) > 1 and not plan.get("fallback"):
                 planning("Suche die Cliffhanger", 1)
