@@ -49,6 +49,19 @@ export const fontVars = (lang: string) => ({
 
 let ctx: CanvasRenderingContext2D | null = null;
 /** Größte Schriftgröße bis max, mit der der Text in eine Zeile der Breite width passt. */
+/** Wie weit ein Comic-Wort der Größe size höchstens von der Mitte weg darf, damit es auch beim Aufploppen
+ *  (Feder schießt über, Wort ist gedreht) ganz im Bild bleibt. Gleiche Rechnung wie in sprite3d.tsx. */
+export const wordShift = (word: string, size: number, lang: string, SW: number, max: number) => {
+  const room = word ? (size / fitSize(word, 9999, 100, lang)) * 100 * 0.68 + 80 : 0;
+  return Math.max(0, Math.min(max, SW / 2 - room));
+};
+
+/** Farbe für Comic-Wörter; Rot nicht auf rotem oder orangem Grund. */
+export const wordColor = (idx: number, bg?: string) => {
+  const c = ["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4];
+  return c === "#ff5252" && /red|orange|pink/.test(bg ?? "") ? "#fff" : c;
+};
+
 export const fitSize = (text: string, max: number, width: number, lang: string) => {
   ctx = ctx ?? document.createElement("canvas").getContext("2d");
   if (!ctx || !text) return max;

@@ -2,7 +2,7 @@
 import React from "react";
 import { AbsoluteFill, CalculateMetadataFunction, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, interpolate, random } from "remotion";
 import { Audio } from "@remotion/media";
-import { channelTag, comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts } from "./fonts";
+import { channelTag, comicFamily, fitSize, fontVars, isRtl, twoLines, upper, useFonts, wordColor, wordShift } from "./fonts";
 import { ComicActor } from "./aliens";
 import { Backdrop, Bubble, Comic, comic, INK, Particles, Pop, Punch, StageW } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
@@ -142,6 +142,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const bubbleAt = pos[sc.bubble_actor ?? ""];
   const partAt = pos[sc.particles_actor ?? ""] ?? Object.values(pos)[0] ?? { x: cx, y: 900, h: 1000 };
   const wordLeft = random(`w${idx}`) > 0.5;
+  const wsize = sc.word ? (sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140) : 0;
   return (
     <>
       <Back bg={sc.bg} setting={sc.setting} c1={c1} c2={c2} floor={floor} floorY={1480} burst={sc.burst} spin={sc.burst ? 6 + random(`s${idx}`) * 14 : 0} />
@@ -171,8 +172,8 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
         </Pop>
       )}
       {sc.word && (
-        <Pop at={beat} x={wordLeft ? cx - Math.min(260, SW * 0.24) : cx + Math.min(260, SW * 0.24)} y={sc.bubble ? 720 : 520} rot={wordLeft ? -10 : 10} wobble={6} damping={6}>
-          <Comic size={sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{upper(sc.word, lang)}</Comic>
+        <Pop at={beat} x={cx + (wordLeft ? -1 : 1) * wordShift(upper(sc.word, lang), wsize, lang, SW, Math.min(260, SW * 0.24))} y={sc.bubble ? 720 : 520} rot={wordLeft ? -10 : 10} wobble={6} damping={6}>
+          <Comic size={wsize} color={wordColor(idx, sc.bg)}>{upper(sc.word, lang)}</Comic>
         </Pop>
       )}
     </>
