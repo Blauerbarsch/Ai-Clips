@@ -16,9 +16,19 @@
       return { label: name, sub: native && native !== name ? native : "", find: v === "en" ? "en Englisch" : v, group: langReady(v) ? "Stimme geladen" : "Stimme noch nicht geladen" };
     },
   };
+  const voiceMenu = (lang, speed) => ({
+    groups: ["Frauen", "Männer"], foot: "Pfeil rechts: Stimme anhören",
+    row: (v, t) => {
+        const x = OPT && OPT.voice_info[v];
+        if (!x) return { label: t };
+        const p = packageOf(v), sample = `/api/voice_sample?voice=${v}&lang=${$(lang).value}&speed=${(+$(speed).value || 1).toFixed(2)}`;
+        return { label: x.name, sub: x.note, group: x.gender === "f" ? "Frauen" : "Männer",
+          tag: p.installed ? "geladen" : `nicht geladen, ${p.mb} MB`, ok: p.installed, play: p.installed ? sample : null };
+      },
+  });
   const MENUS = {
     lang: language, vlang: language, "tx-lang": language,
-    profile: { row: (v, t) => ({ label: OPT ? OPT.profiles[v].name : t, tag: v }) },
+    profile: { row: (v, t) => ({ label: OPT?.profiles[v]?.name || t, tag: v }) },
     format: { row: (v, t) => {
       const [ratio, rest = ""] = v.split(" ("), [w, h] = ratio.split(":").map(Number), k = 15 / Math.max(w, h);
       return { label: ratio, sub: rest.replace(")", ""), short: t,
@@ -26,17 +36,12 @@
     } },
     quality: plain({ "720p": "kleinere Datei", "1080p": "Standard", "1440p": "schärfer, größere Datei" }, { "720p": "720p", "1080p": "1080p", "1440p": "1440p" }),
     parts: { row: (v, t) => v === "auto" ? { label: "Automatisch", sub: "passend zur Länge", short: "Auto" } : { label: t } },
-    voice: {
-      groups: ["Frauen", "Männer"], foot: "Pfeil rechts: Stimme anhören",
-      row: (v, t) => {
-        const x = OPT && OPT.voice_info[v];
-        if (!x) return { label: t };
-        const p = packageOf(v), sample = `/api/voice_sample?voice=${v}&lang=${$("lang").value}&speed=${(+$("speed").value || 1).toFixed(2)}`;
-        return { label: x.name, sub: x.note, group: x.gender === "f" ? "Frauen" : "Männer",
-          tag: p.installed ? "geladen" : `nicht geladen, ${p.mb} MB`, ok: p.installed, play: p.installed ? sample : null };
-      },
-    },
+    voice: voiceMenu("lang", "speed"),
   };
+
+  /* Dieselben Menüs im Dialog des Planers (scheduler_ui.js) */
+  Object.assign(MENUS, { "pe-lang": language, "pe-format": MENUS.format, "pe-quality": MENUS.quality, "pe-parts": MENUS.parts, "pe-prof": MENUS.profile,
+    "pe-voice": voiceMenu("pe-lang", "pe-speed"), "pe-pre": { row: (v, t) => window.planPresetRow?.(v) || { label: t } } });
 
   const css = document.createElement("style");
   css.textContent = `

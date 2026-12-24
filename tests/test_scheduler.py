@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from rvf import comfy, llm, ollama_service, pcstate, scheduler
+from rvf import comfy, jobs, lang as langs, llm, ollama_service, pcstate, scheduler
 
 STORIES = {f"s{i}-{la}": {"title": f"Titel {i}", "body": "Wort " * 160, "lang": la, "profile": "drama" if i % 2 else "tifu"}
            for i in range(4) for la in ("de", "en")}
@@ -250,19 +250,62 @@ def test_preset_schreibt_erst_im_auftrag(w):
     w.add("2026-12-24T02:00", source={"kind": "preset", "preset": "p"})
     w.run("2026-12-24T02:05")
     p = w.jobs["j0"]["params"]
-    assert p["make"] == {"preset": "p", "topic": "", "language": ""} and p["title"] == "Preset P" and w.asked[-1] is True
+    assert p["make"]["preset"] == "p" and p["make"]["topic"] == "" and p["make"]["language"] == "de" and p["title"] == "Preset P" and w.asked[-1] is True
 
 
 def test_preset_mit_eigenen_einstellungen(w):
     own = {"parts": "2", "part_seconds": "45", "visual": "stick"}
     w.add("2026-12-24T02:00", source={"kind": "preset", "preset": "p", "settings": own})
     w.run("2026-12-24T02:05")
-    assert w.jobs["j0"]["params"]["make"]["settings"] == own
-    assert w.s._speech({"kind": "preset", "preset": "p", "settings": own}) == 90
+    got = w.jobs["j0"]["params"]["make"]["settings"]
+    assert (got["parts"], got["part_seconds"], got["visual"]) == ("2", 45, "stick") and "captions" not in got
+    assert w.s._speech(w.s._source({"kind": "preset", "preset": "p", "settings": own})) == 90
+    assert w.s._speech(w.s._source({"kind": "preset", "preset": "p", "settings": {"parts": "auto", "part_seconds": 30}})) == 60
+
+
+def full():
+    fmt = next(f for f in jobs.FORMATS if not f.startswith("9:16"))
+    voice = next(v for v, x in langs.VOICES.items() if "de" in x["langs"])
+    return {"visual": "stick", "format": fmt, "quality": "720p", "parts": "3", "part_seconds": "45", "voice": voice, "speed": "1.3", "captions": False}
+
+
+def test_alle_einstellungen_kommen_im_auftrag_an(w):
+    s = full()
+    w.add("2026-12-24T02:00", source={**LIB, "settings": s})
+    w.add("2026-12-24T03:00", source={"kind": "preset", "preset": "p", "topic": "Joghurt", "language": "de", "settings": {**s, "profile": "drama"}})
+    w.add("2026-12-24T04:00", source={"kind": "own", "params": {"story": "T\nText", "language": "de", "profile": "tifu", **s}})
+    w.run("2026-12-24T05:00")
+    want = {**s, "part_seconds": 45, "speed": 1.3}
+    a, b, c = (w.jobs[f"j{i}"]["params"] for i in range(3))
+    for got in (a, b["make"]["settings"], c):
+        assert {k: got[k] for k in want} == want
+    assert b["make"]["settings"]["profile"] == "drama" and b["make"]["topic"] == "Joghurt" and b["title"] == "Preset P: Joghurt"
+    assert a["profile"] in ("drama", "tifu") and c["profile"] == "tifu"
+
+
+def test_falsche_einstellungen_werden_abgelehnt(w):
+    english = next(v for v, x in langs.VOICES.items() if "de" not in x["langs"])
+    for bad in ({"visual": "weg"}, {"format": "x"}, {"quality": "9p"}, {"voice": "x"}, {"voice": english}, {"parts": "11"}, {"part_seconds": 5},
+                {"speed": "schnell"}, {"speed": 9}):
+        with pytest.raises(scheduler.PlanError):
+            w.add("2026-12-24T02:00", source={**LIB, "settings": bad})
+    w.s.has_voice = lambda lang, voice="": not voice
+    w.add("2026-12-24T02:00")
+    with pytest.raises(scheduler.PlanError, match="noch nicht geladen"):
+        w.add("2026-12-24T02:00", source={**LIB, "settings": full()})
+
+
+def test_alte_termine_laufen_weiter(w):
+    w.add("2026-12-24T02:00")
+    w.s.data["entries"][0]["source"] = {**LIB, "profile": "", "visual": "stick", "format": "", "quality": "720p"}
+    w.s._save()
+    w.boot()
+    w.run("2026-12-24T02:05")
+    assert (w.jobs["j0"]["params"]["visual"], w.jobs["j0"]["params"]["quality"]) == ("stick", "720p")
 
 
 def test_schaetzung_lernt(w):
-    src = {**LIB, "profile": "", "visual": "cartoon", "format": "", "quality": "1080p"}
+    src = w.s._source({**LIB, "settings": {"visual": "cartoon", "quality": "1080p"}})
     before, n = w.s.estimate(src)
     assert n == 0
     w.add("2026-12-24T02:00", count=2)

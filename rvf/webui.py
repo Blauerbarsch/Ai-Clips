@@ -220,8 +220,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
         check_render(params)
         return params
 
-    def has_voice(lang):
-        return any(langs.installed(cfg["global"]["models_dir"], v["package"]) for v in langs.VOICES.values() if lang in v["langs"])
+    def has_voice(lang, voice=""):
+        return any(langs.installed(cfg["global"]["models_dir"], v["package"]) for k, v in langs.VOICES.items()
+                   if lang in v["langs"] and voice in ("", k))
 
     plan = scheduler.Scheduler(os.path.join(base, "stories", "planer.json"), stories, preset_list,
                                lambda p: submit(p if p.get("make") else check_render(p)), rendering, not_now, check_own,
@@ -231,7 +232,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
 
     def plan_view(first, days):
         v = plan.view(first, days)
-        return {**v, "presets": [{k: p[k] for k in ("id", "name", "visual", "parts", "part_seconds")} for p in preset_list()], "windows_os": os.name == "nt",
+        return {**v, "presets": [{k: x for k, x in p.items() if k not in ("shape", "topics")} for p in preset_list()], "windows_os": os.name == "nt",
                 "autostart": pcstate.autostart()}
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
@@ -515,7 +516,6 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                        else "Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
                     if data.get("make"):        # Preset: Story und Video in einem Auftrag
-                        from . import presets
                         return self._send(200, {"id": submit(presets.order(base, cfg, data["make"]))})
                     return self._send(200, {"id": submit(check_render(data))})
                 if path.startswith("/api/plan/"):

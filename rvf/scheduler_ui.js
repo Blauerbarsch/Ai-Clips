@@ -38,9 +38,9 @@
 .pl-opt{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.pl-opt:last-child{border:0;padding-bottom:0}.pl-opt .tx{flex:1;min-width:0}.pl-opt .hint{display:block}
 .pl-m{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:13px}.pl-m span{color:var(--dim);font-size:11px;padding:4px 0}
 .pl-m button{all:unset;cursor:pointer;height:30px;border-radius:8px}.pl-m button:hover{background:var(--pan2)}.pl-m button.on{background:var(--acc);color:#17110b;font-weight:700}.pl-m button:disabled{color:var(--dim);opacity:.5;cursor:default;background:none}.pl-m button.today:not(.on){box-shadow:inset 0 0 0 1px var(--hov)}
-.pl-dlg{max-width:680px;max-height:92vh;overflow:auto}.pl-when{display:grid;grid-template-columns:260px 1fr;gap:20px;margin-top:14px}
+.pl-dlg{max-width:680px;max-height:96vh;overflow:auto}.pl-dlg.wide{max-width:900px;width:calc(100vw - 32px)}.pl-cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:26px;margin-top:14px}.pl-cols label{margin-top:10px}.pl-when{display:grid;gap:14px;align-content:start}
 .pl-warn{color:var(--warn);font-size:13px;margin:4px 0 0}
-@media (max-width:640px){.pl-when{grid-template-columns:1fr}}` }));
+@media (max-width:760px){.pl-cols{grid-template-columns:minmax(0,1fr)}}` }));
 
   const page = $("pg-planer");
   page.innerHTML = `<div class="li" id="pl-top"><span class="dot" id="pl-dot"></span><div class="tx"><b id="pl-state" style="white-space:normal" role="status">Lade …</b><span class="hint" id="pl-sub" style="display:block"></span></div><button class="btn" id="pl-pause"></button></div>
@@ -54,7 +54,7 @@
    <h2>Wenn der PC aus ist</h2><div class="card" id="pl-off"></div>`;
   const dlg = document.createElement("dialog"); dlg.className = "pl-dlg"; document.body.append(dlg);
   const head = t => `<div style="display:flex;align-items:center;margin-bottom:10px"><b style="font-size:17px">${esc(t)}</b><span class="sp"></span><button type="button" class="ib" data-x aria-label="Schließen">${ICON("x")}</button></div>`;
-  const show = (t, html) => { dlg.setAttribute("aria-label", t); dlg.innerHTML = head(t) + html; dlg.querySelector("[data-x]").onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); window.dressFields?.(dlg); };
+  const show = (t, html) => { dlg.setAttribute("aria-label", t); dlg.innerHTML = head(t) + html; dlg.classList.toggle("wide", !!dlg.querySelector(".pl-form")); dlg.querySelector("[data-x]").onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); window.dressFields?.(dlg); };
   const act = async (a, b) => { try { await post(a, b); await load(); return true; } catch (e) { toast("Das ging nicht", e.message, "bad"); return false; } };
 
   let P = null, SEEN = "", SET = "", N = +localStorage.planDays || (innerWidth < 760 ? 1 : 7), FROM = null, DRAG = null, scrolled = false;
@@ -209,55 +209,114 @@
   const night = () => { const d = mins(P.now) < 115 ? today() : plus(today(), 1); return day(d) + "T02:00"; };
   const options = (list, v) => list.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("");
 
+  /* Linke Hälfte des Dialogs: was für ein Video. S hält alle Werte, draw() baut die Felder für die gewählte Quelle neu. */
+  function videoFields(source, kind, changed) {
+    const own = source?.kind === "own" ? source.params : null, given = own || source?.settings || {}, preset = id => P.presets.find(p => p.id === id);
+    const first = preset(source?.preset) || P.presets[0];
+    const S = { visual: "cartoon", parts: "auto", part_seconds: 60, format: OPT.formats[0], quality: "1080p", captions: true, voice: "", speed: "",
+      language: source?.language || own?.language || first?.lang || localStorage.lang || "de", preset: first?.id, topic: source?.topic || "", story: own?.story || "",
+      profile: given.profile || source?.profile || (source?.kind === "library" ? "" : first?.profile || Object.keys(OPT.profiles)[0]) };
+    /* Stil und Länge folgen dem Vorschlag des Presets, bis man selbst etwas wählt. Eine selbst gewählte Stimme bleibt beim Wechsel. */
+    let look = !!(given.visual || given.parts), mine = !!given.voice;
+    const suggest = p => { for (const k of ["visual", "parts", "part_seconds", "format", "quality", "captions"]) if (p[k] !== undefined && p[k] !== "") S[k] = p[k]; };
+    const voice = p => { const v = OPT.profiles[S.profile]?.voices[S.language], fits = p?.voice && voicesFor(S.language).includes(p.voice);
+      S.voice = fits ? p.voice : v?.voice || ""; S.speed = (fits && p.speed) || v?.speed || ""; };
+    if (first && kind() === "preset") suggest(first);
+    for (const [k, v] of Object.entries(given)) if (k in S && v !== "" && v != null) S[k] = v;
+    if (!mine) voice(kind() === "preset" ? first : null);
+
+    const pick = (id, label, items, value) => `<div><label for="${id}">${label}</label><select id="${id}">${options(items, value)}</select></div>`;
+    const num = (id, label, a, v) => `<div><label for="${id}">${label}</label><input id="${id}" type="number" ${a} value="${v}"></div>`;
+    const top = {
+      preset: () => `<label for="pe-pre" style="margin-top:0">Preset</label><select id="pe-pre">${options(P.presets.map(p => [p.id, p.name]), S.preset)}</select>
+        <label for="pe-topic">Thema</label><div style="display:flex;gap:6px"><input id="pe-topic" type="text" maxlength="300" style="flex:1;min-width:0" value="${esc(S.topic)}" placeholder="Leer lassen: jedes Video bekommt ein anderes"><button type="button" class="btn" id="pe-dice">Vorschlag</button></div>`,
+      library: () => '<p class="hint" style="margin:0">Nimmt jedes Mal eine Story, aus der noch kein Video entstanden ist.</p>',
+      own: () => `<label for="pe-story" style="margin-top:0">Story (erste Zeile = Titel)</label><textarea id="pe-story" rows="5" style="min-height:0;height:120px">${esc(S.story)}</textarea>`,
+    };
+    function draw() {
+      const k = kind(), langs = k === "library" ? [["de", langName("de")], ["en", langName("en")]] : langItems(), box = $("pe-video");
+      if (!langs.some(l => l[0] === S.language)) { S.language = "de"; mine = false; voice(); }
+      if (k !== "library" && !S.profile) { S.profile = (k === "preset" && preset(S.preset)?.profile) || Object.keys(OPT.profiles)[0]; if (!mine) voice(); }
+      const voices = voicesFor(S.language).map(v => [v, OPT.voice_info[v].name]), auto = !S.voice || (k === "library" && !S.profile);
+      const parts = [...new Set(["auto", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(String))];
+      box.innerHTML = top[k]() + `<div class="row3">${pick("pe-look", "Stil", OPT.looks.map(l => [l.id, l.name]), S.visual)}${pick("pe-parts", "Parts", parts.map(n => [n, n === "auto" ? "Automatisch" : n]), String(S.parts))}${num("pe-secs", "Sek. pro Part", 'min="15" max="180" step="5"', S.part_seconds)}</div>
+       <div class="row">${pick("pe-lang", "Sprache", langs, S.language)}${pick("pe-prof", k === "library" ? "Thema" : "Kanal / Profil", [...(k === "library" ? [["", "Alle"]] : []), ...Object.entries(OPT.profiles).map(([id, v]) => [id, v.name])], S.profile)}</div>
+       <div class="row"><div><label for="pe-voice">Stimme</label><div style="display:flex;gap:6px;align-items:center"><select id="pe-voice">${options([...(auto ? [["", "Passend zum Thema"]] : []), ...voices], S.voice)}</select><button type="button" class="ib" id="pe-play" title="Hörprobe" aria-label="Hörprobe">${ICON("play")}</button></div></div>${num("pe-speed", "Tempo", 'min="0.6" max="2" step="0.05"', S.speed)}</div>
+       <div id="pe-pkg" class="hint" style="margin:8px 0 0" hidden></div>
+       <div class="row">${pick("pe-format", "Format", OPT.formats.map(f => [f, f.replace(/ \((.*?)[,)].*$/, " $1")]), S.format)}${pick("pe-quality", "Auflösung", OPT.quality.map(q => [q, q]), S.quality)}</div>
+       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span>Untertitel</span>${toggle("pe-cap", S.captions, "Untertitel")}</div>`;
+      window.dressFields?.(box);
+      const on = (id, key, after) => { $(id).onchange = () => { S[key] = $(id).value; after?.(); changed(); }; };
+      const chosen = () => { look = true; }, again = () => { mine = false; voice(k === "preset" ? preset(S.preset) : null); if (k === "library" && !S.profile) S.voice = S.speed = ""; draw(); };
+      on("pe-look", "visual", chosen); on("pe-parts", "parts", chosen); on("pe-secs", "part_seconds", chosen); on("pe-format", "format"); on("pe-quality", "quality"); on("pe-speed", "speed");
+      on("pe-lang", "language", again); on("pe-prof", "profile", () => { if (!mine) again(); });
+      on("pe-voice", "voice", () => { mine = !!S.voice; if (!S.voice) S.speed = ""; else if (!S.speed) S.speed = 1.1; $("pe-speed").value = S.speed; pkg(); });
+      $("pe-cap").onclick = () => { S.captions = !S.captions; $("pe-cap").classList.toggle("on", S.captions); $("pe-cap").setAttribute("aria-checked", S.captions); };
+      $("pe-play").onclick = () => play(`/api/voice_sample?voice=${S.voice}&lang=${S.language}&speed=${(+S.speed || 1).toFixed(2)}`, $("pe-play"));
+      if (k === "own") $("pe-story").oninput = () => { S.story = $("pe-story").value; changed(); };
+      if (k === "preset") {
+        $("pe-topic").oninput = () => { S.topic = $("pe-topic").value; };
+        $("pe-dice").onclick = async () => { try { S.topic = $("pe-topic").value = (await api("/api/presets/topic", { id: S.preset })).topic; } catch (x) { $("pe-err").textContent = x.message; } };
+        on("pe-pre", "preset", () => { const p = preset(S.preset); S.topic = ""; S.profile = p.profile;
+          if (p.own) { S.language = p.lang; mine = false; } if (p.own || !look) suggest(p); if (!mine) voice(p); draw(); });
+      }
+      pkg();
+    }
+    /* Fehlende Stimme gleich hier laden, damit niemand dafür die Seite wechseln muss */
+    function pkg() {
+      const p = packageOf(S.voice), miss = !!p && !p.installed, box = $("pe-pkg"); if (!box) return;
+      $("pe-speed").disabled = !S.voice; $("pe-play").disabled = !p || miss; box.hidden = !miss;
+      if (!miss) return;
+      box.innerHTML = `Diese Stimme ist noch nicht geladen. <button type="button" class="btn" id="pe-load">Laden, etwa ${p.mb} MB</button>`;
+      $("pe-load").onclick = async () => { $("pe-load").disabled = true; $("pe-load").textContent = "Lädt …"; await loadPackage(p.id); if (dlg.open && $("pe-pkg")) { pkg(); changed(); } };
+    }
+    const settings = () => ({ visual: S.visual, parts: String(S.parts), part_seconds: S.part_seconds, format: S.format, quality: S.quality, captions: S.captions, voice: S.voice, speed: S.speed });
+    /* Andere Quelle: die Länge eines Presets passt nicht zu einer fertigen Story, dort teilt „Automatisch“ richtig auf */
+    const change = () => { if (!look) suggest(kind() === "preset" ? preset(S.preset) : { parts: "auto", part_seconds: 60 }); draw(); };
+    return { draw, change, empty: () => kind() === "own" && !S.story.trim(),
+      source: () => kind() === "own" ? { kind: "own", params: { source: null, story_id: null, ...own, ...settings(), story: S.story, language: S.language, profile: S.profile } }
+        : kind() === "preset" ? { kind: "preset", preset: S.preset, topic: S.topic.trim(), language: S.language, settings: { ...settings(), profile: S.profile } }
+          : { kind: "library", language: S.language, profile: S.profile, settings: settings() } };
+  }
+  /* Zeile im Preset-Menü (menu_ui.js): nach Themen gruppiert, mit Kurzbeschreibung */
+  window.planPresetRow = id => { const p = P?.presets.find(x => x.id === id); return p && { label: p.name, sub: p.text, group: p.group }; };
+
   async function edit(d) {
     if (!P) await load(); if (!P || !OPT) return toast("Einen Moment bitte", "AI Clips lädt noch.");
     const kinds = [...(P.presets.length ? [["preset", "Preset"]] : []), ["library", "Aus der Sammlung"], ["own", "Eigener Text"]];
     const e = { at: night(), count: 1, repeat: "once", days: [], until: "", ...structuredClone(d) };
-    const own = e.source?.kind === "own" ? e.source : null, lib = { kind: "library", language: localStorage.slang || "de", profile: "", visual: "cartoon", format: OPT.formats[0], quality: "1080p", ...(e.source?.kind === "library" ? e.source : {}) };
-    const pre = { kind: "preset", preset: P.presets[0]?.id, topic: "", language: "", ...(e.source?.kind === "preset" ? e.source : {}) };
-    const tip = P.presets.find(p => p.id === pre.preset) || { visual: "cartoon", parts: 1, part_seconds: 60 };
-    const set = { visual: tip.visual, parts: tip.parts, part_seconds: tip.part_seconds, ...pre.settings };
-    if (set.parts === "auto") set.parts = Math.min(10, Math.max(1, Math.round(tip.parts * tip.part_seconds / set.part_seconds)));
-    /* Anderes Preset im Dialog gewählt: Kanal, Stimme und Thema gehören zum alten, Stil und Länge bleiben */
-    const preset = () => { const same = $("pe-pre").value === pre.preset, { profile, voice, speed, ...rest } = set, mine = { visual: $("pe-pl").value, parts: $("pe-pp").value, part_seconds: $("pe-ps").value };
-      return same ? { ...pre, settings: { ...set, ...mine } } : { ...pre, preset: $("pe-pre").value, topic: "", settings: { ...rest, ...mine } }; };
     let kind = e.source?.kind || kinds[0][0], timer, nr = 0;
-    show(e.id ? "Termin ändern" : "Videos einplanen", `<form><div class="seg" id="pe-kind">${kinds.map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join("")}</div>
-      <div id="pe-preset"><label for="pe-pre">Preset</label><select id="pe-pre">${options(P.presets.map(p => [p.id, p.name]), pre.preset)}</select>
-       <div class="row3"><div><label for="pe-pl">Stil</label><select id="pe-pl">${options(OPT.looks.map(l => [l.id, l.name]), set.visual)}</select></div><div><label for="pe-pp">Parts</label><input id="pe-pp" type="number" min="1" max="10" value="${set.parts}"></div><div><label for="pe-ps">Sek. pro Part</label><input id="pe-ps" type="number" min="15" max="180" step="5" value="${set.part_seconds}"></div></div></div>
-      <div id="pe-library"><p class="hint" style="margin:10px 0 0">Nimmt jedes Mal eine Story, aus der noch kein Video entstanden ist.</p>
-       <div class="row3"><div><label for="pe-lang">Sprache</label><select id="pe-lang">${options([["de", "Deutsch"], ["en", "Englisch"]], lib.language)}</select></div><div><label for="pe-prof">Thema</label><select id="pe-prof">${options([["", "Alle"], ...Object.entries(OPT.profiles).map(([k, v]) => [k, v.name])], lib.profile)}</select></div><div><label for="pe-look">Stil</label><select id="pe-look">${options(OPT.looks.map(l => [l.id, l.name]), lib.visual)}</select></div></div>
-       <div class="row"><div><label for="pe-format">Format</label><select id="pe-format">${options(OPT.formats.map(f => [f, f.replace(/ \((.*?)[,)].*$/, " $1")]), lib.format)}</select></div><div><label for="pe-quality">Auflösung</label><select id="pe-quality">${options(OPT.quality.map(q => [q, q]), lib.quality)}</select></div></div></div>
-      <div id="pe-own"><p class="hint" style="margin:12px 0 0">${own ? `<b style="color:var(--ink)">${esc(own.params.story.trim().split("\n")[0])}</b><br>Mit allen Einstellungen, die du in „Erstellen“ gewählt hast.` : 'Gib deine Story unter <a href="#" data-go="create">Erstellen</a> ein und klick dort auf „Einplanen“.'}</p></div>
-      <div id="pe-rest"><div class="pl-when"><div id="pe-month"></div><div>
+    const V = videoFields(e.source, () => kind, () => info());
+    show(e.id ? "Termin ändern" : "Videos einplanen", `<form class="pl-form"><div class="seg" id="pe-kind">${kinds.map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join("")}</div>
+      <div class="pl-cols"><div id="pe-video"></div>
+      <div class="pl-when"><div id="pe-month"></div><div>
         <div style="display:flex;gap:16px;flex-wrap:wrap"><div><label style="margin-top:0">Beginn</label><div id="pe-time"></div></div><div id="pe-cbox" style="width:128px"><label for="pe-count" style="margin-top:0">Wie viele Videos?</label><input id="pe-count" type="number" min="1" max="50" value="${e.count}"></div></div>
         <div id="pe-rep"><label>Wiederholen</label><div class="seg" id="pe-repeat"><button type="button" data-r="once">Nein</button><button type="button" data-r="daily">Täglich</button><button type="button" data-r="weekly">An Tagen</button></div><div id="pe-days" style="margin-top:8px"></div>
          <div id="pe-ubox" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--ink)"><input type="checkbox" id="pe-uon" ${e.until ? "checked" : ""}> Endet an einem Tag</label><div id="pe-until" style="margin-top:8px;max-width:260px"></div></div></div>
-      </div></div><div id="pe-info" role="status" style="min-height:44px;margin-top:14px"></div></div>
+      </div></div></div><div id="pe-info" role="status" style="min-height:38px;margin-top:12px"></div>
       <div class="err" id="pe-err" role="alert"></div><div class="actions" style="justify-content:flex-end;margin-top:6px"><button type="button" class="btn" id="pe-no">Abbrechen</button><button class="btn pri" id="pe-ok">${e.id ? "Speichern" : "Einplanen"}</button></div></form>`);
     const body = () => ({ id: e.id, at: e.at, count: kind === "own" ? 1 : +$("pe-count").value, repeat: kind === "own" ? "once" : e.repeat, days: e.days, until: $("pe-uon").checked ? e.until : "", paused: e.paused,
-      source: kind === "own" ? own : kind === "preset" ? preset() : { ...lib, language: $("pe-lang").value, profile: $("pe-prof").value, visual: $("pe-look").value, format: $("pe-format").value, quality: $("pe-quality").value } });
-    const info = () => { clearTimeout(timer); const me = ++nr; if (kind === "own" && !own) return; timer = setTimeout(async () => { let html, bad = "";
+      source: V.source() });
+    const info = () => { clearTimeout(timer); const me = ++nr; if (V.empty()) { $("pe-info").innerHTML = $("pe-err").textContent = ""; $("pe-ok").disabled = true; return; } timer = setTimeout(async () => { let html, bad = "";
       try { const p = await post("preview", body()); html = `<span class="hint">${p.minutes ? `Dauert etwa ${long(p.minutes)}${p.ends ? `, fertig ${p.ends}` : ""}.${p.known ? "" : " Grobe Schätzung, sie wird mit jedem fertigen Video besser."}` : ""}</span>` + p.warnings.map(w => `<p class="pl-warn">${esc(w)}</p>`).join(""); }
       catch (x) { html = ""; bad = x.message; } if (me === nr && $("pe-info")) { $("pe-info").innerHTML = html; $("pe-err").textContent = bad; $("pe-ok").disabled = !!bad; } }, 200); };
     const sync = () => {
       dlg.querySelectorAll("#pe-kind button").forEach(b => b.classList.toggle("on", b.dataset.k === kind)); dlg.querySelectorAll("#pe-repeat button").forEach(b => b.classList.toggle("on", b.dataset.r === e.repeat));
-      for (const k of ["preset", "library", "own"]) $("pe-" + k).hidden = k !== kind;
-      $("pe-rest").hidden = $("pe-ok").hidden = kind === "own" && !own; $("pe-cbox").hidden = $("pe-rep").hidden = kind === "own";
+      $("pe-cbox").hidden = $("pe-rep").hidden = kind === "own";
       $("pe-days").hidden = e.repeat !== "weekly"; $("pe-ubox").hidden = e.repeat === "once"; $("pe-until").hidden = !$("pe-uon").checked; $("pe-err").textContent = ""; info();
     };
     const month = () => monthField($("pe-month"), e.at.slice(0, 10), v => { e.at = v + e.at.slice(10); info(); }, e.id ? e.at.slice(0, 10) < day(today()) ? e.at.slice(0, 10) : day(today()) : day(today()));
     const until = () => monthField($("pe-until"), e.until || (e.until = day(plus(date(e.at), 7))), v => { e.until = v; info(); }, e.at.slice(0, 10));
     month(); until(); timeField($("pe-time"), e.at.slice(11), v => { e.at = e.at.slice(0, 11) + v; info(); }, "Beginn"); $("pe-days").innerHTML = "";
     const days = () => dayField($("pe-days"), e.days, n => { e.days = n; info(); }); days();
-    dlg.querySelectorAll("#pe-kind button").forEach(b => b.onclick = () => { kind = b.dataset.k; sync(); });
+    dlg.querySelectorAll("#pe-kind button").forEach(b => b.onclick = () => { kind = b.dataset.k; V.change(); sync(); });
     dlg.querySelectorAll("#pe-repeat button").forEach(b => b.onclick = () => { e.repeat = b.dataset.r; if (e.repeat === "weekly" && !e.days.length) { e.days = [weekday(date(e.at))]; days(); } sync(); });
-    dlg.querySelectorAll("select,#pe-count,#pe-pp,#pe-ps").forEach(x => x.addEventListener("change", info)); $("pe-count").addEventListener("input", info); $("pe-uon").onchange = sync;
-    dlg.querySelector("[data-go]")?.addEventListener("click", () => dlg.close()); $("pe-no").onclick = () => dlg.close();
+    $("pe-count").addEventListener("change", info); $("pe-count").addEventListener("input", info); $("pe-uon").onchange = sync;
+    $("pe-no").onclick = () => dlg.close();
     dlg.querySelector("form").onsubmit = async ev => { ev.preventDefault(); $("pe-ok").disabled = true;
       try { await post("save", body()); dlg.close(); if (location.hash !== "#planer") go("planer"); FROM = begin(date(e.at)); scrolled = false; await load(); toast(e.id ? "Gespeichert" : "Eingeplant", "", "ok"); }
       catch (x) { $("pe-err").textContent = x.message; $("pe-ok").disabled = false; } };
-    sync();
+    V.draw(); sync();
   }
   window.planVideo = source => edit({ source });
 

@@ -22,7 +22,7 @@ import time
 import traceback
 import uuid
 
-from . import pcstate, storygen, textproc
+from . import jobs, lang as langs, pcstate, storygen, styles, textproc
 
 DEFAULTS = {"paused": False, "windows": [], "gpu": True, "max_util": 30, "min_free": 4, "game": True,
             "missed": "ask", "wake": False}
@@ -154,10 +154,10 @@ def fits(t, est, span):
 # ---------------------------------------------------------------- Planer
 class Scheduler:
     """submit(params) -> Auftragsnummer; busy() -> läuft oder wartet schon ein Auftrag; blocked() -> Grund oder "";
-    check_own(params) prüft einen Auftrag mit eigenem Text und wirft RuntimeError; has_voice(lang): Stimme geladen?"""
+    check_own(params) prüft einen Auftrag mit eigenem Text und wirft RuntimeError; has_voice(lang, voice): geladen?"""
 
     def __init__(self, path, stories=None, presets=lambda: [], submit=None, busy=lambda: False, blocked=lambda: "",
-                 check_own=lambda p: p, has_voice=lambda lang: True, gate=pcstate.gate, now=time.time):
+                 check_own=lambda p: p, has_voice=lambda lang, voice="": True, gate=pcstate.gate, now=time.time):
         self.path, self.stories, self.presets = path, stories or {}, presets
         self.submit, self.busy, self.blocked, self.check_own = submit, busy, blocked, check_own
         self.has_voice, self.gate, self.now = has_voice, gate, now
@@ -173,6 +173,9 @@ class Scheduler:
             except ValueError:       # beschädigt: nicht überschreiben, sondern beiseitelegen
                 os.replace(path, f"{path}.defekt-{int(now())}")
         self.data["settings"] = {**DEFAULTS, **self.data["settings"]}
+        for e in self.data["entries"]:                            # Einträge aus der ersten Fassung kannten nur Stil, Format, Auflösung
+            if e["source"]["kind"] != "own":
+                e["source"].setdefault("settings", {k: e["source"].pop(k) for k in ("visual", "format", "quality") if k in e["source"]})
 
     # ------------------------------------------------ Speichern
     def _save(self):
@@ -268,10 +271,10 @@ class Scheduler:
             return _spoken(textproc.count_words(src["params"]["story"]), src["params"])
         if src["kind"] == "library":
             lens = [textproc.count_words(s["body"]) for _, s in self._library(src)]
-            return _spoken(statistics.mean(lens) if lens else 160, src)
-        p, own = next((p for p in self._presets() if p["id"] == src["preset"]), {}), src.get("settings", {})
+            return _spoken(statistics.mean(lens) if lens else 160, {**src["settings"], "language": src["language"]})
+        p, own = next((p for p in self._presets() if p["id"] == src["preset"]), {}), src["settings"]
         if own.get("parts") != "auto":      # „auto“ teilt nur anders auf, die Länge bleibt die des Presets
-            p = {**p, **own}
+            p = {**p, **{k: v for k, v in own.items() if v != ""}}
         parts = int(p["parts"]) if str(p.get("parts", "")).isdigit() else 1
         return float(p.get("part_seconds") or 60) * parts
 
@@ -282,9 +285,10 @@ class Scheduler:
             traceback.print_exc()
             return []
 
-    @staticmethod
-    def _look(src):
-        p = src["params"] if src["kind"] == "own" else src.get("settings") or src
+    def _look(self, src):
+        p = src["params"] if src["kind"] == "own" else src["settings"]
+        if src["kind"] == "preset" and not p.get("visual"):
+            p = {**next((x for x in self._presets() if x["id"] == src["preset"]), {}), **p}
         return p.get("visual") or "", p.get("quality") or "1080p"
 
     def estimate(self, src):
@@ -405,25 +409,54 @@ class Scheduler:
                              if s[0] < b and s[1] > a] if self.settings["windows"] else None}
 
     # ------------------------------------------------ Ändern
+    def _look_and_voice(self, d, lang):
+        """Einstellungen des Videos prüfen, dieselben Felder wie in „Erstellen“. Leer = Vorschlag des Presets bzw. Standard."""
+        out, d = {}, d or {}
+        for key, allowed, name in (("visual", styles.STYLES, "Stil"), ("format", jobs.FORMATS, "Format"),
+                                   ("quality", jobs.QUALITY, "Auflösung"), ("voice", langs.VOICES, "Stimme")):
+            v = d.get(key) or ""
+            if v and v not in allowed:
+                raise PlanError(f"{name}: Diese Auswahl gibt es nicht mehr.")
+            out[key] = v
+        parts = str(d.get("parts") or "")
+        out["parts"] = parts if parts in ("", "auto") else str(_int(parts, 1, 10, "Parts"))
+        out["part_seconds"] = _int(d["part_seconds"], 15, 180, "Sekunden pro Part") if d.get("part_seconds") else ""
+        try:
+            out["speed"] = round(float(d["speed"]), 2) if d.get("speed") else ""
+        except (TypeError, ValueError):
+            raise PlanError("Tempo: bitte eine Zahl eingeben.") from None
+        if out["speed"] and not 0.6 <= out["speed"] <= 2:
+            raise PlanError("Tempo: erlaubt sind 0,6 bis 2.")
+        if "captions" in d:
+            out["captions"] = bool(d["captions"])
+        if d.get("profile"):
+            out["profile"] = str(d["profile"])
+        if out["voice"] and lang not in langs.VOICES[out["voice"]]["langs"]:
+            raise PlanError("Diese Stimme spricht die gewählte Sprache nicht.")
+        if not self.has_voice(lang, out["voice"]):
+            raise PlanError(("Diese Stimme ist" if out["voice"] else "Für diese Sprache ist noch keine Stimme")
+                            + (" noch nicht" if out["voice"] else "") + " geladen. Das geht unter „Stile & Sounds“.")
+        return out
+
     def _source(self, src):
         kind = (src or {}).get("kind")
         if kind == "own":
             p = {k: v for k, v in (src.get("params") or {}).items()}
+            p.update(self._look_and_voice(p, p.get("language") or "en"))
+            p.update(parts=p["parts"] or "auto", part_seconds=p["part_seconds"] or 60, captions=p.get("captions", True))
             return {"kind": "own", "params": self.check_own(p)}
         if kind == "library":
-            s = {"kind": "library", **{k: str(src.get(k) or d) for k, d in
-                 (("language", "de"), ("profile", ""), ("visual", "cartoon"), ("format", ""), ("quality", "1080p"))}}
+            s = {"kind": "library", "language": str(src.get("language") or "de"), "profile": str(src.get("profile") or "")}
             if not self._library(s):
                 raise PlanError("Dafür gibt es keine Story in der Sammlung.")
-            if not self.has_voice(s["language"]):
-                raise PlanError("Für diese Sprache ist noch keine Stimme geladen. Das geht unter „Einrichtung“.")
-            return s
+            return {**s, "settings": self._look_and_voice(src.get("settings"), s["language"])}
         if kind == "preset":
-            if not any(p["id"] == src.get("preset") for p in self._presets()):
+            p = next((p for p in self._presets() if p["id"] == src.get("preset")), None)
+            if not p:
                 raise PlanError("Dieses Preset gibt es nicht mehr.")
-            return {"kind": "preset", "preset": src["preset"], "topic": str(src.get("topic") or ""),
-                    "language": str(src.get("language") or ""),
-                    **({"settings": dict(src["settings"])} if src.get("settings") else {})}      # abweichend vom Preset gewählt
+            lang = str(src.get("language") or p.get("lang") or "de")
+            return {"kind": "preset", "preset": p["id"], "topic": str(src.get("topic") or "").strip()[:300], "language": lang,
+                    "settings": self._look_and_voice(src.get("settings"), lang)}
         raise PlanError("Bitte wählen, was gemacht werden soll.")
 
     def _name(self, src):
@@ -431,7 +464,8 @@ class Scheduler:
             return src["params"]["story"].strip().split("\n")[0][:120]
         if src["kind"] == "library":
             return "Sammlung" + (f": {src['profile']}" if src["profile"] else "")
-        return next((p["name"] for p in self._presets() if p["id"] == src["preset"]), "Preset")
+        name = next((p["name"] for p in self._presets() if p["id"] == src["preset"]), "Preset")
+        return f"{name}: {src['topic']}"[:120] if src["topic"] else name
 
     def _clean(self, d):
         old = next((e for e in self.data["entries"] if e["id"] == d.get("id")), None)
@@ -720,7 +754,7 @@ class Scheduler:
         if src["kind"] == "own":
             return dict(src["params"])
         if src["kind"] == "preset":
-            return {"make": {k: src[k] for k in ("preset", "topic", "language", "settings") if k in src}, "title": e["name"], "body": "",
+            return {"make": {k: src[k] for k in ("preset", "topic", "language", "settings")}, "title": e["name"], "body": "",
                     "profile": "", "part_seconds": 60}
         pool = self._library(src)
         if not pool:
@@ -729,10 +763,13 @@ class Scheduler:
         oldest = min(used.get(k, 0) for k, _ in pool)             # erst alle unbenutzten, dann von vorn
         sid, s = random.choice([x for x in pool if used.get(x[0], 0) == oldest])
         used[sid] = self.now()
-        long = _spoken(textproc.count_words(s["body"]), src) > 75
-        return {"story": s["title"] + "\n" + s["body"], "story_id": sid, "language": src["language"], "source": None,
-                "profile": s["profile"], "visual": src["visual"], "format": src["format"], "quality": src["quality"],
-                "part_seconds": 60, "parts": "auto" if long else "1", "captions": True, "voice": None, "speed": None}
+        look = {"visual": "cartoon", "quality": "1080p", "parts": "auto", "part_seconds": 60, "captions": True,
+                **{k: v for k, v in src["settings"].items() if v != "" and k != "profile"}}
+        spoken = _spoken(textproc.count_words(s["body"]), {**look, "language": src["language"]})
+        if look["parts"] == "auto" and spoken <= look["part_seconds"] * 1.25:      # wegen ein paar Sekunden nicht teilen
+            look["parts"] = "1"
+        return {"format": "", "voice": None, "speed": None, **look, "story": s["title"] + "\n" + s["body"], "story_id": sid,
+                "language": src["language"], "source": None, "profile": s["profile"]}
 
     def finished(self, jid, job):
         """Jeder Auftrag meldet sich hier, auch von Hand gestartete: daraus kommen die Zeitschätzungen."""

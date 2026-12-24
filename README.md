@@ -91,7 +91,8 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 ### Videos planen
 Seite **Planer**, oder „Einplanen“ neben „Video rendern“ für den Text, der gerade in „Erstellen“ steht.
 - **Neu planen:** Quelle (Story-Sammlung, eigener Text oder Preset), Tag, Uhrzeit, Anzahl und Wiederholung wählen, zum Beispiel
-  „10 Videos ab 2 Uhr, täglich“. Im Kalender lassen sich Termine mit der Maus verschieben.
+  „10 Videos ab 2 Uhr, täglich“. Im selben Fenster stehen alle Einstellungen des Videos: Stil, Parts, Sekunden pro Part, Sprache, Kanal, Stimme, Tempo,
+  Format, Auflösung und Untertitel. Ein Preset macht dafür Vorschläge, das Thema darf leer bleiben. Im Kalender lassen sich Termine mit der Maus verschieben.
 - **Zeitfenster:** Außerhalb davon beginnt kein geplantes Video, auch keines, das voraussichtlich nicht mehr fertig würde. Der Rest wartet
   auf das nächste Fenster. „Video rendern“ von Hand geht immer. Die Dauer schätzt AI Clips aus deinen früheren Videos.
 - **Grafikkarte:** Vor jedem Video prüft der Planer Auslastung und freien Speicher (nur Nvidia) und einen Spielmodus, falls es auf dem PC
