@@ -86,5 +86,5 @@ class TestNeuSchild(unittest.TestCase):
         from rvf import styles
         l = {x["id"]: x for x in styles.looks("/nirgends")}
         self.assertFalse(l["cartoon"]["new"])
-        for k in ("fruit", "stick"):
-            self.assertTrue(l[k]["new"])
+        for k, st in styles.STYLES.items():     # Schild genau dann, wenn "tested" fehlt
+            self.assertEqual(l[k]["new"], not st.get("tested", False))
