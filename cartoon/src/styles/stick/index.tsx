@@ -2,11 +2,11 @@
 import React from "react";
 import { interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "../../Auto";
-import { channelTag, fitSize, isRtl, upper } from "../../fonts";
+import { channelTag, fitSize, isRtl, upper, wordColor, wordShift } from "../../fonts";
 import { at, thing } from "../../furniture";
 import { Comic, Particles, Pop, StageW } from "../../kit";
 import type { Pt } from "../../puppet";
-import { snap } from "../../puppet";
+import { snap, shade } from "../../puppet";
 import { cleanWord, COMIC, expandRooms, StoryContext, useCaptionGroup, useStage, wrap } from "../../stage";
 import type { Style } from "../types";
 import { headAt, Stick } from "./figure";
@@ -48,20 +48,22 @@ const Scene: React.FC<SceneProps> = (p) => {
   const word = sc.bubble && same(sc.bubble) === same(sc.word) ? "" : upper(sc.word ?? "", lang);   // nicht doppelt sagen
   const talker = sc.bubble ? heads[sc.bubble_actor ?? ""] : undefined;
   const beside = !!talker && many;   // Sprechblase über der einen, Comic-Wort über der anderen Figur
-  const wx = beside ? (talker![0] > cx ? cx - SW * 0.27 : cx + SW * 0.27) : cx + (left ? -1 : 1) * Math.min(190, SW * 0.2);
+  const wsize = fitSize(word, 170, beside ? 440 : 660, lang);
+  const wx = beside ? (talker![0] > cx ? cx - SW * 0.27 : cx + SW * 0.27) : cx + (left ? -1 : 1) * wordShift(word, wsize, lang, SW, Math.min(190, SW * 0.2));
   return (
     <>
       <div style={{ position: "absolute", inset: 0, scale: `${zoom}`, translate: `${rock}px ${rock * 0.7}px`, transformOrigin: "50% 42%" }}>
         <svg width={SW} height={1920} viewBox={`0 0 ${SW} 1920`} style={{ position: "absolute", inset: 0 }}>
-          <g transform={solo ? `translate(${cx} 1000) scale(1.3) translate(${-cx} -1000)` : undefined} filter={solo ? `url(#soft${idx})` : undefined}>
+          <g transform={solo ? `translate(${cx} 1000) scale(1.3) translate(${-cx} -1000)` : undefined}>
               <Room bg={sc.bg} kind={sc.setting} label={sc.setting_label} t={t} SW={SW} close={!!solo} uid={`r${idx}`} /></g>
+          {solo && <rect x={-60} y={-60} width={SW + 120} height={2040} fill={shade(WALL[sc.bg] ?? WALL.blue, -0.15)} opacity={0.42} />}{/* Raum tritt zurück; ein Weichzeichner wäre 4-mal so langsam */}
           {sc.burst && <Speed SW={SW} f={f} c={WALL[sc.bg] ?? WALL.blue} />}
-          <defs><filter id={`soft${idx}`}><feGaussianBlur stdDeviation="5" /></filter></defs>
+          <defs><radialGradient id={`glow${idx}`}><stop offset="0.35" stopColor="#fff3c9" stopOpacity={0.6} /><stop offset="1" stopColor="#fff3c9" stopOpacity={0} /></radialGradient></defs>
           {actors.map((a, i) => <Stick key={a.a.id + i} st={a} t={t} y={y} s={scale} uid={`f${idx}_${i}`} />)}
           {hasItem && t > 0.2 && (
             <g transform={`translate(${ix} ${(many ? (n > 2 ? 1330 : 1230) : 1010) + Math.sin(t * 3) * 10}) scale(${Math.max(0, itemK) * (many ? (n > 2 ? 0.55 : 0.72) : 1)}) rotate(${Math.sin(t * 2.6) * 4})`}>
               {!many && <ellipse cx="0" cy="400" rx={150 - Math.sin(t * 3) * 8} ry={20} fill="#000" opacity={0.25} />}
-              <g style={{ filter: "drop-shadow(0 0 26px rgba(255,243,201,0.75))" }}>{thing(ink, kind, t)}</g>
+              <ellipse rx={290} ry={250} fill={`url(#glow${idx})`} />{thing(ink, kind, t)}
               {sc.item_label && (() => { const l = upper(sc.item_label, lang), s = fitSize(l, 52, 400, lang), w = (100 / fitSize(l, 9999, 100, lang)) * s + 46; return at(0, 210, <g><rect x={-w / 2} y={-44} width={w} height={86} rx={14} fill={YELLOW} stroke={INK} strokeWidth={9} /><text y={s * 0.38} style={COMIC} fontSize={s} textAnchor="middle" fill={INK}>{l}</text></g>, 1, -4); })()}
             </g>
           )}
@@ -76,7 +78,7 @@ const Scene: React.FC<SceneProps> = (p) => {
       )}
       {word && (
         <Pop at={beat} x={wx} y={beside ? 480 : sc.bubble ? 1290 : solo ? 330 : 440} rot={left ? -9 : 9} wobble={5} damping={6}>
-          <Comic size={fitSize(word, 170, beside ? 440 : 660, lang)} stroke={22} color={[YELLOW, "#fff", "#ff6b5e", "#7fd4ff"][idx % 4]}>{word}</Comic>
+          <Comic size={wsize} stroke={22} color={wordColor(idx, sc.bg)}>{word}</Comic>
         </Pop>
       )}
     </>
