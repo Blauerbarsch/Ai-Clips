@@ -259,6 +259,32 @@ class Wish(Base):
         self.assertIn("Edit: sie rief an.", spoken)
         self.assertIn("Update: Danach", spoken)
 
+    def test_title_is_one_short_sentence(self):
+        short = lambda t, b="Mehr.": storygen.short_title(storygen.NullJob(), t, b, "de")     # noqa: E731
+        self.assertEqual(short("Mein Kollege ist ein menschlicher Staubsauger. Er nimmt jeden Morgen meine Tasse."),
+                         ("Mein Kollege ist ein menschlicher Staubsauger", "Er nimmt jeden Morgen meine Tasse. Mehr."))
+        for t in ("Mein Chef Dr. Müller klaut Kaffee", "Bin ich das Arschloch, weil ich ging?"):
+            self.assertEqual(short(t), (t, "Mehr."))
+        FakeOllama.reply = staticmethod(lambda d: "Ein kurzer Titel über Kaffee.")
+        self.assertEqual(short("sehr lang " * 20)[0], "Ein kurzer Titel über Kaffee")
+
+    def test_short_story_gets_a_second_try(self):
+        answers = iter(["Titel eins ist da\n\n" + "wort " * 40, "Titel zwei ist da\n\n" + "wort " * 100])
+        FakeOllama.reply = staticmethod(lambda d: next(answers) if "proofreader" not in d["messages"][0]["content"]
+                                        else auto_reply(d))
+        title, body = storygen.write_story("Kaffee", 30, language="de")
+        self.assertEqual((title, textproc.count_words(body)), ("Titel zwei ist da", 100))
+
+    def test_loading_hint_goes_away_with_the_first_word(self):
+        task = textapi.Task()
+        task.label, steps = "Schreibe Story", []
+        real = task.step
+        task.step = lambda label, *a: (steps.append(label), real(label, *a))
+        for loaded in (False, True):
+            FakeOllama.loaded = {llm.settings()["model"]} if loaded else set()
+            llm.chat("s", "<text>\nHallo.\n</text>", **storygen.hooks(task))
+        self.assertEqual(steps, [llm.START, "Schreibe Story"])     # beim zweiten Mal ist das Modell schon da
+
     def test_title_is_not_told_twice(self):
         t = "Bin ich das Arschloch, weil ich ging?"
         self.assertEqual(storygen.without_title(t, f"„{t}“ Ich bin 26.\n\nMehr."), "Ich bin 26.\n\nMehr.")

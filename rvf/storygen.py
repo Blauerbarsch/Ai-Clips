@@ -1,6 +1,7 @@
 """Schreibt aus deinem eigenen Prompt eine fertige Story (Titel + Text) in passender Länge.
 Benutzt das eingestellte Sprachmodell (rvf/llm.py), normalerweise lokal. Lange Storys entstehen Abschnitt für Abschnitt,
 weil lokale Modelle in einem Rutsch zu kurz schreiben."""
+import contextlib
 import re
 
 from . import lang as langs
@@ -71,8 +72,10 @@ def lang_code(language, default="en"):
 
 
 def hooks(job):
-    """Rückfragen des Sprachmodells an den Auftrag: abgebrochen? wartet? startet?"""
-    return {"cancelled": job.cancelled, "on_start": lambda: job.step("Sprachmodell startet"),
+    """Rückfragen des Sprachmodells an den Auftrag: abgebrochen? wartet? startet? bereit?"""
+    before = getattr(job, "label", "")
+    return {"cancelled": job.cancelled, "on_start": lambda: job.step(llm.START),
+            "on_ready": lambda: job.step(before if before and before != llm.START else "Schreibe"),
             "on_wait": lambda: job.step("Warte, bis das Video fertig gerendert ist")}
 
 
@@ -100,7 +103,7 @@ def split_title(text):
     """Antwort im Format „Titel, Leerzeile, Story“."""
     first, _, rest = tidy(text).partition("\n")
     if not rest.strip():
-        raise llm.LLMError("Das Modell hat keine vollständige Story geliefert. Bitte noch einmal versuchen.")
+        raise llm.BadAnswer("Das Modell hat keine vollständige Story geliefert. Bitte noch einmal versuchen.")
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
@@ -191,6 +194,26 @@ def proofread(job, text, language):
     return latin("\n\n".join(out), language)
 
 
+TITLE_MAX = 130        # Zeichen
+
+
+def short_title(job, title, body, language):
+    """Ein Titel ist ein Satz. Was dahinter steht, gehört in die Story. Ist er immer noch zu lang, kürzt ihn das Modell."""
+    m = re.match(r"(.{15,}?(?<!\d)(?<!\b[A-Za-z])(?<!\b[DMS]r)(?<!\bMrs)[.!?…]+[\"”“’»)]*)\s+(?=[\"„“«(]?[A-ZÄÖÜ])", title)
+    if m:
+        rest = title[m.end():].strip()
+        title = m[1]
+        if rest and rest.lower() not in body.lower():
+            body = f"{rest} {body}"
+    if len(title) > TITLE_MAX:
+        new = tidy(llm.chat("You write short titles for story videos. Answer only with the title.",
+                            f"Language: {LANGUAGES[language]}\nShorten this title to one sentence of at most 14 words, keep its "
+                            f"form and meaning:\n<text>\n{title}\n</text>", max_tokens=80, temperature=0.3, **hooks(job)))
+        new = re.sub(r"</?text>", "", new).strip().split("\n")[0].strip('"„“” ')
+        title = new if 10 <= len(new) < len(title) else title
+    return re.sub(r"(?<!\.)\.$", "", title), body
+
+
 def without_title(title, body):
     """Der Titel wird schon vorgelesen. Wiederholt ihn der erste Satz, fällt der Satz weg."""
     plain = lambda t: re.sub(r"\W+", " ", t).strip().lower()     # noqa: E731
@@ -274,6 +297,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
         if language == "de" and _AITA.search(wish):
             title = _aita_de(title)
             body = re.sub(r"\b(?:die|der|das) Arschlose\b", "das Arschloch", body)
+        title, body = short_title(job, title, body, language)
         body = without_title(title, body)
         # lokale Modelle machen außerhalb des Englischen noch Sprachfehler
         if llm.is_local() and language != "en":
@@ -282,8 +306,14 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
 
     if words <= (300 if llm.is_local() else 4000) and not epilogue:
         job.step("Schreibe Story")
-        title, body = split_title(ask(job, style + "\nAnswer format: the title on the first line, then "
-                                                   "an empty line, then the story.", idea, words))
+        form = (f"{style}\nAnswer format: the title on the first line (one sentence, at most 14 words), then an empty line, "
+                "then the story.")
+        title, body = split_title(ask(job, form, idea, words))
+        if not 0.8 * words <= count_words(body) <= 1.4 * words:      # der bessere von zwei Versuchen gewinnt
+            with contextlib.suppress(llm.BadAnswer):
+                again = split_title(ask(job, form, f"{idea}\n\nYour last story had {count_words(body)} words. It has to be "
+                                                   f"about {words} words, without counting the title.", words))
+                title, body = min((title, body), again, key=lambda r: abs(count_words(r[1]) - words))
         return finish(title, body)
     size = 420 if llm.is_local() else 1500
     n = max(1, round(words * (0.72 if epilogue else 1) / size))
@@ -293,7 +323,7 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     job.step("Plane den Ablauf", 0, n + epilogue)
     end = ("the last beat ends unresolved with the question to the readers; the resolution comes later in an update"
            if epilogue else "the resolution only in the last beat")
-    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title, the people "
+    outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most 18 words), the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
                        f"what happens, with rising tension and {end}.", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
