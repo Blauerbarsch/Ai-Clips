@@ -64,6 +64,24 @@ def _empty(name, loc, R=(0, 0, 0), parent=None):
     return e
 
 
+def folds(c, i0, i1, at, color=None, k=.05):
+    """Falten im Kopftuch, von der Wange schräg zur anderen Schulter. Sie laufen an beiden Enden in den Stoff aus."""
+    t = np.linspace(0, 1, 10)
+    r = .008 + .034 * np.sin(np.pi * (.06 + .88 * t))
+    for i in range(i0, i1):
+        x, z = .43 - .02 * i - (.80 - .06 * i) * t, -.40 - .05 * i - (.13 + .10 * i) * np.sin(t * np.pi * .62)
+        y = -.04 - (.40 + .025 * i) * np.sqrt(np.maximum(.04, 1 - (x / .54) ** 2))
+        pts = np.stack([x, y, z], 1) + at
+        for p, q, u, v in zip(pts, pts[1:], r, r[1:]):
+            c.add(roll(p, q, u, v), color, k=k)
+
+
+def drape(b, f):
+    """Unterer Teil des Kopftuchs, gehört zum Körper, damit Hände und Gegenstände davor liegen."""
+    b.add(ball((0, -.09, 1.33), (.43, .36, .17)), f["hair"], k=.012).add(ball((0, -.25, 1.18), (.31, .25, .21)), f["hair"], k=.05)
+    folds(b, 1, 3, (0, -.02, 1.92), f["hair"], k=.04)
+
+
 def _hair(kind, color, rng):
     c = Clay((-.9, -.8, -.85), (.9, .85, 1.15), .0125, color)
     if kind == "wuschel":
@@ -144,12 +162,32 @@ def _hair(kind, color, rng):
             x = -.32 + i * .13
             c.add(roll((x, -.33 + abs(x) * .3, .50), (x - .05, -.45 + abs(x) * .45, .39), .06, .035), k=.015)
     elif kind == "tuch":                                              # Kopftuch
-        c.add(ball((0, .06, .10), (.61, .53, .60))).add(ball((0, .06, -.40), (.50, .44, .26)), k=.18)
-        c.carve(ball((0, -.52, -.03), (.43, .40, .49)), k=.05)
+        band = "#f3d3a0"
+        c.add(ball((0, .07, .11), (.59, .52, .585))).add(ball((0, .08, -.38), (.46, .40, .22)), k=.16)
+        c.carve(ball((0, -.56, -.02), (.435, .46, .56)), k=.04)
         c.carve(ball((0, .0, 0), (.485, .46, .52)), k=.02)
-        for i in range(5):
-            c.carve(roll((-.50 + i * .05, -.26, .36 + i * .07), (.42 + i * .02, -.16 - i * .02, .50 + i * .035), .011), k=.04)
-        c.add(ring((0, .0, -.50), .33, .10, rot(6)), k=.04).add(ring((0, -.03, -.62), .36, .08, rot(-5)), k=.03)
+
+        def over(a, w, h, lift=0.0):                                  # Punkt auf dem Tuch, a läuft einmal ums Gesicht
+            x, z = w * np.cos(a), .0 + h * np.sin(a)
+            q = max(.02, 1 - (x / .61) ** 2 - ((z - .10) / .62) ** 2)
+            return np.array((x, .07 - .53 * np.sqrt(q) - lift, z))
+
+        def lay(w, h, r, color=None, a0=-40, a1=220, n=22, lift=0.0, k=.012):
+            pts = [over(np.radians(a0 + (a1 - a0) * i / n), w, h, lift) for i in range(n + 1)]
+            for p, q in zip(pts, pts[1:]):
+                c.add(roll(p, q, r), color, k=k)
+        lay(.420, .490, .045, band, 0, 180)                           # helles Untertuch am Haaransatz
+        lay(.470, .555, .060, a0=-62, a1=242, lift=.015, k=.03)       # Stoffkante rund ums Gesicht
+        lay(.560, .640, .040, a0=35, a1=205, k=.07)
+        c.add(ball((0, -.07, -.52), (.45, .38, .15)), k=.10)          # um den Hals, der Rest liegt auf dem Körper (drape)
+        folds(c, 0, 1, (0, 0, 0), k=.06)
+        c.add(ball((.33, -.43, -.46), (.055, .04, .055)), "#f0c04a", k=.006)      # Nadel
+        for i in range(60):                                           # Tupfen
+            z, a = .98 - i / 60 * 1.25, i * 2.39996
+            q = np.sqrt(max(0, 1 - z * z))
+            p = np.array((q * np.cos(a) * .62, .07 + q * np.sin(a) * .56, .11 + z * .615))
+            if p[1] > -.30 or p[2] > .60:
+                c.paint(ball(p, .045), band, .012)
     else:                                                            # Dutt
         c.add(ball((0, .07, .15), (.53, .475, .49)))
         c.carve(ball((0, -.56, -.08), (.52, .5, .56)), k=.06)
@@ -228,8 +266,9 @@ def _head(f, mood, mat, root, gaze, seed):
     c.add(ball((0, .02, .10), (.50, .46, .49))).add(ball((0, -.03, -.24), (.455, .40, .34)), k=.15)
     for x in (-1, 1):
         c.add(ball((x * .27, -.27, -.17), (.16, .13, .14)), k=.12)      # Backen
-        c.add(ball((x * .53, .04, -.03), (.075, .12, .165), rot(0, x * 12, x * -20)), k=.03)
-        c.carve(ball((x * .575, -.045, -.02), (.045, .07, .10), rot(0, x * 12, x * -20)), k=.03)
+        if f["hairstyle"] != "tuch":                                    # Ohren, unter dem Kopftuch nicht zu sehen
+            c.add(ball((x * .53, .04, -.03), (.075, .12, .165), rot(0, x * 12, x * -20)), k=.03)
+            c.carve(ball((x * .575, -.045, -.02), (.045, .07, .10), rot(0, x * 12, x * -20)), k=.03)
         c.carve(ball((x * .195, -.36, .13), .20), k=.03)
     c.add(ball((0, -.37, -.47), (.13, .08, .08)), k=.10)                # Kinn
     my = -.425
@@ -385,7 +424,7 @@ def body(f, mat, root, arms=None, legs=REST_LEGS, seed=1):
             y = -.41 + max(0, z - .9) * .28
             b.add(ball((.085, y, z), (.036, .025, .036)), "#f0c04a", k=.008)
         b.add(ring((0, -.02, 1.46), .20, .06, rot(8), .9), f["top2"], k=.02)
-        for i in range(11):                                           # Perlenkette
+        for i in range(0 if f["hairstyle"] == "tuch" else 11):        # Perlenkette
             a = np.radians(-90 + (i - 5) * 15)
             b.add(ball((np.cos(a) * .27, np.sin(a) * .28 - .02, 1.40 - .05 * np.cos(np.radians((i - 5) * 18))), .036), "#f6efe2", k=.004)
     elif outfit in ("raumanzug", "roboter"):
@@ -411,6 +450,8 @@ def body(f, mat, root, arms=None, legs=REST_LEGS, seed=1):
             b.carve(roll((x * .235, -.40, .90), (x * .20, -.44, .74), .014), k=.015)
             b.add(roll((x * .10, -.30, 1.33), (x * .115, -.335, 1.10), .021), "#f4ead2", k=.006)
             b.add(ball((x * .117, -.345, 1.07), .034), "#f4ead2", k=.006)
+    if f["hairstyle"] == "tuch":
+        drape(b, f)
     b.object("Oberteil", mat, .012, .014, .15, seed + 20, root)
 
     h = Clay((-1.5, -1.4, .3), (1.5, .7, 2.5), .0125, f["skin"])
