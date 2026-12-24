@@ -1,6 +1,6 @@
 // Papierfiguren: gebastelter Trickfilm aus ausgeschnittenem Papier, 12 Bewegungen pro Sekunde. Alles selbst gezeichnet.
 import React from "react";
-import { interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "../../Auto";
 import { channelTag, fitSize, isRtl, upper } from "../../fonts";
 import { at, circle, Props, star, thing } from "../../furniture";
@@ -9,7 +9,7 @@ import { Pt, shade, snap } from "../../puppet";
 import { isShared, sharedSet } from "../../past";
 import { bits, cleanWord, COMIC, expandRooms, StoryContext, useCaptionGroup, useStage, wrap } from "../../stage";
 import type { Style } from "../types";
-import { box, cut, Grain, paper as b, PEN, ribbon } from "./cut";
+import { box, cut, paper as b, PEN, ribbon } from "./cut";
 import { headAt, PaperToon } from "./figure";
 
 const STEP = 12, FLOOR = 1190, FEET = 1440;
@@ -103,7 +103,6 @@ const Scene: React.FC<SceneProps> = (p) => {
   return (
     <>
       <svg width={SW} height={1920} viewBox={`0 0 ${SW} 1920`} style={{ position: "absolute", inset: 0, scale: `${zoom}`, transformOrigin: "50% 42%" }}>
-        <defs><Grain /></defs>
         <g transform={solo ? `translate(${cx} 1000) scale(1.22) translate(${-cx} -1000)` : undefined}><Set bg={sc.bg} kind={sc.setting} label={sc.setting_label} t={solo ? t + 1 : t} SW={SW} /></g>
         {sc.burst && (solo || !many) && (() => { const c: Pt = solo ? [cx, 800] : [ix && hasItem ? ix : cx, 960], k = Math.max(0, snap(t - Math.min(beat, 0.25), 2, 7)) * (solo ? 1.35 : 0.74); return (
           <g>{cut(star(0, 0, 470 * k, 300 * k, 15), "#ffe14d", { o: c, rot: jig * 5, j: 6 })}{cut(star(0, 0, 380 * k, 240 * k, 13), "#ff8a3c", { o: c, rot: -jig * 6, j: 6 })}</g>); })()}
@@ -181,9 +180,15 @@ const TitleCard: NonNullable<Style["TitleCard"]> = ({ title, sub, part, end, lan
   );
 };
 
+// Papierstruktur einmal über dem ganzen Bild statt in jedem Teil: rendert etwa dreimal so schnell. Sie springt mit dem Legetrick-Takt weiter.
 const Overlay: React.FC = () => {
-  const SW = React.useContext(StageW);
-  return <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse ${SW * 0.78}px 1250px at 45% 42%, rgba(42,20,32,0) 55%, rgba(42,20,32,0.42) 100%)` }} />;
+  const SW = React.useContext(StageW), k = Math.floor(useCurrentFrame() / 5), o = (a: string) => Math.floor(random(`${a}${k}`) * 512);
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${staticFile("paper/grain.png")})`, backgroundSize: "512px", backgroundPosition: `${o("gx")}px ${o("gy")}px` }} />
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse ${SW * 0.78}px 1250px at 45% 42%, rgba(42,20,32,0) 55%, rgba(42,20,32,0.42) 100%)` }} />
+    </>
+  );
 };
 
 export default { Scene, Captions, TitleCard, TopBar, Overlay, flash: false, expand: expandRooms } satisfies Style;
