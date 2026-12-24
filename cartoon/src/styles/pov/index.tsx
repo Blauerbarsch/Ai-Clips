@@ -51,7 +51,7 @@ const gesture = (m: Mood): { l: [Shape, number, number, number]; r: [Shape, numb
   if (m.talking) return { l: ["open", 20, -30 + w(1.7) * 34, 10 + w(1.7) * 5], r: ["open", -20, -30 + w(1.5, 2) * 34, -10 + w(1.5) * 5] };
   return { l: ["relax", 30, 60 + w(0.6) * 6, 20], r: ["relax", -30, 60 + w(0.6, 1) * 6, -20] };
 };
-const sleeveOf = (m: Mood, p: Person) => (m.pose.outfit === "suit" ? "#3c4a73" : m.pose.outfit === "doctor" ? "#fbfdff" : p.color);
+const sleeveOf = (m: Mood, p: Person) => (p.outfit === "suit" ? "#3c4a73" : p.outfit === "doctor" ? "#fbfdff" : p.color);
 
 const MyHands: React.FC<{ m: Mood; p: Person; cx: number; only?: "l" }> = ({ m, p, cx, only }) => {
   const g = gesture(m), up = (1 - m.pop) * 500, sleeve = sleeveOf(m, p), prop = only ? undefined : m.pose.prop, me = { ...p, color: sleeve };

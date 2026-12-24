@@ -7,6 +7,7 @@ import { ComicActor } from "./aliens";
 import { Backdrop, Bubble, Comic, comic, INK, Particles, Pop, Punch, StageW } from "./kit";
 import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./props";
 import { Item } from "./items";
+import { outfits } from "./outfit";
 import { isShared, sharedSet } from "./past";
 import { needsDome } from "./space";
 import { musicVolume, soundtrack } from "./sound";
@@ -32,7 +33,7 @@ const titleFont = (lang: string) => (comicFamily(lang) === "Luckiest" ? "Inter" 
 export type AutoProps = {
   style?: string; width: number; height: number; duration: number; voice: string; music?: string; musicVolume?: number;
   subreddit: string; title: string; partLabel?: string; titleEnd: number; outroText?: string; outroStart?: number;
-  cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string; species?: string }>;
+  cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; outfit?: string }>;
   scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[]; lang?: string;
   choice?: { q: string; a: string; b: string }; choiceStart?: number; // Abstimmung am Ende (Stile mit "choice": true)
 };
@@ -300,11 +301,21 @@ export const expand = (scenes: Scene[], minDur: (sc: Scene) => number = () => 3.
   return out;
 };
 
+// Am Ende steht der Hinweis auf den nächsten Teil dort, wo sonst Comic-Wort und Sprechblase sind.
+// Darum kommt der Gag der letzten Szene vor dem Hinweis, und danach machen Wort und Blase Platz.
+const beforeOutro = ({ scenes, outroText, outroStart: at }: AutoProps): Scene[] => (!outroText || at == null ? scenes
+  : scenes.map((sc) => (sc.start < at && sc.end > at ? { ...sc, beat: ((sc.beat ?? 0.5) * (at - sc.start)) / (sc.end - sc.start) } : sc)));
+const UntilOutro: React.FC<{ sc: Scene; at?: number; children: (sc: Scene) => React.ReactElement }> = ({ sc, at, children }) => {
+  const f = useCurrentFrame(), { fps } = useVideoConfig();
+  return children(at != null && Math.round(sc.start * fps) + f >= Math.round(at * fps) ? { ...sc, word: "", bubble: "", bubble_actor: "" } : sc);
+};
+
 export const AutoStory: React.FC<AutoProps> = (raw) => {
   const lang = raw.lang || "en";
   const ready = useFonts(lang, [raw.title, raw.partLabel, raw.outroText, raw.subreddit, raw.words, raw.scenes, raw.choice]);
   const style = getStyle(raw.style);
-  const p = { ...raw, scenes: React.useMemo(() => (style.expand ? style.expand(raw.scenes) : expand(raw.scenes)), [raw.scenes, style]) };
+  const p = { ...raw, cast: React.useMemo(() => outfits(raw.cast), [raw.cast]),
+    scenes: React.useMemo(() => (style.expand ?? expand)(beforeOutro(raw)), [raw, style]) };
   const SceneView = style.Scene ?? AutoScene, Caps = style.Captions ?? Captions, Card = style.TitleCard ?? TitleCard, Bar = style.TopBar ?? TopBar;
   const { fps, width, height } = useVideoConfig();
   const SW = Math.round((1920 * width) / height);
@@ -323,7 +334,9 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
             const to = Math.round(sc.end * fps);
             return (
               <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`Szene ${i + 1}`}>
-                <SceneView sc={sc.shown ? { ...sc, item_label: "", word: sc.actors.length ? sc.word : "" } : sc} cast={p.cast} idx={i} lang={lang} />
+                <UntilOutro sc={sc.shown ? { ...sc, item_label: "", word: sc.actors.length ? sc.word : "" } : sc} at={p.outroText ? p.outroStart : undefined}>
+                  {(now) => <SceneView sc={now} cast={p.cast} idx={i} lang={lang} />}
+                </UntilOutro>
                 {sc.shown && <ShownThing sc={sc} cast={p.cast} idx={i} lang={lang} />}
               </Sequence>
             );

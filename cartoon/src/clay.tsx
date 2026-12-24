@@ -6,6 +6,7 @@ import raw from "../public/knete/kit.json";
 import { StageW } from "./kit";
 import { fitSize, upper } from "./fonts";
 import { FEAR, HairKind, RAGE } from "./puppet";
+import { isViking } from "./outfit";
 import { isSpace } from "./space";
 import { FigureProps, Kit, makeStyle3D, Mood, mouthOf, moodOf, Part, RoomProps, Shadow, Sprite } from "./sprite3d";
 import type { Staged } from "./stage";
@@ -84,7 +85,7 @@ const LIGHT: Record<string, string> = {
 const PlaceContext = React.createContext("none");
 
 const Clay: React.FC<FigureProps> = ({ fig, st, x, y, unit, t }) => {
-  const place = React.useContext(PlaceContext), sp = st.cast.species ?? "human", q = st.pose, k = unit / 400;
+  const place = React.useContext(PlaceContext), sp = isViking(st.cast.species) ? "human" : st.cast.species ?? "human", q = st.pose, k = unit / 400;
   const who = ALIEN[sp] ?? fig, suit = sp !== "robot" && (sp !== "human" || st.cast.dome), frame = frameOf(st, t);
   const b = body(suit ? "raumanzug" : who, frame) ?? body(suit ? "raumanzug" : who, "pose_stand");
   // Wer jemanden ansieht, dreht sich dorthin, sonst Blick nach vorn in die Kamera
@@ -110,8 +111,10 @@ const Clay: React.FC<FigureProps> = ({ fig, st, x, y, unit, t }) => {
 
 // ---------------------------------------------------------------- Kulisse
 const SIGN: Record<string, [number, number, number]> = { door: [0.1, 2.2, 0.66], corridor: [0, 2.35, 0.9] };   // leere Schilder: Mitte (x, Höhe) und Breite in Einheiten
+// Orte ohne eigene Knetkulisse
+const CLAY_PLACE: Record<string, string> = { fjord: "village", sea: "outside", quarry: "outside", forest: "outside", mountains: "outside" };
 const ClayRoom: React.FC<RoomProps> = ({ sc, lang, SW, t, floorY, solo }) => {
-  const night = sc.bg === "night", name = sc.setting === "none" && night ? "keller" : K[`kulissen/${sc.setting}`] ? sc.setting : "none";
+  const night = sc.bg === "night", place = CLAY_PLACE[sc.setting] ?? sc.setting, name = place === "none" && night ? "keller" : K[`kulissen/${place}`] ? place : "none";
   const v = K[`kulissen/${name}`];
   if (!v) return null;
   const s = Math.max((solo ? 2600 : 2000) / v[1], (SW + 40) / v[0]), unit = (v[1] * s) / 5, sign = SIGN[name];

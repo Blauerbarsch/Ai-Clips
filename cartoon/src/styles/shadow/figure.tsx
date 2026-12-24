@@ -3,6 +3,7 @@ import React from "react";
 import { Build, EXPR, Expr, hairKind, HELD, Look, Pose, Pt, Rig, solve } from "../../puppet";
 import type { Brush } from "../../furniture";
 import { crest, isAlien } from "../../space";
+import { helmet, isViking } from "../../outfit";
 import type { Staged } from "../../stage";
 
 export const DARK = "#05070d";
@@ -65,7 +66,7 @@ export const poseOfShadow = (st: Staged, idx: number, pose: Pose = st.pose) => s
 
 /** Umriss der ganzen Figur, Farbe kommt von außen (fill). claw 0..1 lässt Finger zu Krallen wachsen. */
 export const Shape: React.FC<{ st: Staged; idx: number; claw: number; r: Rig; t?: number }> = ({ st, idx, claw, r, t = 0 }) => {
-  const b = buildOf(idx), body = st.a.body, dress = body === "Dress" || body === "Doc", suit = /Blazer/.test(body), hr = b.headR / 100, d = st.flip ? -1 : 1, walk = st.walking || st.pose.kL !== 0;
+  const b = buildOf(idx), body = st.a.body, fit = st.cast.outfit, dress = fit === "dress" || fit === "doctor", suit = fit === "suit", hr = b.headR / 100, d = st.flip ? -1 : 1, walk = st.walking || st.pose.kL !== 0;
   const foot = (k: Pt, f: Pt, s: number, n: string) => <path key={n} d={`M${f[0] - s * 18} ${f[1] + 6} L ${f[0] - s * 14} ${f[1] - 22} L ${f[0] + s * 14} ${f[1] - 20} Q ${f[0] + s * 52} ${f[1] - 10} ${f[0] + s * 56} ${f[1] + 6} Z`} />;
   const H = HELD[body];
   return (
@@ -80,7 +81,7 @@ export const Shape: React.FC<{ st: Staged; idx: number; claw: number; r: Rig; t?
       {taper(r.shL, r.elL, 25, 17, "g")}{taper(r.elL, r.haL, 17, 11, "h")}{taper(r.shR, r.elR, 25, 17, "i")}{taper(r.elR, r.haR, 17, 11, "j")}
       {hand(r.elL, r.haL, claw, "k")}{hand(r.elR, r.haR, claw, "l")}
       <g transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot}) scale(${hr})`}>
-        <path d="M0 -100 C 62 -100 92 -58 90 -6 C 88 52 48 102 0 104 C -48 102 -88 52 -90 -6 C -92 -58 -62 -100 0 -100 Z" />{isAlien(st.cast.species) ? crest(sil, st.cast.species, t, true) : hair(st.cast)}{st.cast.species === "robot" && <rect x="-96" y="-98" width="192" height="196" rx="22" />}{st.cast.dome && <circle cy={-14} r={150} fill="none" stroke="currentColor" strokeWidth={13} />}
+        <path d="M0 -100 C 62 -100 92 -58 90 -6 C 88 52 48 102 0 104 C -48 102 -88 52 -90 -6 C -92 -58 -62 -100 0 -100 Z" />{isAlien(st.cast.species) ? crest(sil, st.cast.species, t, true) : hair(st.cast)}{isViking(st.cast.species) && helmet(sil)}{st.cast.species === "robot" && <rect x="-96" y="-98" width="192" height="196" rx="22" />}{st.cast.dome && <circle cy={-14} r={150} fill="none" stroke="currentColor" strokeWidth={13} />}
         {st.cast.facialHair && !isAlien(st.cast.species) && !["None", "MoustacheThin"].includes(st.cast.facialHair) && <path d="M-60 60 L -30 134 L 0 150 L 30 134 L 60 60 Z" />}
       </g>
       {H && heldShape(H, r, mainHand(st, r))}

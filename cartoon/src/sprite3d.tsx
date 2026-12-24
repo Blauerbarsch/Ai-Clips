@@ -5,7 +5,8 @@ import React from "react";
 import { Img, random, staticFile } from "remotion";
 import type { SceneProps } from "./Auto";
 import { fitSize, upper } from "./fonts";
-import { Bubble, Comic, INK, Pop } from "./kit";
+import { Bubble, Comic, comic, INK, Pop } from "./kit";
+import { isShared, sharedSet } from "./past";
 import { HairKind, HELD, hairKind, RAGE, shade, snap } from "./puppet";
 import { bits, expandRooms, Staged, useStage } from "./stage";
 import type { Style } from "./styles/types";
@@ -149,7 +150,7 @@ export const Room: React.FC<{ kit: Kit; bg: string; setting: string; SW: number;
       {burst && <div style={{ position: "absolute", left: SW / 2 - 2200, top: 820 - 2200, width: 4400, height: 4400, borderRadius: "50%", rotate: `${t * 9}deg`,
         background: "repeating-conic-gradient(rgba(255,255,255,0.26) 0deg 9deg, rgba(255,255,255,0) 9deg 18deg)", maskImage: "radial-gradient(circle, #000 12%, transparent 46%)" }} />}
       {floor && <div style={{ position: "absolute", left: 0, width: SW, top: floorY, bottom: 0, background: `linear-gradient(${shade(fc, -0.22)}, ${fc} 22%, ${shade(fc, 0.12)} 60%, ${shade(fc, -0.12)})` }} />}
-      <Sprite p={set} x={SW / 2} y={floorY} unit={unit} />
+      {!set && isShared(setting) ? <svg width={SW} height={1920} style={{ position: "absolute", inset: 0, overflow: "visible" }}>{sharedSet(comic, comic, setting, { SW, floor: floorY, t, bg })}</svg> : <Sprite p={set} x={SW / 2} y={floorY} unit={unit} />}
       {bg === "night" && <div style={{ position: "absolute", inset: 0, background: "#1b2463", opacity: 0.45, mixBlendMode: "multiply" }} />}
     </>
   );

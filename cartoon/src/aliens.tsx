@@ -2,6 +2,7 @@
 import React from "react";
 import { BodyActor, Shell } from "./body";
 import { comic, INK, STICKER, Toon, useMotion } from "./kit";
+import { helmet, isViking, tunic } from "./outfit";
 import { shade } from "./puppet";
 import { crest, Dome, SPECIES_SKIN, suitPanel } from "./space";
 import type { ActorProps } from "./styles/types";
@@ -41,9 +42,26 @@ const Spaceman: React.FC<ActorProps> = (p) => {
   );
 };
 
+// Wikinger: Open Peep mit Helm, Pelzkragen und Gürtel
+const Viking: React.FC<ActorProps> = (p) => {
+  const m = useMotion(p), W = p.h * 0.56, k = W / (p.crop ? 850 : 1150), ox = p.crop ? 0 : 175, oy = p.crop ? 0 : 40;
+  return (
+    <>
+      <Toon {...p} />
+      <svg width={W} height={p.h} style={{ position: "absolute", overflow: "visible", left: m.x - W / 2 + m.dx, top: p.y - p.h + m.dy, transformOrigin: "50% 100%", scale: `${(p.flip ? -1 : 1) * m.sx * m.pop} ${m.sy * m.pop}`, rotate: `${m.rot}deg` }}>
+        <g transform={`scale(${k}) translate(${ox} ${oy})`}>
+          <g transform="translate(430 0)">{tunic(comic, 190, 640, 1090)}</g>
+          <g transform={`translate(430 ${p.crop ? 410 : 340}) scale(2)`}>{helmet(comic)}</g>
+        </g>
+      </svg>
+    </>
+  );
+};
+
 /** Standardfigur des 2D-Comics: Mensch, Raumfahrer, Alien oder Roboter */
 export const ComicActor: React.FC<ActorProps> = (p) => {
   const { t } = useMotion(p);
   if (p.species && FORM[p.species]) return <BodyActor {...p} hair="Bald" facialHair="None" fr={shell(p.species, t)} />;
+  if (isViking(p.species)) return <Viking {...p} />;
   return p.species === "astronaut" || p.dome ? <Spaceman {...p} /> : <Toon {...p} />;
 };

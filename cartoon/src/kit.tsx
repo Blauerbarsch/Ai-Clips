@@ -44,6 +44,7 @@ export type ToonProps = {
   crop?: boolean; // nur Oberkörper
   species?: string; // Alien-Art, Roboter oder Raumfahrer (space.tsx)
   dome?: boolean; // Glashelm
+  outfit?: string; // Kleidung in der ganzen Story (outfit.tsx)
 };
 
 export type MotionProps = Pick<ToonProps, "x" | "face" | "talk" | "faces" | "anim" | "anims" | "enter" | "moveX">;

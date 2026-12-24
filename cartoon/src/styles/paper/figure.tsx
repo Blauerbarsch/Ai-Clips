@@ -4,6 +4,7 @@ import { random } from "remotion";
 import { circle } from "../../furniture";
 import { Build, EXPR, Expr, hairColor, hairKind, HELD, Look, Pt, shade, solve } from "../../puppet";
 import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from "../../space";
+import { helmet, isViking, tunic } from "../../outfit";
 import type { Staged } from "../../stage";
 import { box, Brad, cut, paper, PEN, ribbon } from "./cut";
 
@@ -130,7 +131,7 @@ const held = (kind: string, L: Pt, R: Pt, side: number, t: number) => {
 
 export const PaperToon: React.FC<{ st: Staged; t: number; y: number; s: number }> = ({ st, t, y, s }) => {
   const r = solve(st.pose, BUILD, st.flip), look = st.cast, id = st.a.id, body = st.a.body, skin = skinOf(id, look), sp = look.species, alien = isAlien(sp), astro = sp === "astronaut", hc = alien ? shade(skin, -0.2) : hairColor(id, look);
-  const base = astro ? SUIT : look.color === "#fff" ? "#e9e2d2" : shade(look.color, -0.06), dress = body === "Dress", suit = /Blazer/.test(body), coat = body === "Doc";
+  const base = astro ? SUIT : look.color === "#fff" ? "#e9e2d2" : shade(look.color, -0.06), dress = look.outfit === "dress", suit = look.outfit === "suit", coat = look.outfit === "doctor";
   const top = coat ? "#fffaf0" : suit ? shade(base, -0.45) : base, pants = astro ? "#dfe5ec" : suit ? shade(base, -0.55) : shade(["#5b78c9", "#5f4a70", "#4d6b57", "#8a5a3a"][Math.floor(random(`pants${id}`) * 4)], -0.05);
   const front = (h: Pt) => h[1] < r.head[1] + BUILD.headR && Math.abs(h[0] - r.head[0]) < BUILD.headR * 1.3;
   const side = r.haR[0] >= r.chest[0] ? 1 : -1, H = HELD[body], two = H === "paper" || H === "pad", heldSide = st.flip ? "L" : "R";
@@ -157,8 +158,9 @@ export const PaperToon: React.FC<{ st: Staged; t: number; y: number; s: number }
       {(suit || coat) && at([[-36, -T - 4], [36, -T - 4], [0, -96]], suit ? "#fffaf0" : base, small)}
       {suit && at([[-12, -T + 12], [12, -T + 12], [18 + tie, -130], [tie, -106], [-18 + tie, -130]], "#e5392f", small)}
       {astro && !suit && !coat && !dress && <g transform={`translate(${r.hip[0]} ${r.hip[1]}) rotate(${r.lean}) translate(0 -112)`}><g transform="scale(1.2)">{suitPanel(paper, look.color, t)}</g><g transform="translate(0 -92)">{suitCollar(paper, 170, look.color)}</g></g>}
-      {!astro && !suit && !coat && !dress && (body === "Hoodie" ? at([[-54, -78], [54, -78], [66, -22], [-66, -22]], shade(base, -0.2), small) : /Sweater|EasingWB|RestingWB/.test(body) ? <g>{at(box(-93, -150, 186, 26), "#fffaf0", small)}{at(box(-92, -104, 184, 26), "#fffaf0", small)}</g> : at([[-32, -T - 4], [32, -T - 4], [0, -T + 52]], skin, small))}
+      {!astro && !suit && !coat && !dress && (look.outfit === "hoodie" ? at([[-54, -78], [54, -78], [66, -22], [-66, -22]], shade(base, -0.2), small) : look.outfit === "sweater" ? <g>{at(box(-93, -150, 186, 26), "#fffaf0", small)}{at(box(-92, -104, 184, 26), "#fffaf0", small)}</g> : at([[-32, -T - 4], [32, -T - 4], [0, -T + 52]], skin, small))}
       {!dress && !coat && at(box(-102, 8, 204, 34), shade(top, -0.3), small)}
+      {isViking(sp) && <g transform={`translate(${r.hip[0]} ${r.hip[1]}) rotate(${r.lean})`}>{tunic(paper, 98, -T + 12, -16)}</g>}
       {coat && [-110, -60, -10].map((q) => <g key={q}>{at(circle(0, q + 40, 9, 9, 8), PEN, { ...small, w: 1 })}</g>)}
       {!fr[0] && arms[0]}{!fr[1] && arms[1]}{H && !inFront && thing}
       <g transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot})`}>
@@ -166,6 +168,7 @@ export const PaperToon: React.FC<{ st: Staged; t: number; y: number; s: number }
         {cut(sp === "robot" ? [[-128, -128], [0, -134], [128, -128], [134, 0], [128, 128], [0, 134], [-128, 128], [-134, 0]] : [[-124, -112], [-60, -138], [60, -138], [124, -112], [138, 20], [104, 116], [36, 142], [-36, 142], [-104, 116], [-138, 20]], skin, { j: 3 })}
         <PaperFace st={st} t={t} skin={skin} />
         {alien ? <g transform="scale(1.32)">{crest(paper, sp, t, false)}</g> : <Hair look={look} c={hc} />}
+        {isViking(sp) && <g transform="scale(1.34)">{helmet(paper)}</g>}
         <Brows st={st} hair={hc} />
         <Extras look={alien ? { ...look, facialHair: "None" } : look} c={hc} />
         {look.dome && <Dome ink="#fffaf0" r={206} w={12} />}

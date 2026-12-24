@@ -6,8 +6,9 @@ export type Actor = {
   id: string; x: number; size: "full" | "close"; body: string; face: string; face2?: string; anim: string; anim2?: string;
   talk: boolean; flip?: boolean; enter?: "none" | "left" | "right";
 };
+// outfit: Kleidung der Figur in der ganzen Story (outfit.tsx)
 // species: Mensch, Raumfahrer, Alien-Art oder Roboter (space.tsx); dome = trägt gerade einen Glashelm
-export type Look = { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; dome?: boolean };
+export type Look = { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; dome?: boolean; outfit?: string };
 
 // Winkel in Grad, 0 = nach unten, positiv = nach rechts. a/e = Oberarm/Ellbogen, h/k = Hüfte/Knie (e, k relativ).
 export type Pose = {

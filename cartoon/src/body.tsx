@@ -99,7 +99,7 @@ export const BodyActor: React.FC<ActorProps & { fr: Shell }> = ({ fr, ...p }) =>
   const m = useMotion(p);
   const id = React.useId().replace(/:/g, "");
   const suited = p.species === "astronaut";
-  const base = poseOf(p.body, m.anim, m.t, m.talking), pose = suited ? { ...base, outfit: undefined } : base, feet = legsOf(m.anim, m.t);
+  const base = poseOf(p.body, m.anim, m.t, m.talking), pose = { ...base, outfit: suited ? undefined : p.outfit }, feet = legsOf(m.anim, m.t);
   // Nahaufnahme: große Frucht auf kurzen Beinen, damit das Gesicht das Bild füllt
   const k = p.crop ? 1.3 : 1.02, leg = p.crop ? 105 : 250, scale = p.h / (p.crop ? 900 : 1060);
   const foot = p.crop ? p.y + 215 : p.y - 20;

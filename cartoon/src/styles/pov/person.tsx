@@ -3,6 +3,7 @@ import React from "react";
 import { random } from "remotion";
 import type { AutoProps } from "../../Auto";
 import type { Brush } from "../../furniture";
+import { helmet, isViking, tunic } from "../../outfit";
 import { shade } from "../../puppet";
 import { elbow, Face, Pose, Prop } from "../../rig";
 import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from "../../space";
@@ -10,7 +11,7 @@ import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from 
 export const O = "#2a1a22";
 export const L = { stroke: O, strokeWidth: 11, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
-export type Look = { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; dome?: boolean };
+export type Look = { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; dome?: boolean; outfit?: string };
 export type Person = Look & { skin: string; shade: string; tone: string; badge: string; female: boolean; old: boolean; seed: number };
 const poly = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
 /** Pinsel im Strich dieses Stils, für Weltraum-Kulissen und Alien-Köpfe */
@@ -31,7 +32,7 @@ export const personOf = (cast: AutoProps["cast"], id: string, dome = false): Per
   const n = (base + i * 2) % 5, old = look.hair.startsWith("Gray") || look.hair === "BaldSides";
   const own = SPECIES_SKIN[(look as Look).species ?? ""], astro = (look as Look).species === "astronaut";
   const dark = /Afro|CornRows|Twists/.test(look.hair), k = dark ? 3 + (n % 2) : n;
-  return { ...look, dome, color: astro ? SUIT : look.color === "#fff" ? "#f7f3ea" : look.color, badge: look.color, skin: own ?? SKIN[k][0], shade: own ? shade(own, -0.2) : SKIN[k][1], tone: own ? shade(own, -0.5) : old ? "#b9b4c4" : k > 2 ? TONES[1] : TONES[(n + 1) % 5], female: !own && FEMALE.test(look.hair), old: old && !own, seed: i };
+  return { ...look, dome, color: astro ? SUIT : look.color === "#fff" ? "#f7f3ea" : look.color, badge: look.color, skin: own ?? SKIN[k][0], shade: own ? shade(own, -0.2) : SKIN[k][1], tone: own ? shade(own, -0.5) : old ? "#b9b4c4" : k > 2 ? TONES[1] : TONES[(n + 1) % 5], female: !own && FEMALE.test(look.hair) && (look.facialHair ?? "None") === "None", old: old && !own, seed: i };
 };
 
 const Cloud: React.FC<{ dots: number[][]; c: string }> = ({ dots, c }) => (
@@ -121,14 +122,15 @@ const Clothes: React.FC<{ p: Person; outfit?: string }> = ({ p, outfit }) => {
 
 export const Bust: React.FC<{ p: Person; face: string; talking?: boolean; f: number; pose?: Pose }> = ({ p, face, talking, f, pose }) => {
   const ARM = 330, glasses = p.accessory && p.accessory !== "None" ? p.accessory : p.hair === "GrayBun" ? "GlassRoundThick" : undefined;
-  const sleeve = pose?.outfit === "suit" ? "#3c4a73" : pose?.outfit === "doctor" ? "#fbfdff" : p.color;
+  const sleeve = p.outfit === "suit" ? "#3c4a73" : p.outfit === "doctor" ? "#fbfdff" : p.color;
   const alien = isAlien(p.species), robot = p.species === "robot", covered = alien || p.hair === "Hijab";
   return (
     <g>
       {alien ? <g transform="translate(0 -14) scale(1.62)">{crest(pen, p.species, f / 30, true)}</g> : <HairBack p={p} />}
       <path d="M-84 110 V230 C-60 290 60 290 84 230 V110Z" fill={p.shade} {...L} />
-      <Clothes p={p} outfit={pose?.outfit} />
+      <Clothes p={p} outfit={p.outfit} />
       {p.species === "astronaut" && <g><g transform="translate(0 226)">{suitCollar(pen, 300, p.badge)}</g><g transform="translate(0 420) scale(1.7)">{suitPanel(pen, p.badge, f / 30)}</g></g>}
+      {isViking(p.species) && tunic(pen, 300, 250, 640)}
       {!covered && [-1, 1].map((s) => <g key={s}><ellipse cx={s * 164} cy={8} rx={30} ry={42} fill={p.skin} {...L} /><path d={`M${s * 168} -8 q${s * 12} 14 ${-s * 2} 28`} fill="none" {...L} strokeWidth={6} /></g>)}
       <path d={robot ? "M-120 -186 H120 Q166 -186 166 -140 V140 Q166 184 120 184 H-120 Q-166 184 -166 140 V-140 Q-166 -186 -120 -186Z" : "M-158 -60 C-164 -220 164 -220 158 -60 C168 60 150 130 86 172 C44 198 -44 198 -86 172 C-150 130 -168 60 -158 -60Z"} fill={p.skin} {...L} />
       <path d="M112 -146 C164 -60 146 90 36 180 C112 178 158 110 152 0 C154 -60 150 -116 112 -146Z" fill={p.shade} opacity={0.5} />
@@ -140,6 +142,7 @@ export const Bust: React.FC<{ p: Person; face: string; talking?: boolean; f: num
       </g>
       {!alien && p.facialHair !== "Full" && <Beard p={p} />}
       {!alien && <HairFront p={p} />}
+      {isViking(p.species) && <g transform="translate(0 -14) scale(1.62)">{helmet(pen)}</g>}
       {p.dome && <g transform="translate(0 -20)"><Dome ink={O} r={282} w={12} /></g>}
       {pose && ([["l", -1], ["r", 1]] as const).map(([s, d]) => {
         const sh: [number, number] = [d * 262, 360], show = pose[s][0] < -0.05 || (pose.prop && d === 1);

@@ -12,9 +12,14 @@ HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRo
         "GrayShort", "HatHip", "Hijab", "Long", "LongAfro", "LongBangs", "LongCurly", "Medium", "MediumBangs",
         "MediumLong", "MediumShort", "MediumStraight", "Mohawk", "Pomp", "ShavedSides", "Short", "ShortCurly",
         "ShortMessy", "ShortVolumed", "ShortWavy", "Twists", "Beanie", "Turban"]
+SHORT_HAIR = ["Bald", "BaldSides", "FlatTop", "GrayShort", "MediumShort", "Mohawk", "Pomp", "ShavedSides", "Short", "ShortCurly", "ShortMessy",
+              "ShortVolumed", "ShortWavy"]
 ACCESSORY = ["None", "GlassRoundThick", "GlassButterfly", "GlassAviator", "SunglassWayfarer", "Eyepatch"]
-# Arten: Mensch, Mensch im Raumanzug, Roboter und vier Alien-Völker (gezeichnet in cartoon/src/space.tsx)
-SPECIES = ["human", "astronaut", "robot", "alien_green", "alien_squid", "alien_lizard", "alien_horned"]
+# Arten: Mensch, Mensch im Raumanzug, Roboter, vier Alien-Völker (cartoon/src/space.tsx) und Wikinger (outfit.tsx)
+SPECIES = ["human", "astronaut", "robot", "alien_green", "alien_squid", "alien_lizard", "alien_horned", "viking"]
+ALIENS = [s for s in SPECIES if s.startswith("alien_")]
+# Kleidung, die eine Figur in der ganzen Story behält. plain = Pulli, T-Shirt oder Kapuzenpulli, je nach Figur
+OUTFIT = ["plain", "suit", "doctor", "dress"]
 FACIAL = ["None", "Goatee", "Full", "MoustacheThin", "Chin", "Handlebars"]
 COLORS = ["#ffd54f", "#69f0ae", "#ff8a80", "#b39ddb", "#80deea", "#ffab40", "#f48fb1", "#aed581", "#90caf9", "#fff"]
 BODY_FULL = ["ShirtPantsWB", "WalkingWB", "PointingFingerWB", "CrossedArmsWB", "RestingWB", "EasingWB", "BlazerPantsWB",
@@ -27,7 +32,8 @@ FACES = ["Calm", "Smile", "SmileBig", "SmileLol", "Cute", "Cheeky", "LoveGrin", 
 ANIMS = ["idle", "walk", "sneak", "laugh", "shake", "sob", "jump"]
 BGS = ["blue", "yellow", "green", "red", "purple", "pink", "teal", "orange", "night", "gray"]
 PAST = ["village", "market"]     # frühere Zeiten (gezeichnet in cartoon/src/past.tsx)
-SETTINGS = ["none", "kitchen", "office", "meeting", "door", "home", "outside", "party"] + PAST
+NATURE = ["fjord", "sea", "quarry", "forest", "mountains"]
+SETTINGS = ["none", "kitchen", "office", "meeting", "door", "home", "outside", "party"] + PAST + NATURE
 SPACE = ["bridge", "corridor", "engine", "planet", "space", "station"]
 SETTINGS += SPACE
 ITEMS = ["none", "lunchbox", "chili", "food", "phone", "money", "heart", "broken_heart", "letter", "laptop", "cake",
@@ -50,8 +56,9 @@ HEAD = {"type": "object", "properties": {
     "cast": {"type": "array", "items": {"type": "object", "properties": {
         "id": {"type": "string"}, "hair": {"type": "string", "enum": HAIR},
         "color": {"type": "string", "enum": COLORS[:-1]}, "accessory": {"type": "string", "enum": ACCESSORY},
-        "facialHair": {"type": "string", "enum": FACIAL}, "species": {"type": "string", "enum": SPECIES}},
-        "required": ["id", "hair", "color", "accessory", "facialHair", "species"], "additionalProperties": False}},
+        "facialHair": {"type": "string", "enum": FACIAL}, "species": {"type": "string", "enum": SPECIES},
+        "outfit": {"type": "string", "enum": OUTFIT}},
+        "required": ["id", "hair", "color", "accessory", "facialHair", "species", "outfit"], "additionalProperties": False}},
     "kind": {"type": "string", "enum": ["story", "explainer"]}, "topic": {"type": "string"},
     "hot_words": {"type": "array", "items": {"type": "string"}}},
     "required": ["kind", "topic", "cast", "hot_words"], "additionalProperties": False}
@@ -79,9 +86,14 @@ SYSTEM = f"""You direct fast, funny 2D comic cartoons that retell stories for In
 Every scene must have something happening: an expression change, a comic word, an item, a speech bubble, an effect.
 Building blocks (use ONLY these):
 - cast: hair, colour (a different bright colour per character), accessory, facialHair and species: "human" in normal stories; "astronaut" = human in a space suit; "robot"; aliens: alien_green = cute with
-  antennae, alien_squid = tentacles, alien_lizard = scales and frills, alien_horned = horns and a third eye
+  antennae, alien_squid = tentacles, alien_lizard = scales and frills, alien_horned = horns and a third eye;
+  "viking" = horned helmet, fur collar and belt, for every Viking, but not for a modern visitor among them
+- outfit: what the character wears in EVERY scene. plain for almost everyone, suit only for bosses, lawyers and the like,
+  doctor = white coat, dress = wedding or party dress. Nobody wears a suit in stories set long ago
 - PLACE: {", ".join(SETTINGS)}. door may get a sign: door "HR" (max 4 letters).
-  Only for stories set long ago (Middle Ages and similar): village (thatched huts, castle), market (market stall).
+  Only for stories set long ago (Middle Ages and similar): village (thatched huts, castle; Middle Ages, not Vikings),
+  market (market stall), fjord (Viking longhouses at the water; the home of Vikings).
+  In any story: sea (on the deck of a wooden sailing ship), quarry (rocks, blocks of stone), forest, mountains
   Only for sci-fi: bridge (spaceship command deck), corridor (ship hallway), engine (engine room), planet (alien world),
   space (outside among the stars), station (space station hall)
 - FACES: {", ".join(FACES)}
@@ -99,7 +111,7 @@ Rules:
   sentence describes: built, wet, broken, on fire. Never show something else instead.
 - When someone speaks, put the core of the line in a bubble. Use tears, sweat, steam or confetti for strong emotions.
   Exaggerate emotions.
-- The place stays the same until the story moves somewhere else.
+- The place stays the same until the story moves somewhere else. Then change it: at the quarry write quarry, at sea write sea.
 - Sci-fi stories: put EVERY scene in one of the sci-fi places, never in kitchen, office or home, unless it plays on
   Earth. Give aliens and robots the right species, crew members the species astronaut, and use the items ship, console,
   laser, helmet, planet and the sounds laser, alarm, beep, hiss (airlock), warp (ship takes off), beam (teleport).
@@ -139,9 +151,41 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
                        if lang != "en" else "")
     res = planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
                        lines=(LINES, lambda i, fields, cast: _moving(_scene_from_line(i, fields, cast, you), ([title] + sentences)[i])))
+    _long_ago(res, [title] + sentences)
     # „Was wäre, wenn du …“ handelt von dir, auch wenn das Modell es für ein Erklärvideo hält
     told = len(re.findall(r"\b(you|du|dich|dir|i|me|ich|mich|mir)\b", text.lower())) > len(sentences) / 3
     return res if told or res.get("kind") != "explainer" else only_things(res)
+
+
+def _long_ago(plan, texts):
+    """Storys aus früheren Zeiten: keine Anzüge, Wikinger in Tracht und am Fjord statt vor einer Burg. Nennt der Satz einen neuen
+    Ort, gilt er, bis die Story weiterzieht. Das Modell bleibt sonst gern die ganze Story im Dorf."""
+    whole = " ".join(texts).lower()
+    if len(re.findall(PAST_STORY, whole)) < 2:
+        return plan
+    vikings, visitor = len(re.findall(VIKINGS, whole)) >= 2, _to_viewer(whole)
+    for name, look in plan["cast"].items():
+        look.pop("outfit", None)
+        if vikings and look.get("species", "human") == "human" and not (visitor and name == "me"):
+            look["species"] = "viking"
+        if look.get("species") == "viking":
+            if look.get("hair") in ("Beanie", "Turban", "Hijab", "HatHip"):
+                look["hair"] = "Long"
+            if look.get("hair") in SHORT_HAIR and "facialHair" not in look:
+                look["facialHair"] = "Full"
+    here = left = None
+    for s in plan["scenes"]:
+        said = " ".join(texts[s["first_sentence"]:s["last_sentence"] + 1]).lower()
+        new, old = next((p for pat, p in PAST_SETS if re.search(pat, said)), None), s["setting"]
+        if new and old in PAST + NATURE + ["none", "outside", "home"]:
+            here, left = new, old
+        elif here and old not in (left, "none", "outside"):
+            here = None
+        if here and old != "none":
+            s["setting"] = here
+        if vikings and s["setting"] in ("village", "outside"):
+            s["setting"] = "fjord"
+    return plan
 
 
 REACTIONS = ["Calm", "SmileBig", "Awe", "Concerned", "Fear", "Rage", "Solemn", "Suspicious", "Tired"]
@@ -488,10 +532,18 @@ SPACE_ITEMS = [(r"\b(ship|spaceship|raumschiff|schiff)", "ship"), (r"\b(laser|we
                (r"\b(helmet|space suit|helm\b|raumanzug)", "helmet"), (r"\b(planet|mars\b|earth|erde\b)", "planet"),
                (r"\b(tape|klebeband)", "tape")]
 # Frühere Zeiten: gilt nur, wenn die Story klar dort spielt
-PAST_STORY = (r"\b(middle ages|medieval|peasant|blacksmith|castle|knight|year 1\d{3}\b|in 1[0-6]\d\d\b|mittelalter|bauer\b|bauern\b|schmied|"
+PAST_STORY = (r"\b(middle ages|medieval|vikings?\b|fjord|wikinger\w*|peasant|blacksmith|castle|knight|year 1\d{3}\b|in 1[0-6]\d\d\b|mittelalter|bauer\b|bauern\b|schmied|"
               r"burg\b|ritter|jahr 1\d{3}\b)")
-PAST_SETS = [(r"\b(market|stall|merchant|markt|stand\b|händler)", "market"),
+# Orte in der Natur, eng gefasst: „ein Schiff bauen“ spielt noch nicht auf dem Meer
+NATURE_SETS = [(r"\b(steinbruch|quarry)", "quarry"), (r"\b(auf (hoher|offener|der) see\b|auf dem (offenen )?meer|aufs (offene )?meer|offene[ns]? meer|an bord|segel(n|t|st|te)\b|"
+                r"at sea|open sea|on board|on the (open )?ocean|sail(s|ed|ing)? (out|across|on|to|away))", "sea"),
+               (r"\b(im|in den|durch den|zum|am) wald\b|\b(in|into|through|to) the (woods|forest)", "forest"),
+               (r"\b(im gebirge|in den bergen|in die berge|auf (den|dem|einen) (berg|gipfel)|(in|into|to) the mountains|(up|on) the mountain)", "mountains"),
+               (r"\bfjord", "fjord")]
+PAST_SETS = NATURE_SETS + [
+             (r"\b(market|merchant|markt|händler)", "market"),
              (r"\b(village|castle|baker|blacksmith|peasant|dorf|burg\b|bäcker|schmied|bauer)", "village")]
+VIKINGS = r"\b(vikings?\b|wikinger)"
 SPACE_SFX = {"laser": "laser", "console": "beep", "ship": "warp"}
 
 
@@ -513,7 +565,7 @@ def fallback(title, sentences):
     if space:
         text = " ".join([title] + sentences).lower()
         cast["me"]["species"] = "astronaut"
-        cast["them"] = {"hair": "Bald", "color": "#b39ddb", "species": rnd.choice(SPECIES[3:]) if re.search(
+        cast["them"] = {"hair": "Bald", "color": "#b39ddb", "species": rnd.choice(ALIENS) if re.search(
             r"\b(alien|außerirdisch)", text) else "robot" if re.search(r"\brobot", text) else "astronaut"}
         if cast["them"]["species"] == "astronaut":
             cast["them"]["hair"] = "ShortMessy"
@@ -522,6 +574,8 @@ def fallback(title, sentences):
     you = _to_viewer(whole)
     if you:
         me_re = r"\b(you|your|du|dich|dir|dein\w*)\b"
+    if past and len(re.findall(VIKINGS, whole)) >= 2:
+        cast["them"].update(species="viking", facialHair="Full")
     scenes, setting = [], "bridge" if space else "village" if past else "home"
     for i, s in enumerate([title] + sentences):
         low = s.lower()

@@ -3,6 +3,7 @@ import React from "react";
 import { Build, EXPR, hairColor, hairKind, HELD, Look, Pt, Rig, shade, solve } from "../../puppet";
 import { Face, FaceSkin } from "../../puppetface";
 import { crest, Dome, isAlien, SPECIES_SKIN, SUIT, suitCollar, suitPanel } from "../../space";
+import { helmet, isViking, tunic } from "../../outfit";
 import type { Staged } from "../../stage";
 import { INK, ink } from "./ink";
 
@@ -84,7 +85,7 @@ const Held: React.FC<{ kind: string; r: Rig; t: number }> = ({ kind, r, t }) => 
 export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid: string }> = ({ st, t, y, s, uid }) => {
   const r = solve(st.pose, BUILD, st.flip), look = st.cast, body = st.a.body;
   const ex = EXPR[st.face] ?? EXPR.Calm, sp = look.species, alien = isAlien(sp), astro = sp === "astronaut", skin = SPECIES_SKIN[sp ?? ""] ?? SKIN, col = astro ? SUIT : look.color === "#fff" ? "#eef0f4" : look.color, dark = shade(col, -0.22);
-  const T = BUILD.torso, dress = body === "Dress", suit = /Blazer/.test(body), coat = body === "Doc";
+  const T = BUILD.torso, dress = look.outfit === "dress", suit = look.outfit === "suit", coat = look.outfit === "doctor";
   const held = HELD[body];
   const inFront = (h: Pt) => h[1] < r.head[1] + BUILD.headR * 0.98 && Math.abs(h[0] - r.head[0]) < BUILD.headR * 1.25;
   const arm = (sh: Pt, el: Pt, ha: Pt, k: string) => (
@@ -115,8 +116,9 @@ export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid:
         {suit && <g><path d={`M-34 ${-T + 2} L 0 -90 L 34 ${-T + 2} Z`} fill="#fff" {...S} strokeWidth={8} /><path d="M0 -206 L 15 -186 L 10 -112 L 0 -92 L -10 -112 L -15 -186 Z" fill="#e5392f" {...S} strokeWidth={6} /><circle cx="0" cy="-54" r="6" fill={INK} /><circle cx="0" cy="-20" r="6" fill={INK} /></g>}
         {coat && <g><path d={`M-26 ${-T + 2} L 0 -120 L 26 ${-T + 2} Z`} fill={col} {...S} strokeWidth={8} /><path d="M0 -118 V 30" fill="none" {...S} strokeWidth={7} /></g>}
         {astro && !dress && !suit && !coat && <g><g transform="translate(0 -110)">{suitPanel(ink, look.color, t)}</g><g transform="translate(0 -196)">{suitCollar(ink, 128, look.color)}</g></g>}
-        {!astro && body === "Hoodie" && <path d="M-46 -72 H 46 L 56 -24 H -56 Z" fill={dark} {...S} strokeWidth={8} />}
-        {!astro && /Sweater|EasingWB/.test(body) && <path d="M-80 -112 L -54 -90 L -27 -112 L 0 -90 L 27 -112 L 54 -90 L 80 -112" fill="none" stroke="#fff" strokeWidth={13} strokeLinejoin="round" />}
+        {look.outfit === "hoodie" && <path d="M-46 -72 H 46 L 56 -24 H -56 Z" fill={dark} {...S} strokeWidth={8} />}
+        {look.outfit === "sweater" && <path d="M-80 -112 L -54 -90 L -27 -112 L 0 -90 L 27 -112 L 54 -90 L 80 -112" fill="none" stroke="#fff" strokeWidth={13} strokeLinejoin="round" />}
+        {isViking(sp) && tunic(ink, 82, -T + 12, -20)}
       </g>
       {!front[0] && arms[0]}{!front[1] && arms[1]}
       {held && !front[1] && <Held kind={held} r={r} t={t} />}
@@ -125,6 +127,7 @@ export const Stick: React.FC<{ st: Staged; t: number; y: number; s: number; uid:
         {alien && crest(ink, sp, t, false)}
         <Face ex={ex} look={[st.look[0], st.look[1]]} blink={st.blink} open={st.open} t={t} skin={alien ? { ...FACE, lid: shade(skin, -0.12) } : FACE} id={uid} pop={st.pop} />
         {!alien && <Hair look={look} id={st.a.id} />}
+        {isViking(sp) && helmet(ink)}
         <Extras look={alien ? { ...look, facialHair: "None" } : look} id={st.a.id} />
         {look.dome && <Dome ink={INK} />}
       </g>

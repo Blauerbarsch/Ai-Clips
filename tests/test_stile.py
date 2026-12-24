@@ -48,7 +48,7 @@ class Stile(unittest.TestCase):
         src = os.path.join(BASE, "cartoon", "src")
         with open(os.path.join(src, "space.tsx"), encoding="utf-8") as f:
             space = f.read()
-        for w in cp.SPACE + cp.SPECIES[2:]:
+        for w in cp.SPACE + ["robot"] + cp.ALIENS:
             self.assertIn(f'case "{w}"', space)
         with open(os.path.join(src, "sound.ts"), encoding="utf-8") as f:
             known = re.search(r"SFX_OK = new Set\(\[(.*?)\]", f.read())[1]
@@ -63,6 +63,34 @@ class Stile(unittest.TestCase):
         p = cp.fallback("My boss kept stealing my lunch", ["The shipping company called.", "He laughed at my new laptop."])
         self.assertFalse(any(s["setting"] in cp.SPACE for s in p["scenes"]))
         self.assertNotIn("species", p["cast"]["them"])
+
+    def test_places_of_the_past_are_drawn(self):
+        with open(os.path.join(BASE, "cartoon", "src", "past.tsx"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertEqual(json.loads(re.search(r"PAST = (\[.*?\])", src)[1]), cp.PAST + cp.NATURE)
+        for w in cp.PAST[1:] + cp.NATURE:
+            self.assertIn(f'case "{w}"', src)
+
+    def test_viking_story(self):
+        texts = ["Du musst bei den Wikingern einen Kompass bauen", "Björn der Wikinger lacht dich aus.", "Du gehst in den Steinbruch.", "Dort suchst du lange.",
+                 "Dann segelt ihr los.", "Zurück im Dorf jubeln alle."]
+        def line(place):
+            return cp._scene_from_line(1, [place, "me Smile + bjorn Calm"], cast, True)
+        cast = {"me": {"hair": "Short", "color": "#ffd54f", "species": "human", "outfit": "plain"},
+                "bjorn": {"hair": "Beanie", "color": "#f48fb1", "species": "human", "outfit": "suit"},
+                "ulf": {"hair": "Short", "color": "#90caf9"}}
+        plan = {"cast": cast, "scenes": [{**line("village"), "first_sentence": i, "last_sentence": i} for i in range(6)]}
+        cp._long_ago(plan, texts)
+        self.assertEqual([s["setting"] for s in plan["scenes"]], ["fjord", "fjord", "quarry", "quarry", "sea", "fjord"])
+        self.assertEqual((cast["me"]["species"], cast["bjorn"]["species"], cast["ulf"]["facialHair"]), ("human", "viking", "Full"))
+        self.assertNotIn("outfit", cast["bjorn"])
+        self.assertNotEqual(cast["bjorn"]["hair"], "Beanie")
+        modern = {"cast": {"me": {"outfit": "suit"}}, "scenes": [{**line("office"), "first_sentence": 0, "last_sentence": 0}]}
+        cp._long_ago(modern, ["Mein Chef stand im Büro"])
+        self.assertEqual((modern["cast"]["me"]["outfit"], modern["scenes"][0]["setting"]), ("suit", "office"))
+        p = cp.fallback(texts[0], texts[1:])
+        self.assertEqual(p["cast"]["them"]["species"], "viking")
+        self.assertIn("quarry", [s["setting"] for s in p["scenes"]])
 
     def test_sounds_are_rare_and_cuts_are_silent(self):
         node = shutil.which("node")
