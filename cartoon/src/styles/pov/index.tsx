@@ -3,7 +3,7 @@
 import React from "react";
 import { random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Actor, AutoProps, BG, expand, Scene, SceneProps } from "../../Auto";
-import { fitSize, upper } from "../../fonts";
+import { fitSize, upper, wordColor, wordShift } from "../../fonts";
 import { Item } from "../../items";
 import { Backdrop, Bubble, Comic, Particles, Pop, Punch, StageW, useMotion } from "../../kit";
 import { poseOf } from "../../rig";
@@ -133,6 +133,7 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const step = m.anim === "walk" && !own ? Math.abs(Math.sin(m.t * Math.PI * 2.6)) * 12 : 0;
   const itemScale = alone ? 1.5 : 0.95, ix = alone ? cx : cx + (sc.item_x && sc.item_x < 0 ? -1 : 1) * (n > 1 ? 0 : 250);
   const mineSpeaks = sc.bubble_actor === meId, face = at(sc.bubble_actor), tail = face && face.x > cx ? "right" : "left";
+  const wsize = sc.word ? (sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140) : 0;
   const left = random(`w${idx}`) > 0.5, wordIn = spring({ frame: f - beat * fps, fps, config: { damping: 9 } });
   const svg = (children: React.ReactNode) => <svg width={SW} height={1920} style={{ position: "absolute", inset: 0, overflow: "visible" }}>{children}</svg>;
   return (
@@ -167,8 +168,8 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
         </Pop>
       )}
       {sc.word && wordIn > 0 && (
-        <Pop at={beat} x={cx + (left ? -1 : 1) * Math.min(250, SW * 0.23)} y={sc.bubble && !(mineSpeaks && !own && !hasItem) ? 1300 : 400} rot={left ? -10 : 10} wobble={6} damping={6}>
-          <Comic size={sc.word.length > 7 ? Math.min(110, Math.floor(1150 / sc.word.length)) : 140} color={["#ffea00", "#fff", "#ff5252", "#5ec8ff"][idx % 4]}>{upper(sc.word, lang)}</Comic>
+        <Pop at={beat} x={cx + (left ? -1 : 1) * wordShift(upper(sc.word, lang), wsize, lang, SW, Math.min(250, SW * 0.23))} y={sc.bubble && !(mineSpeaks && !own && !hasItem) ? 1300 : 400} rot={left ? -10 : 10} wobble={6} damping={6}>
+          <Comic size={wsize} color={wordColor(idx, sc.bg)}>{upper(sc.word, lang)}</Comic>
         </Pop>
       )}
     </>
