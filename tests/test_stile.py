@@ -1,7 +1,10 @@
 """python -m unittest tests.test_stile"""
 import json
 import os
+import pathlib
 import re
+import shutil
+import subprocess
 import unittest
 
 from rvf import cartoon_plan as cp, lang as langs, jobs, styles
@@ -47,7 +50,7 @@ class Stile(unittest.TestCase):
             space = f.read()
         for w in cp.SPACE + cp.SPECIES[2:]:
             self.assertIn(f'case "{w}"', space)
-        with open(os.path.join(src, "Auto.tsx"), encoding="utf-8") as f:
+        with open(os.path.join(src, "sound.ts"), encoding="utf-8") as f:
             known = re.search(r"SFX_OK = new Set\(\[(.*?)\]", f.read())[1]
         for w in cp.SFX[1:]:
             self.assertIn(f'"{w}"', known)
@@ -60,6 +63,28 @@ class Stile(unittest.TestCase):
         p = cp.fallback("My boss kept stealing my lunch", ["The shipping company called.", "He laughed at my new laptop."])
         self.assertFalse(any(s["setting"] in cp.SPACE for s in p["scenes"]))
         self.assertNotIn("species", p["cast"]["them"])
+
+    def test_sounds_are_rare_and_cuts_are_silent(self):
+        node = shutil.which("node")
+        if not node or subprocess.run([node, "--experimental-strip-types", "-e", ""], capture_output=True).returncode:
+            self.skipTest("Node.js ab 22.6 fehlt")
+        with open(os.path.join(BASE, "library", "stories.json"), encoding="utf-8") as f:
+            plans = [s["plan"]["scenes"] for s in json.load(f)]
+        jobs = [[{**sc, "start": i * 2.5, "end": i * 2.5 + 2.5} for i, sc in enumerate(p)] for p in plans]
+        quiet = [{"start": i, "end": i + 1, "actors": [], "item": "none", "beat_sfx": "none"} for i in range(9)]
+        code = ("const {soundtrack}=await import(process.argv[1]);let s='';for await(const c of process.stdin)s+=c;"
+                "console.log(JSON.stringify(JSON.parse(s).map((scenes)=>soundtrack({scenes}))))")
+        url = pathlib.Path(BASE, "cartoon", "src", "sound.ts").as_uri()
+        r = subprocess.run([node, "--experimental-strip-types", "--input-type=module", "-e", code, url],
+                           input=json.dumps(jobs + [quiet]), capture_output=True, text=True, encoding="utf-8", check=True)
+        *tracks, none = json.loads(r.stdout)
+        self.assertEqual(none, [])
+        for hits in tracks:
+            self.assertTrue(hits)
+            for a, b in zip(hits, hits[1:]):
+                self.assertGreaterEqual(b["at"] - a["at"], 1.6 - 1e-6)
+            for k, a in enumerate(hits):
+                self.assertFalse([b for b in hits[k + 1:] if b["name"] == a["name"] and b["at"] - a["at"] < 7 - 1e-6])
 
     def test_choice_only_on_last_part(self):
         def props(style):

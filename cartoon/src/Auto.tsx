@@ -9,6 +9,7 @@ import { Clock, Door, Fridge, MeetingTable, Plant, Stamp, Whiteboard } from "./p
 import { Item } from "./items";
 import { isShared, sharedSet } from "./past";
 import { needsDome } from "./space";
+import { musicVolume, soundtrack } from "./sound";
 import { getStyle, StyleContext } from "./styles";
 import { StoryContext } from "./stage";
 
@@ -265,11 +266,6 @@ const CutFlash: React.FC<{ cuts: number[] }> = ({ cuts }) => {
   return o > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: o * 0.6 }} /> : null;
 };
 
-const SFX_OK = new Set(["whoosh", "pop", "pop", "slap", "boing", "scratch", "sizzle", "ding", "boom", "wahwah", "tada", "laser", "alarm", "beep", "hiss", "warp", "beam"]);
-
-// Weltraum-Gegenstände klingen, wenn sie erscheinen
-const ITEM_SFX: Record<string, string> = { ship: "warp", laser: "laser", console: "beep" };
-
 const TO_CLOSE: Record<string, string> = {
   ShirtPantsWB: "Shirt", WalkingWB: "Shirt", PointingFingerWB: "PointingUp", CrossedArmsWB: "ArmsCrossed", BlazerPantsWB: "BlazerBlackTee",
   RestingWB: "Whatever", EasingWB: "Sweater", RoboDanceWB: "Hoodie", Doc: "ButtonShirt",
@@ -291,7 +287,7 @@ export const expand = (scenes: Scene[], minDur: (sc: Scene) => number = () => 3.
       actors: [{ ...main, x: 0, size: "close", body: TO_CLOSE[main.body] ?? main.body, face: main.face2 && main.face2 !== "none" ? main.face2 : main.face,
         face2: "none", anim: main.anim2 && main.anim2 !== "none" ? main.anim2 : main.anim, anim2: "none", enter: "none", flip: false }],
       word: sc.word, item: "none", particles: sc.particles, particles_actor: main.id, punch: true, beat: 0.1,
-      beat_sfx: sc.beat_sfx && sc.beat_sfx !== "none" ? sc.beat_sfx : sc.word ? "boing" : "pop",
+      beat_sfx: sc.beat_sfx && sc.beat_sfx !== "none" ? sc.beat_sfx : sc.word ? "boing" : "none",
     });
   }
   return out;
@@ -306,18 +302,8 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
   const { fps, width, height } = useVideoConfig();
   const SW = Math.round((1920 * width) / height);
   const k = height / 1920;
-  const sfx: [number, string, number][] = [];
-  p.scenes.forEach((sc, i) => {
-    const dur = sc.end - sc.start;
-    const beat = sc.start + Math.min(dur - 0.3, Math.max(0.2, (sc.beat ?? 0.5) * dur));
-    if (i > 0) sfx.push([sc.start, "whoosh", 0.45]);
-    if (sc.item && sc.item !== "none") sfx.push([sc.start + 0.25, ITEM_SFX[sc.item] ?? "pop", 0.55]);
-    if (sc.bubble) sfx.push([sc.start + 0.3, "pop", 0.5]);
-    if (sc.word) sfx.push([beat, sc.beat_sfx && SFX_OK.has(sc.beat_sfx) ? sc.beat_sfx : "boing", 0.6]);
-    else if (sc.beat_sfx && SFX_OK.has(sc.beat_sfx)) sfx.push([beat, sc.beat_sfx, 0.6]);
-    if (sc.particles === "confetti") sfx.push([beat, "tada", 0.5]);
-  });
-  if (p.outroText && p.outroStart != null) sfx.push([p.outroStart, "ding", 0.5]);
+  const file = (n: string) => style.sounds?.[n] ?? `sfx_${n}.wav`;
+  const hits = soundtrack(p, file);
   const hot = p.hot && p.hot.length ? new RegExp(`^(${p.hot.map((h) => upper(h.replace(/[^\p{L}\p{M}\p{N}']/gu, ""), lang)).filter(Boolean).join("|")})$`) : null;
   const outro = twoLines(p.outroText || "", 22);
   if (!ready) return null;
@@ -347,10 +333,10 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
         </StyleContext.Provider></StageW.Provider></StoryContext.Provider>
       </div>
       <Audio src={staticFile(p.voice)} />
-      {p.music && <Audio src={staticFile(style.sounds?.music ?? p.music)} volume={p.musicVolume ?? 0.13} loop />}
-      {sfx.map(([t, n, v], i) => (
-        <Sequence key={`s${i}`} from={Math.round(t * fps)} layout="none" name={`SFX ${n}`}>
-          <Audio src={staticFile(style.sounds?.[n] ?? `sfx_${n}.wav`)} volume={v * 0.55} />
+      {p.music && <Audio src={staticFile(style.sounds?.music ?? p.music)} volume={(f) => musicVolume(p.musicVolume ?? 0.13, f / fps, p.duration)} loop loopVolumeCurveBehavior="extend" />}
+      {hits.map((h, i) => (
+        <Sequence key={`s${i}`} from={Math.round(h.at * fps)} layout="none" name={`SFX ${h.name}`}>
+          <Audio src={staticFile(file(h.name))} volume={h.volume} />
         </Sequence>
       ))}
     </AbsoluteFill>

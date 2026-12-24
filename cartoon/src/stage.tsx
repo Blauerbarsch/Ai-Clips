@@ -28,7 +28,7 @@ export const expandRooms = (scenes: Scene[]): Scene[] => {
     const keep = (v?: string) => !!v && v !== "none";
     out.push({ ...sc, end: cut, word: "", beat_sfx: "none", particles: "none", punch: false, burst: false, actors: sc.actors.map((a) => ({ ...a, face2: "none", anim2: "none" })) });
     out.push({ ...sc, start: cut, burst: sc.burst || !!sc.word, item: "none", item_label: "", bubble: "", bubble_actor: "", punch: true, beat: 0.1, particles_actor: main.id,
-      beat_sfx: keep(sc.beat_sfx) ? sc.beat_sfx : sc.word ? "boing" : "pop",
+      beat_sfx: keep(sc.beat_sfx) ? sc.beat_sfx : sc.word ? "boing" : "none",
       actors: [{ ...main, x: 0, size: "close", face: keep(main.face2) ? main.face2! : main.face, face2: "none", anim: keep(main.anim2) ? main.anim2! : main.anim, anim2: "none", enter: "none", flip: false }] });
   });
   return out;

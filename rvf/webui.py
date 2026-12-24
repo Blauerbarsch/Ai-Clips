@@ -22,8 +22,8 @@ SAVE_LOCK = threading.Lock()
 SAMPLE_LOCKS = {}
 BUSY = {"job": None}  # Auftrag, den der Arbeits-Thread gerade wirklich rechnet
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "ai-clips", "api_key")
-SFX_NAMES = {"whoosh": "Wusch (Schnitt)", "pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
-             "scratch": "Plattenkratzer", "sizzle": "Zischen", "ding": "Ding", "boom": "Bumm", "wahwah": "Wah-wah (traurig)",
+SFX_NAMES = {"pop": "Pop (etwas erscheint)", "slap": "Klatsch", "boing": "Boing",
+             "scratch": "Schreck (zwei Töne)", "sizzle": "Zischen", "ding": "Ding", "boom": "Bumm", "wahwah": "Wah-wah (traurig)",
              "tada": "Tada (Jubel)", "laser": "Laser", "alarm": "Alarm", "beep": "Computer-Piepen", "hiss": "Luftschleuse",
              "warp": "Schiff startet", "beam": "Teleporter"}
 

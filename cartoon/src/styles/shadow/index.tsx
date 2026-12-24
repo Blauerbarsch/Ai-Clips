@@ -159,6 +159,6 @@ const Overlay: React.FC = () => {
 };
 
 const S = (n: string) => `shadow/${n}.wav`;
-const sounds = { music: S("music"), whoosh: S("whoosh"), pop: S("pop"), boom: S("boom"), slap: S("boom"), boing: S("sting"), scratch: S("sting"), tada: S("sting"), sizzle: S("creak"), wahwah: S("creak"), ding: S("creak") };
+const sounds = { music: S("music"), pop: S("pop"), boom: S("boom"), slap: S("boom"), boing: S("sting"), scratch: S("sting"), tada: S("sting"), sizzle: S("creak"), wahwah: S("creak"), ding: S("creak") };
 
 export default { Scene, Captions, TitleCard, TopBar, Overlay, sounds, flash: false, expand: expandRooms } satisfies Style;
