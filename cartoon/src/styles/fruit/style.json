@@ -1,5 +1,6 @@
 {
   "name": "Früchte-Drama",
   "order": 10,
-  "text": "Obst mit Gesicht, Armen und Kleidung spielt die Story als Drama. Zehn eigene Früchte, bewegte Arme und Beine, sonst wie der 2D-Comic. Rendert ohne Grafikkarte."
+  "text": "Obst mit Gesicht, Armen und Kleidung spielt die Story als Drama. Zehn eigene Früchte, bewegte Arme und Beine, sonst wie der 2D-Comic. Rendert ohne Grafikkarte.",
+  "tested": true
 }
