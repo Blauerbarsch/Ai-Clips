@@ -12,9 +12,12 @@ import { needsDome } from "./space";
 import { musicVolume, soundtrack } from "./sound";
 import { getStyle, StyleContext } from "./styles";
 import { StoryContext } from "./stage";
+import { cutToThing } from "./cut";
+import { Shown, ShownThing } from "./shown";
 
 export type Actor = {
-  id: string; x: number; size: "full" | "close"; body: string; face: string; face2?: string; anim: string; anim2?: string;
+  id: string; x: number; size: "full" | "close" | "medium"; // medium = ganze Figur, näher dran
+  body: string; face: string; face2?: string; anim: string; anim2?: string;
   talk: boolean; flip?: boolean; enter?: "none" | "left" | "right";
 };
 export type Scene = {
@@ -22,6 +25,7 @@ export type Scene = {
   actors: Actor[]; word?: string; item?: string; item_label?: string; item_x?: number;
   bubble_actor?: string; bubble?: string; particles?: string; particles_actor?: string;
   punch?: boolean; beat?: number; beat_sfx?: string;
+  shown?: Shown; // eigens gezeichnetes Ding (rvf/things.py)
 };
 // Titel in Inter, wo es die Buchstaben kann
 const titleFont = (lang: string) => (comicFamily(lang) === "Luckiest" ? "Inter" : "var(--comic)");
@@ -122,8 +126,9 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
     const look: AutoProps["cast"][string] = cast[a.id] ?? { hair: "Short", color: "#ffd54f" };
     const close = a.size === "close" || BUST.has(a.body);
     const sh = n >= 3 ? 0.86 : 1;
-    const h = (close ? 900 : 1060) * sh;
-    const y = close ? 1470 : 1700;
+    const near = a.size === "medium" && n === 1;
+    const h = (close ? 900 : near ? 1360 : 1060) * sh;
+    const y = close ? 1470 : near ? 1880 : 1700;
     const x = cx + Math.max(-1, Math.min(1, a.x)) * spread;
     pos[a.id] = { x, y: y - h * (close ? 0.78 : 0.88), h };
     const faces: [number, any][] = a.face2 && a.face2 !== "none" ? [[beat, a.face2]] : [];
@@ -153,7 +158,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
         {toons}
         {sc.item && sc.item !== "none" && (
           <Pop at={0.25} x={ix} y={style.itemY ?? 1130} wobble={3} damping={7}>
-            <Thing kind={sc.item} label={sc.item_label || undefined} />
+            {n ? <Thing kind={sc.item} label={sc.item_label || undefined} /> : <div style={{ scale: "1.6" }}><Thing kind={sc.item} label={sc.item_label || undefined} /></div>}
           </Pop>
         )}
         {sc.particles && sc.particles !== "none" && (
@@ -226,7 +231,7 @@ const TitleCard: React.FC<{ title: string; sub: string; part?: string; end: numb
   if (f / fps > end) return null;
   const w = Math.min(SW - 100, 980);
   return (
-    <div style={{ position: "absolute", left: SW / 2, top: 760, translate: "-50% -50%", width: w, scale: `${inn * out}`, rotate: "-2deg", background: "#fff", border: `10px solid ${INK}`, borderRadius: 36, padding: "34px 40px 40px", boxShadow: "16px 18px 0 rgba(0,0,0,0.3)" }}>
+    <div style={{ position: "absolute", left: SW / 2, top: 1420, translate: "-50% -50%", width: w, scale: `${inn * out}`, rotate: "-2deg", background: "#fff", border: `10px solid ${INK}`, borderRadius: 36, padding: "34px 40px 40px", boxShadow: "16px 18px 0 rgba(0,0,0,0.3)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 18 }}>
         <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#ff4500", border: `7px solid ${INK}` }} />
         <span style={{ fontFamily: "var(--comic)", fontSize: 46, color: INK }}>{channelTag(sub)}</span>
@@ -276,6 +281,8 @@ const NEXT_BG: Record<string, string> = { blue: "yellow", yellow: "pink", green:
 export const expand = (scenes: Scene[], minDur: (sc: Scene) => number = () => 3.4): Scene[] => {
   const out: Scene[] = [];
   for (const sc of scenes) {
+    const thing = cutToThing(sc);
+    if (thing) { out.push(...thing); continue; }
     const dur = sc.end - sc.start;
     const main = sc.actors.find((a) => a.id === sc.particles_actor) ?? sc.actors.find((a) => a.face2 && a.face2 !== "none") ?? sc.actors[0];
     if (dur < minDur(sc) || !main) { out.push(sc); continue; }
@@ -316,7 +323,8 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
             const to = Math.round(sc.end * fps);
             return (
               <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`Szene ${i + 1}`}>
-                <SceneView sc={sc} cast={p.cast} idx={i} lang={lang} />
+                <SceneView sc={sc.shown ? { ...sc, item_label: "", word: sc.actors.length ? sc.word : "" } : sc} cast={p.cast} idx={i} lang={lang} />
+                {sc.shown && <ShownThing sc={sc} cast={p.cast} idx={i} lang={lang} />}
               </Sequence>
             );
           })}

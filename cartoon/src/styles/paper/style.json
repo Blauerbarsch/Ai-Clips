@@ -2,5 +2,6 @@
   "name": "Papierfiguren",
   "text": "Wie ein gebastelter Trickfilm: ausgeschnittene Figuren mit Musterklammern an den Gelenken, echte Papierstruktur, Schatten und Schnipsel-Schrift. Bewegt sich absichtlich ruckelig wie Legetrick. Rendert ohne Grafikkarte.",
   "order": 40,
-  "tested": true
+  "tested": true,
+  "thing": "cut paper craft collage, layered colored paper, visible paper texture"
 }

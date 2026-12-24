@@ -143,8 +143,8 @@ export const clayStyle = (figures: { name: string; hair: HairKind[] }[]): Style 
   return { ...style, Scene: (p) => {
     const at = p.sc.bg === "night" && !isSpace(p.sc.setting) ? (p.sc.setting === "none" ? "keller" : "night") : p.sc.setting;
     // Knetfiguren sind breit: allein etwas näher zur Mitte, damit die Arme im Bild bleiben
-    const alone = p.sc.actors.length === 1, wide = React.useContext(StageW) > 1400, lim = p.sc.item && p.sc.item !== "none" ? (wide ? 0.7 : 0.56) : 0.35;
-    const sc = alone ? { ...p.sc, item_x: Math.sign(p.sc.item_x || 1) * lim, actors: p.sc.actors.map((a) => ({ ...a, x: p.sc.item && p.sc.item !== "none" ? -Math.sign(p.sc.item_x || 1) * lim : a.body === "PointingFingerWB" && a.size !== "close" ? -lim : Math.max(-lim, Math.min(lim, a.x)) })) } : p.sc.actors.length === 2 && !wide ? { ...p.sc, actors: p.sc.actors.map((a) => ({ ...a, x: Math.abs(a.x) > 0.5 ? Math.sign(a.x) * 0.95 : a.x })) } : p.sc;
+    const thing = !!p.sc.shown || (!!p.sc.item && p.sc.item !== "none"), alone = p.sc.actors.length === 1, wide = React.useContext(StageW) > 1400, lim = thing ? (wide ? 0.7 : 0.56) : 0.35;
+    const sc = alone ? { ...p.sc, item_x: Math.sign(p.sc.item_x || 1) * lim, actors: p.sc.actors.map((a) => ({ ...a, x: thing ? -Math.sign(p.sc.item_x || 1) * lim : a.body === "PointingFingerWB" && a.size !== "close" ? -lim : Math.max(-lim, Math.min(lim, a.x)) })) } : p.sc.actors.length === 2 && !wide ? { ...p.sc, actors: p.sc.actors.map((a) => ({ ...a, x: Math.abs(a.x) > 0.5 ? Math.sign(a.x) * 0.95 : a.x })) } : p.sc;
     return <PlaceContext.Provider value={at}><Scene {...p} sc={sc} /></PlaceContext.Provider>;
   } };
 };

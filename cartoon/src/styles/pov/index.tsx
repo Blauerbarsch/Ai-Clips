@@ -120,7 +120,7 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   const meId = viewer(cast), mine = sc.actors.find((a) => a.id === meId), others = sc.actors.filter((a) => a.id !== meId);
   const dome = (id: string) => needsDome(sc.setting, cast[id]?.species);
   const me = personOf(cast, meId, dome(meId)), m = useActor(mine, beat, dur, 0.05);
-  const hasItem = !none(sc.item), alone = !!mine && !others.length;
+  const hasItem = !!sc.shown || !none(sc.item), alone = !!mine && !others.length;
   const own = alone && !hasItem ? (m.pose.prop !== "phone" && (sc.setting === "home" || (sc.setting === "none" && Math.floor(idx / 2) % 2 === 1)) ? "mirror" : "selfie") : null;
   const reaction = sc.setting === "none" && sc.burst; // Nahaufnahme am Gag
   const n = others.length, big = n === 1 ? (reaction ? 1.72 : 1.42) : 1.02;
@@ -180,7 +180,7 @@ const PovScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
 const Overlay: React.FC = () => <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 75% 65% at 50% 46%, transparent 60%, rgba(26,16,38,.34) 100%)" }} />;
 
 // Ist "me" mit einem Gegenstand allein, folgt früher der Schnitt auf das eigene Gesicht, sonst fehlt die Mimik
-const cuts = (scenes: Scene[]) => expand(scenes, (sc) => (sc.actors.length === 1 && sc.actors[0].id === "me" && !none(sc.item) ? 2.4 : 3.4));
+const cuts = (scenes: Scene[]) => expand(scenes, (sc) => (sc.actors.length === 1 && sc.actors[0].id === "me" && (sc.shown || !none(sc.item)) ? 2.4 : 3.4));
 
-const style: Style = { Scene: PovScene, Overlay, expand: cuts };
+const style: Style = { Scene: PovScene, Overlay, expand: cuts, viewer: true };
 export default style;

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, thumbs, updater
+from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, things, thumbs, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -443,7 +443,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "storage_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
             if path == "/api/comfy":
-                return self._send(200, {**comfy.status(cfg), "error": comfy_msg.get("error", ""),
+                return self._send(200, {**comfy.status(cfg), "draw_things": bool(cfg["global"].get("draw_things")),
+                                        "draw_model": things.model_on_disk(cfg), "error": comfy_msg.get("error", ""),
                                         "busy_action": comfy_msg.get("busy", "")})
             if path == "/planer.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "scheduler_ui.js"), encoding="utf-8").read(),
@@ -491,6 +492,13 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                         return self._send(403, {"error": "nicht erlaubt"})
                     res = presets.handle(path, data, base, cfg)
                     return self._send(200 if res else 404, res or {"error": "nicht gefunden"})
+                if path == "/api/comfy/draw":
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    on = bool(data.get("on"))
+                    setup.save_state(draw_things=on)
+                    cfg["global"]["draw_things"] = on
+                    return self._send(200, {"on": on})
                 if path in ("/api/comfy/start", "/api/comfy/stop"):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})

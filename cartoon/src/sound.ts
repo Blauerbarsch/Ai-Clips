@@ -22,6 +22,7 @@ export const soundtrack = (p: Pick<AutoProps, "scenes" | "outroText" | "outroSta
     if (sc.particles === "confetti") gags.push({ at: beat, name: "tada", volume: GAG });
     else if (own || sc.word) gags.push({ at: beat, name: own || "boing", volume: GAG });
     if (sc.item && sc.item !== "none") small.push({ at: sc.start + 0.25, name: ITEM_SFX[sc.item] ?? "pop", volume: SMALL });
+    else if (sc.shown) small.push({ at: sc.start + 0.15, name: "pop", volume: SMALL });
     else if (sc.bubble) small.push({ at: sc.start + 0.3, name: "pop", volume: SMALL });
   }
   if (p.outroText && p.outroStart != null) gags.unshift({ at: p.outroStart, name: "ding", volume: GAG });

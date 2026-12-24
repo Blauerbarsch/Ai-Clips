@@ -24,7 +24,7 @@ import numpy as np
 import soundfile as sf
 import yaml
 
-from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
+from rvf import things, textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
 from rvf import lang as langs
 from rvf import llm, planner, setup, storage, storygen, updater
 from rvf.db import DB
@@ -176,7 +176,7 @@ def _explain(msg):
 
 
 def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp,
-                        progress=None, lang="en"):
+                        progress=None, lang="en", images=None):
     """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik."""
     import shutil
     import uuid
@@ -192,6 +192,7 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
     os.makedirs(jdir, exist_ok=True)
     try:
         sf.write(os.path.join(jdir, "voice.wav"), audio, tts.SR)
+        things.attach(scs, images or {}, plan.get("cast") or {"me": {}}, jdir, job)
         props = {"style": prof["visual"], "width": g["width"], "height": g["height"], "duration": round(duration + 0.6, 3),
                  "voice": job + "/voice.wav", "music": "music.wav", "musicVolume": prof.get("music_volume", 0.13),
                  "subreddit": row.get("subreddit") or (prof.get(lang) or {}).get("subreddit_label") or prof.get("subreddit_label", ""), "title": tl[0][2],
@@ -366,10 +367,12 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             planner.save(plan, plan_path)
 
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
-    step("Stimme wird gesprochen", 15)
+    images = things.draw(plan, prof["visual"], cfg, BASE, log, lambda label, part: step(label, 15 + 5 * part)) \
+        if plan and prof["visual"] in styles.STYLES else {}
+    step("Stimme wird gesprochen", 20)
     title_clip = synth(title)
     sp = max(g["sentence_pause"], tts.GROUP_PAUSE if voice["engine"] in tts.GROUP_CHARS else 0)
-    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 15 + 10 * x))
+    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 20 + 5 * x))
     body = [(a, s) for (a, _), s in zip(spoken, body_sents)]
     gaps = [p for _, p in spoken]
     log(f"    Stimme fertig: {len(body_sents)} Sätze")
@@ -428,7 +431,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             with tempfile.TemporaryDirectory() as tmp:
                 build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
                                     g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
-                                    progress=part_progress, lang=lang)
+                                    progress=part_progress, lang=lang, images=images)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,

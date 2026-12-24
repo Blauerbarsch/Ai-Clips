@@ -40,7 +40,7 @@ def add_choice(props, texts, last_part=True):
     if not last_part or not STYLES.get(props["style"], {}).get("choice") or not props["scenes"]:
         return
     last, start = props["scenes"][-1], props["duration"]
-    who = "me" if "me" in props["cast"] else last["actors"][0]["id"]
+    who = "me" if "me" in props["cast"] else next(iter(props["cast"]), "me")
     end = round(start + CHOICE_SECONDS, 3)
     props["scenes"].append({
         "start": start, "end": end, "bg": "purple", "burst": False, "setting": last["setting"], "setting_label": last.get("setting_label", ""),

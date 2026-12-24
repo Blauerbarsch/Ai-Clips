@@ -106,8 +106,13 @@ def save_state(**kw):
 
 def config_defaults():
     """Gewählter ComfyUI-Ordner für factory.load_cfg. config.local.yaml geht weiterhin vor."""
-    c = load_state().get("comfy")
-    return {"global": {"comfy": {k: c[k] for k in ("dir", "start") if c.get(k)}}} if isinstance(c, dict) else {}
+    st = load_state()
+    c, g = st.get("comfy"), {}
+    if isinstance(c, dict):
+        g["comfy"] = {k: c[k] for k in ("dir", "start") if c.get(k)}
+    if isinstance(st.get("draw_things"), bool):      # Schalter „Eigene Bilder zeichnen“
+        g["draw_things"] = st["draw_things"]
+    return {"global": g} if g else {}
 
 
 # ---------------------------------------------------------------- kleine Helfer
@@ -186,7 +191,7 @@ WHY = {"python": "Das Grundgerüst des Programms.", "node": "Führt den Renderer
        "voices": "Liest englische Storys vor.", "languages": "Liest Storys in anderen Sprachen vor. Jede Sprache ist einzeln wählbar.",
        "window": "AI Clips läuft damit in einem eigenen Fenster statt im Browser.",
        "llm": "Schreibt Storys, erzählt Texte neu und plant Szenen, lokal und kostenlos.",
-       "comfy": "Erzeugt Bilder und kurze Clips mit KI-Modellen. Zurzeit braucht es kein Stil von AI Clips.",
+       "comfy": "Erzeugt Bilder und kurze Clips mit KI-Modellen. AI Clips zeichnet damit Dinge, für die es keine fertige Zeichnung gibt.",
        "ffmpeg": "Nur für Befehle über die Kommandozeile."}
 
 

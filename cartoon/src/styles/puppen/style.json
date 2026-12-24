@@ -2,5 +2,7 @@
   "name": "Handpuppen",
   "text": "Puppentheater aus Filz, Fell und Wolle: große Klappmünder, wilde Frisuren, Theke im Vordergrund. Fertige 3D-Bilder, rendert ohne Grafikkarte.",
   "order": 60,
-  "tested": true
+  "tested": true,
+  "thing": "handmade felt and wool craft model, visible stitches, soft studio light",
+  "thing_border": false
 }

@@ -33,6 +33,7 @@ SETTINGS += SPACE
 ITEMS = ["none", "lunchbox", "chili", "food", "phone", "money", "heart", "broken_heart", "letter", "laptop", "cake",
          "ring", "trophy", "car", "skull", "gift", "coffee", "bomb", "key", "ship", "console", "laser", "helmet", "planet", "tape", "pizza"]
 PARTICLES = ["none", "tears", "confetti", "steam", "sweat", "crumbs"]
+MOVES = ["none", "launch", "fly", "drive", "spin", "fall", "shake", "grow", "break"]   # Bewegungen für eigene Bilder (shown.tsx)
 SFX = ["none", "boom", "slap", "boing", "scratch", "wahwah", "tada", "ding", "sizzle", "laser", "alarm", "beep",
        "hiss", "warp", "beam"]
 
@@ -51,8 +52,9 @@ HEAD = {"type": "object", "properties": {
         "color": {"type": "string", "enum": COLORS[:-1]}, "accessory": {"type": "string", "enum": ACCESSORY},
         "facialHair": {"type": "string", "enum": FACIAL}, "species": {"type": "string", "enum": SPECIES}},
         "required": ["id", "hair", "color", "accessory", "facialHair", "species"], "additionalProperties": False}},
+    "kind": {"type": "string", "enum": ["story", "explainer"]}, "topic": {"type": "string"},
     "hot_words": {"type": "array", "items": {"type": "string"}}},
-    "required": ["cast", "hot_words"], "additionalProperties": False}
+    "required": ["kind", "topic", "cast", "hot_words"], "additionalProperties": False}
 # Aufbau einer fertigen Szene. Das Modell schreibt sie nicht selbst, sondern Kurzzeilen (LINES).
 SCENE = {"type": "object", "properties": {
     "first_sentence": {"type": "integer"}, "last_sentence": {"type": "integer"},
@@ -62,13 +64,14 @@ SCENE = {"type": "object", "properties": {
     "word": {"type": "string"}, "item": {"type": "string", "enum": ITEMS}, "item_label": {"type": "string"},
     "item_x": {"type": "number"}, "bubble_actor": {"type": "string"}, "bubble": {"type": "string"},
     "particles": {"type": "string", "enum": PARTICLES}, "particles_actor": {"type": "string"},
+    "show": {"type": "string"}, "show_move": {"type": "string", "enum": MOVES},
     "punch": {"type": "boolean"}, "beat": {"type": "number"}, "beat_sfx": {"type": "string", "enum": SFX}},
     "required": ["first_sentence", "last_sentence", "bg", "burst", "setting", "actors", "word", "item", "bubble",
                  "bubble_actor", "particles", "beat_sfx"],
     "additionalProperties": False}
 DEFAULTS = {"burst": False, "setting_label": "", "word": "", "item": "none", "item_label": "", "item_x": 0.55,
             "bubble_actor": "", "bubble": "", "particles": "none", "particles_actor": "", "punch": False, "beat": 0.55,
-            "beat_sfx": "none"}
+            "beat_sfx": "none", "show": "", "show_move": "none"}
 
 # Das Modell schreibt pro Satz nur eine kurze Zeile mit den Einfällen. Pose, Platz im Bild, Hintergrund und Zoom ergänzt
 # _scene_from_line(). Als JSON mit allen Feldern war jede Szene etwa zehnmal so lang und die Planung entsprechend langsam.
@@ -83,30 +86,45 @@ Building blocks (use ONLY these):
   space (outside among the stars), station (space station hall)
 - FACES: {", ".join(FACES)}
 - MOVES: {", ".join(ANIMS[1:])}. shake = panic or rage, sob = crying, jump = joy
-- ITEM: {", ".join(ITEMS)}. It may get a short sticker text: cake "MINE"
+- ITEM, ready drawings: {", ".join(ITEMS)}.
+  For ANY other thing write 2 to 7 English words and it gets drawn: bicycle made of mud, burning toaster, rocket engine cut open.
+  Name one concrete visible object, with its material or state. Never one bare word when it is part of something:
+  flames inside a rocket engine, not fire; empty rocket stage, not rocket. Use exactly the same words when it appears again.
+  An item may get a short sticker text: cake "MINE"
+- ITEM MOVES, written after the effect: launch (takes off with fire), fly, drive (rolls in), spin, fall, shake, grow, break (falls apart).
+  Use one whenever the thing does something: a rocket that rises = launch, a bike that collapses = break
 - EFFECT: {", ".join(PARTICLES[1:])} and the sounds {", ".join(SFX[1:])}
 Rules:
-- When a sentence mentions a thing from the item list (cake, phone, money ...), show that item. When someone speaks, put
-  the core of the line in a bubble. Use tears, sweat, steam or confetti for strong emotions. Exaggerate emotions.
+- Viewers must SEE what is being told. When a sentence is about a thing, show exactly that thing as ITEM, in the state the
+  sentence describes: built, wet, broken, on fire. Never show something else instead.
+- When someone speaks, put the core of the line in a bubble. Use tears, sweat, steam or confetti for strong emotions.
+  Exaggerate emotions.
 - The place stays the same until the story moves somewhere else.
 - Sci-fi stories: put EVERY scene in one of the sci-fi places, never in kitchen, office or home, unless it plays on
   Earth. Give aliens and robots the right species, crew members the species astronaut, and use the items ship, console,
   laser, helmet, planet and the sounds laser, alarm, beep, hiss (airlock), warp (ship takes off), beam (teleport).
-  Never use sci-fi places, items or species in normal stories.
+  Never use sci-fi places, items or species in normal stories. Explainers may use space for
+  things that are out in space, and outside for a launch on Earth.
 - Some stories have no "I": a narrator tells the viewer what "you" (German: "du") would do. Then the main character is
   the viewer, id "me": show "me" living through it and use bubbles rarely.
+- kind: "explainer" if the text explains how a thing works or gives facts about it (rockets, volcanoes, money), "story" if
+  something happens to people. topic: the main thing in 1 to 4 words, in English (space rocket).
+- Explainers have NO characters: who is always -, and every line has an ITEM that shows what the sentence explains: the
+  thing itself, one of its parts, the thing cut open, or something it is compared with.
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
 LINES = """Write exactly one line per sentence, in order, nothing else. Format:
 number | PLACE | who FACE>FACE MOVE + who FACE | ITEM | COMIC WORD | who: speech bubble | EFFECT
-- PLACE = exactly one. who = character id, 1 or 2 per line, joined with +. FACE>FACE = expression before and after the gag.
-  MOVE is optional. Show two characters whenever the sentence is about two people, let others react to the main one.
+- PLACE = exactly one. who = character id, 1 or 2 per line, joined with +, or - when only the ITEM should fill the picture.
+  FACE>FACE = expression before and after the gag. MOVE is optional. Show two characters whenever the sentence is
+  about two people, let others react to the main one.
 - COMIC WORD = funny sound word, max 9 letters (YOINK!, SLAP!, NOPE!). In about every second line.
 - speech bubble = max 26 characters, only when a character really says something. In about every third line.
 - Write - for an empty field. Vary faces, words and effects from line to line.
 Example:
 4 | kitchen | me Smile>Rage shake + anna Cheeky | cake "MINE" | YOINK! | - | steam boom
-5 | kitchen | anna Cute>SmileLol laugh | - | - | anna: It was so good! | -"""
+5 | kitchen | anna Cute>SmileLol laugh | - | - | anna: It was so good! | -
+6 | outside | - | bicycle made of mud | PLATSCH! | - | break"""
 
 
 def plan(title, sentences, prof, log=print, tick=None, progress=None):
@@ -118,8 +136,42 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
                        f"hot_words in {langs.LLM_NAMES[lang]} too, never in English."
                        + (" German comic words: WAS?!, MAMPF!, RUMS!, KLATSCH!, AUTSCH!, SCHWUPS!, OH NEIN!, ZACK!" if lang == "de" else "")
                        if lang != "en" else "")
-    return planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
-                        lines=(LINES, lambda i, fields, cast: _scene_from_line(i, fields, cast, you)))
+    res = planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
+                       lines=(LINES, lambda i, fields, cast: _moving(_scene_from_line(i, fields, cast, you), ([title] + sentences)[i])))
+    # „Was wäre, wenn du …“ handelt von dir, auch wenn das Modell es für ein Erklärvideo hält
+    told = len(re.findall(r"\b(you|du|dich|dir|i|me|ich|mich|mir)\b", text.lower())) > len(sentences) / 3
+    return res if told or res.get("kind") != "explainer" else only_things(res)
+
+
+# Das Modell vergisst die Bewegung oft. Sagt der Satz deutlich, was passiert, kommt sie daher.
+HINTS = [("launch", r"\b(hebt ab|abheb\w*|startet|nach oben|in die höhe|lifts? off|takes? off|launch\w*|upwards?)\b"),
+         ("break", r"\b(zerbr\w+|zerf[aä]ll\w*|bricht|kaputt|auseinander|falls? apart|breaks?|broke|collaps\w+)\b"),
+         ("fall", r"\b(fällt|fiel|stürzt|abgeworfen|falls?|fell|drops?|dropped)\b"), ("drive", r"\b(fährt|fuhr|rollt|drives?|drove|rolls?|rolled)\b"),
+         ("spin", r"\b(dreht sich|rotiert|spins?|rotates?)\b"), ("fly", r"\b(fliegt|flog|schwebt|flies|flew|floats?)\b"),
+         ("grow", r"\b(wächst|wuchs|immer größer|grows?|grew)\b")]
+
+
+def _moving(sc, sentence):
+    if sc.get("show") and sc.get("show_move", "none") == "none":
+        for move, pat in HINTS:
+            if re.search(pat, sentence.lower()) and (move != "launch" or re.search(r"rocket|missile|shuttle", sc["show"], re.I)):
+                return {**sc, "show_move": move}
+    return sc
+
+
+def only_things(plan):
+    """Erklärvideo: keine Figuren, jede Szene zeigt die Sache selbst. Nennt eine Zeile nichts, bleibt das letzte Ding im Bild."""
+    last = " ".join(re.sub(r"[^\w\s'-]", " ", str(plan.get("topic") or "")).split())[:90]
+    first = next((s for s in plan["scenes"] if s.get("show") or s["item"] != "none"), None)
+    if not last and not first:
+        return plan
+    now = {"show": last} if last else {k: first[k] for k in ("show", "item")}
+    for s in plan["scenes"]:
+        s.update(actors=[], bubble="", bubble_actor="", particles_actor="", item_x=0.0)
+        if s["item"] == "none" and not s.get("show"):
+            s.update(now)
+        now = {"show": s.get("show", ""), "item": s["item"]}
+    return plan
 
 
 def _to_viewer(text):
@@ -135,8 +187,7 @@ SPACE_BG, HAND_BODY = ("night", "purple", "teal", "gray"), {"phone": "Device", "
 # Naheliegende Wörter, die das Modell statt der Bausteine schreibt
 SAME = {"thought": "Suspicious", "thinking": "Suspicious", "confused": "Concerned", "focused": "Driven", "proud": "Cheeky",
         "happy": "SmileBig", "sad": "Solemn", "shocked": "Awe", "surprised": "Awe", "crying": "Hectic", "nervous": "ConcernedFear",
-        "scared": "Fear", "cheese": "food", "bread": "food", "onion": "food", "meat": "food", "soup": "food", "book": "letter",
-        "map": "letter", "computer": "laptop", "car": "car", "present": "gift"}
+        "scared": "Fear", "computer": "laptop", "car": "car", "present": "gift"}
 
 
 def _words(text, allowed):
@@ -157,8 +208,13 @@ def _scene_from_line(i, fields, cast, you):
     word, bubble = ("" if re.fullmatch(r"\W*|none", t, re.I) else t for t in (word, bubble))
     places = _words(place, SETTINGS) or ["none"]
     setting = places[i // 3 % len(places)]
-    thing = (_words(re.sub(r'["“„«].*', "", item), ITEMS) or ["none"])[0]
-    show = "" if thing != "none" or re.fullmatch(r"\W*|none", item, re.I) else re.sub(r'["“„«].*', "", item).strip()   # kein Baustein
+    what = re.sub(r"^(an?|the)\s+", "", re.sub(r'["“„«].*', "", item).strip(), flags=re.I)
+    # „car“ ist ein Baustein, „car made of cheese“ wird eigens gezeichnet (rvf/things.py)
+    thing = (_words(what, ITEMS) or ["none"])[0] if len(what.split()) == 1 else "none"
+    show = "" if thing != "none" or re.fullmatch(r"\W*|none", what, re.I) else what
+    if re.search(r"\bme\b", who) and "me" not in cast:     # im Figurenverzeichnis vergessen, in den Zeilen aber dabei
+        free = [c for c in COLORS[:-1] if c not in [x.get("color") for x in cast.values()]] or COLORS
+        cast["me"] = {"hair": "ShortMessy", "color": free[0]}
     ids, actors = {c.lower(): c for c in cast}, []
     marks = [m for m in re.finditer(r"[\w-]+", who) if m[0].lower() in ids]
     for m, after in zip(marks, marks[1:] + [None]):
@@ -171,17 +227,20 @@ def _scene_from_line(i, fields, cast, you):
         actors.append({"id": name, "face": faces[0] if faces else "Calm", "face2": faces[1] if len(faces) > 1 else "none",
                        "anim": move if going else "idle", "anim2": "none" if going or move == "idle" else move,
                        "enter": ("left", "right")[i % 2] if going or i % 5 == 3 else "none"})
-    actors = actors[:2] or [{"id": next(iter(cast)), "face": "Calm", "face2": "Awe", "anim": "idle", "anim2": "none", "enter": "none"}]
+    show_move = (_words(effect, MOVES) or ["none"])[0]
+    actors = actors[:2] or [] if show or thing != "none" else actors[:2] or [{"id": next(iter(cast)), "face": "Calm", "face2": "Awe", "anim": "idle", "anim2": "none", "enter": "none"}]
     m = re.match(r"\s*([\w-]+)\s*:\s*(.+)", bubble)
     speaker = ids.get(m[1].lower()) if m else None
     bubble = (m[2] if speaker else bubble).strip(' "“”„«»')
-    speaker = speaker if speaker in [a["id"] for a in actors] else actors[0]["id"]
+    speaker = speaker if speaker in [a["id"] for a in actors] else actors[0]["id"] if actors else ""
+    if not actors:
+        bubble = ""
     alone, main = len(actors) == 1, next(iter(cast))
     if you and speaker == main and i % 4:       # hier erzählt eine Stimme, der Zuschauer selbst redet selten
         bubble = ""
     if bubble and i % 2:                        # Sprechblase und Comic-Wort zusammen machen das Bild voll
         word = ""
-    close = alone and thing == "none" and actors[0]["anim"] == "idle" and actors[0]["anim2"] != "jump" and i % 4 != 2
+    close = alone and thing == "none" and not show and actors[0]["anim"] == "idle" and actors[0]["anim2"] != "jump" and i % 4 != 2
     for n, a in enumerate(actors):
         mood = a["face2"] if a["face2"] != "none" else a["face"]
         if close:
@@ -193,7 +252,7 @@ def _scene_from_line(i, fields, cast, you):
             body = ("PointingFingerWB", "CrossedArmsWB")[i % 2]
         else:
             body = ("ShirtPantsWB", "EasingWB", "RestingWB", "BlazerPantsWB")[(i + n) % 4]
-        a.update(size="close" if close else "full", body=body, x=0 if close or alone and thing == "none" else (-0.8, 0.8)[n],
+        a.update(size="close" if close else "full", body=body, x=0 if close or alone and thing == "none" and not show else (-0.8, 0.8)[n],
                  flip=n == 1, talk=bool(bubble and a["id"] == speaker or a["id"] == main and not you))
     if alone and thing in HAND_BODY and i % 2:       # Gegenstand in der Hand statt daneben
         actors[0].update(size="close", body=HAND_BODY[thing], x=0, anim="idle", enter="none")
@@ -202,7 +261,7 @@ def _scene_from_line(i, fields, cast, you):
     colors = SPACE_BG if setting in SPACE else BGS[:8]
     return {"first_sentence": i, "last_sentence": i, "bg": colors[i % len(colors)], "burst": bool(word) and i % 2 == 1,
             "setting": "none" if close and i % 3 == 1 else setting, "setting_label": _label(place), "actors": actors,
-            "word": word, "item": thing, "show": show, "item_label": _label(item), "item_x": 0.55 if alone else 0.0,
+            "word": word, "item": thing, "show": show, "show_move": show_move, "item_label": _label(item), "item_x": 0.55 if alone else 0.0,
             "bubble": bubble, "bubble_actor": speaker if bubble else "", "particles": fx[0] if fx else "none",
             "particles_actor": speaker, "punch": bool(word), "beat": 0.55,
             "beat_sfx": sounds[0] if sounds else "none"}
@@ -236,7 +295,8 @@ def _fix_scene(sc, cast):
                        "face2": _pick(a.get("face2"), FACES, "none"), "anim": _pick(a.get("anim"), ANIMS, "idle"),
                        "anim2": _pick(a.get("anim2"), ANIMS, "none"), "talk": bool(a.get("talk")),
                        "flip": bool(a.get("flip")), "enter": _pick(a.get("enter"), ("left", "right"), "none")})
-    if not actors:
+    sc["show"] = " ".join(re.sub(r"[^\w\s,'-]", " ", str(sc["show"])).split())[:90]
+    if not actors and not sc["show"] and _pick(sc["item"], ITEMS, "none") == "none":     # nie ein leeres Bild
         actors = [{"id": ids[0], "x": 0, "size": "close", "body": "Shirt", "face": "Calm", "face2": "Awe",
                    "anim": "idle", "anim2": "none", "talk": True, "flip": False, "enter": "none"}]
     if len(actors) > 1:
@@ -247,14 +307,14 @@ def _fix_scene(sc, cast):
         if min(b["x"] - a["x"] for a, b in zip(actors, actors[1:])) < 0.6:
             for a, x in zip(actors, (-0.8, 0.8) if len(actors) == 2 else (-0.95, 0, 0.95)):
                 a["x"] = x
-    here = [a["id"] for a in actors]
+    here = [a["id"] for a in actors] or [""]
     sc.update(actors=actors, bg=_pick(sc.get("bg"), BGS, "blue"), setting=_pick(sc.get("setting"), SETTINGS, "none"),
               setting_label=str(sc["setting_label"])[:7 if sc.get("setting") in SPACE else 4], word=str(sc["word"])[:9], item=_pick(sc["item"], ITEMS, "none"),
               item_label=_short(str(sc["item_label"]), 18), item_x=_num(sc["item_x"], -1, 1, 0.55),
               bubble=_short(str(sc["bubble"]), 26), bubble_actor=_pick(sc["bubble_actor"], here, here[0]),
               particles=_pick(sc["particles"], PARTICLES, "none"),
               particles_actor=_pick(sc["particles_actor"], here, here[0]), beat=_num(sc["beat"], 0, 1, 0.55),
-              beat_sfx=_pick(sc["beat_sfx"], SFX, "none"), burst=bool(sc["burst"]), punch=bool(sc["punch"]))
+              show_move=_pick(sc["show_move"], MOVES, "none"), beat_sfx=_pick(sc["beat_sfx"], SFX, "none"), burst=bool(sc["burst"]), punch=bool(sc["punch"]))
     if not sc["bubble"]:
         sc["bubble_actor"] = ""
     return {k: v for k, v in sc.items() if k in SCENE["properties"]}

@@ -2,5 +2,7 @@
   "name": "Knete",
   "text": "Knetfiguren wie im Trickfilm: dicke Glubschaugen, Fingerabdrücke, gebaute Räume, 12 Bilder pro Sekunde. Fertige 3D-Bilder, rendert ohne Grafikkarte.",
   "order": 12,
-  "tested": true
+  "tested": true,
+  "thing": "handmade claymation plasticine model, fingerprints in the clay, soft studio light",
+  "thing_border": false
 }

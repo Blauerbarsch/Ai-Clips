@@ -34,6 +34,9 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Stil Comic in 3D:** räumliche Figuren mit dicken Tuschelinien, harten Schatten, Rasterpunkten und verrückten Frisuren, dazu eigene gezeichnete Räume. Fertig gerechnete Bilder, braucht weder Grafikkarte noch Blender.
 - **Stil Ballonfiguren:** Leute aus glänzenden Luftballons. Wer wütend wird, bläht sich auf und läuft rot an, wer traurig ist, wird schlaff. Fertig gerechnete Bilder, braucht weder Grafikkarte noch Blender.
 - **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. In den Knete-Stilen gibt es eigene Knet-Aliens und einen Knet-Roboter. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
+- **Man sieht, was erzählt wird:** Für Dinge ohne fertige Zeichnung (Fahrrad aus Schlamm, Triebwerk) zeichnet das lokale Bild-Modell
+  Flux.1 schnell ein eigenes Bild im Look des Stils, das sich im Video bewegt. Erklärvideos zeigen die Sache selbst statt Figuren.
+  Abschalten unter Einstellungen, ComfyUI. Braucht ComfyUI und das Bild-Modell (Seite „Einrichtung“), ohne beides kommen wie früher die Figuren.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **Presets:** in „Erstellen“ anklicken, „Video erstellen“, fertig: Das lokale Sprachmodell schreibt die Story. Die Presets sind nach Themen sortiert, Stil und Länge wählst du frei dazu (jedes Preset macht einen Vorschlag). Mehrere nacheinander starten geht, sie stellen sich an. Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
@@ -187,7 +190,7 @@ Reddits Regeln erlauben eine gewerbliche Nutzung nur mit schriftlicher Erlaubnis
 Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
 
 ## ComfyUI
-Für den 2D-Comic wird ComfyUI nicht gebraucht und bleibt aus, damit der Grafikspeicher frei ist.
+ComfyUI zeichnet nur Dinge, für die es keine fertige Zeichnung gibt. Sonst bleibt es aus, damit der Grafikspeicher frei ist.
 - **Einstellungen → ComfyUI:** „Starten“ und „Stoppen“, dazu der freie Grafikspeicher und wer ihn gerade belegt
   (z. B. ein geladenes Ollama-Modell). Ist zu wenig frei, fragt AI Clips vor dem Start nach.
 - Braucht eine Funktion ComfyUI, startet AI Clips es selbst, wartet, bis es bereit ist, und beendet es danach wieder.

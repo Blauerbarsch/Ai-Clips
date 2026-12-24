@@ -43,6 +43,8 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     keyed = "id" in fields   # Figuren mit id oder mit name
 
     def check_head(d):
+        if not d["cast"] and d.get("kind") == "explainer":      # braucht keine Figuren, eine bleibt als Ersatz ohne Bilder
+            d["cast"] = [{"id": "me"}]
         if not d["cast"]:
             raise ValueError("keine Figuren")
         for c in d["cast"]:

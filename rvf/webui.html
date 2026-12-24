@@ -303,7 +303,8 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <h2>Reddit</h2>
  <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips sammelt deshalb nichts automatisch. Du liest auf der <a href="#" data-go="reddit">Reddit-Seite</a> selbst und übernimmst einzelne Beiträge per Klick.</span></div></div>
  <h2>ComfyUI</h2>
- <div class="li"><div class="tile b"><svg class="i"><use href="#i-zap"/></svg></div><div class="tx"><b id="cfst">–</b><span class="hint" id="cfinfo" style="display:block">Wird für den 2D-Comic nicht gebraucht und bleibt deshalb aus. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</span><span class="hint" id="cfgpu" style="display:block"></span><div class="err" id="cferr"></div></div><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
+ <div class="li"><div class="tile b"><svg class="i"><use href="#i-zap"/></svg></div><div class="tx"><b id="cfst">–</b><span class="hint" id="cfinfo" style="display:block">Bleibt aus, solange es niemand braucht. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</span><span class="hint" id="cfgpu" style="display:block"></span><div class="err" id="cferr"></div></div><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
+ <label class="li"><input type="checkbox" id="cfdraw"><div class="tx"><b>Eigene Bilder zeichnen (ComfyUI)</b><span class="hint" style="display:block">Erzählt die Story von einem Fahrrad aus Schlamm, siehst du es auch. Braucht vor dem Rendern kurz die Grafikkarte (etwa 12 GB). Ist das aus, kommen dort die Figuren.</span><span class="hint" id="cfmodel" style="display:block"></span></div></label>
  <h2>System</h2>
  <div class="actions" style="margin:0 0 12px"><button class="btn" data-go="setup"><svg class="i"><use href="#i-zap"/></svg>Alles prüfen und einrichten</button></div>
  <div class="list" id="syslist"></div>
@@ -529,11 +530,13 @@ let CFT=null;
 async function loadComfy(){let c;try{c=await api("/api/comfy")}catch(e){return}
  $("cfst").textContent=c.busy_action?`ComfyUI wird ${c.busy_action} …`:c.running?(c.ours?"ComfyUI läuft (von AI Clips gestartet)":"ComfyUI läuft (selbst gestartet)"):c.installed?"ComfyUI ist aus":"ComfyUI nicht gefunden";
  const g=c.gpu||{};$("cfgpu").textContent=g.ok?`Grafikspeicher: ${g.free_gb} von ${g.total_gb} GB frei${g.users.length?" · belegt durch "+g.users.map(u=>u.name+" ("+u.gb+" GB)").join(", "):""}${c.enough_vram===false&&!c.running?` · zu wenig frei, gebraucht werden etwa ${c.min_free_gb} GB`:""}`:(c.installed?"Grafikspeicher konnte nicht gelesen werden.":"Ordner: "+c.dir);
+ $("cfdraw").checked=c.draw_things;$("cfmodel").textContent=c.draw_model===false?"Das Bild-Modell fehlt noch. Du kannst es auf der Seite „Einrichtung“ laden.":"";
  $("cferr").textContent=c.error||"";$("cfstart").disabled=c.running||!!c.busy_action||!c.installed;$("cfstop").disabled=!c.ours||!!c.busy_action;
  clearTimeout(CFT);if(c.busy_action||c.starting)CFT=setTimeout(loadComfy,2000)}
 async function comfyAct(a){$("cferr").textContent="";const st=await api("/api/comfy").catch(()=>null);let force=false;
  if(a==="start"&&st&&st.enough_vram===false){if(!await ask("Wenig Grafikspeicher frei",`Es sind nur ${st.gpu.free_gb} GB frei. Andere Programme könnten langsamer werden oder abstürzen.`,"Trotzdem starten"))return;force=true}
  try{await api("/api/comfy/"+a,{force})}catch(e){$("cferr").textContent=e.message}setTimeout(loadComfy,400)}
+$("cfdraw").onchange=async e=>{try{await api("/api/comfy/draw",{on:e.target.checked})}catch(x){$("cferr").textContent=x.message}loadComfy()};
 $("cfstart").onclick=()=>comfyAct("start");$("cfstop").onclick=()=>comfyAct("stop");
 /* Wurde AI Clips im Hintergrund aktualisiert (anderer Versionsstand), lädt sich die Seite selbst neu,
    damit neue Stile und Funktionen sichtbar werden. Getippte Texte und die offene Seite bleiben erhalten. */

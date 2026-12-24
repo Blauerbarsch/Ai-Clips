@@ -417,7 +417,7 @@ class Plan(Base):
         self.assertEqual(cartoon_plan._short("My roommate ate my birthday cake", 26), "My roommate ate my…")
         self.assertEqual(cartoon_plan._short("Nope!", 26), "Nope!")
 
-    HEAD = {"cast": [{"id": "ich", "hair": "Quatsch", "color": "#fff", "accessory": "None", "facialHair": "None"},
+    HEAD = {"kind": "story", "topic": "office", "cast": [{"id": "ich", "hair": "Quatsch", "color": "#fff", "accessory": "None", "facialHair": "None"},
                      {"id": "anna", "hair": "Bun", "color": "#ffd54f", "accessory": "None", "facialHair": "None"}], "hot_words": []}
 
     def test_lines_become_complete_scenes(self):

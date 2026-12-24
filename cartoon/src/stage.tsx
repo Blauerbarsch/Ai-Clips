@@ -3,6 +3,7 @@ import React from "react";
 import { random, useCurrentFrame, useVideoConfig } from "remotion";
 import { StageW } from "./kit";
 import { upper } from "./fonts";
+import { cutToThing } from "./cut";
 import { act } from "./puppet";
 import { needsDome } from "./space";
 
@@ -21,13 +22,15 @@ export const expandRooms = (scenes: Scene[]): Scene[] => {
   scenes.forEach((raw, i) => {
     const at = raw.setting === "none" ? place(i) : raw;
     const sc = at ? { ...raw, setting: at.setting, setting_label: at.setting_label } : raw;
+    const thing = cutToThing(sc);
+    if (thing) { out.push(...thing); return; }
     const dur = sc.end - sc.start;
     const main = sc.actors.find((a) => a.id === sc.particles_actor) ?? sc.actors.find((a) => a.face2 && a.face2 !== "none") ?? sc.actors[0];
     if (dur < 3.4 || !main) { out.push(sc); return; }
     const cut = sc.start + Math.min(dur - 1.2, Math.max(1.4, (sc.beat ?? 0.5) * dur));
     const keep = (v?: string) => !!v && v !== "none";
     out.push({ ...sc, end: cut, word: "", beat_sfx: "none", particles: "none", punch: false, burst: false, actors: sc.actors.map((a) => ({ ...a, face2: "none", anim2: "none" })) });
-    out.push({ ...sc, start: cut, burst: sc.burst || !!sc.word, item: "none", item_label: "", bubble: "", bubble_actor: "", punch: true, beat: 0.1, particles_actor: main.id,
+    out.push({ ...sc, start: cut, burst: sc.burst || !!sc.word, item: "none", shown: undefined, item_label: "", bubble: "", bubble_actor: "", punch: true, beat: 0.1, particles_actor: main.id,
       beat_sfx: keep(sc.beat_sfx) ? sc.beat_sfx : sc.word ? "boing" : "none",
       actors: [{ ...main, x: 0, size: "close", face: keep(main.face2) ? main.face2! : main.face, face2: "none", anim: keep(main.anim2) ? main.anim2! : main.anim, anim2: "none", enter: "none", flip: false }] });
   });
@@ -56,9 +59,9 @@ export const useStage = ({ sc, cast, idx }: SceneProps, step = 0) => {
   const cx = SW / 2, spread = Math.min(SW * 0.3, 700), dur = sc.end - sc.start, beat = beatOf(sc);
   const mouth = talkAt(words, sc.start + t), speaking = isSpeaking(words, sc.start + t) ? 1 : 0;
   const many = sc.actors.length > 1;
-  const ix = many ? cx : cx + (sc.item_x ?? 0) * spread;   // mehrere Figuren: Gegenstand steht zwischen ihnen
+  const ix = sc.actors.length !== 1 ? cx : cx + (sc.item_x ?? 0) * spread;   // mehrere Figuren: Gegenstand steht zwischen ihnen
   const alone = sc.actors.length === 1;
-  const hasItem = !!sc.item && sc.item !== "none";
+  const hasItem = !!sc.shown || (!!sc.item && sc.item !== "none");
   const actors = sc.actors.map((a, i) => {
     const close = alone && !hasItem && (a.size === "close");
     // Allein mit Gegenstand: Figur und Gegenstand teilen sich das Bild

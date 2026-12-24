@@ -2,5 +2,7 @@
   "name": "Schatten-Horror",
   "text": "Schwarze Silhouetten vor einer einzigen Lichtquelle, leuchtende Augen, Nebel, flackerndes Licht. Der Schatten an der Wand führt ein Eigenleben. Eigene Gruselmusik und Schreckmomente. Rendert ohne Grafikkarte.",
   "order": 50,
-  "tested": true
+  "tested": true,
+  "thing": "dark moody ink illustration, almost black shape with thin pale rim light",
+  "thing_border": false
 }

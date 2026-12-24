@@ -26,6 +26,9 @@ global:
     dir: ~/ComfyUI
     url: http://127.0.0.1:8188
     min_free_gb: 10
+  # Dinge ohne fertige Zeichnung vom Bild-Modell zeichnen lassen. Braucht vor dem Rendern kurz die Grafikkarte (etwa 12 GB).
+  # Schalter in der Oberfläche: Einstellungen, ComfyUI
+  draw_things: true
   comfy_image_workflow: workflows/flux_schnell_image.json
   comfy_checkpoint: flux1-schnell-fp8.safetensors
   comfy_video_workflow: workflows/wan22_ti2v_5b_i2v.json   # Wan 2.2 Bild-zu-Video (eigene Workflows: Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH% %STEPS%)

@@ -2,5 +2,7 @@
   "name": "Comic in 3D",
   "text": "Figuren wie aus einem gezeichneten Comic, aber räumlich: dicke Tuschelinien, harte Schatten, Rasterpunkte, verrückte Frisuren. Fertige 3D-Bilder, rendert ohne Grafikkarte.",
   "order": 80,
-  "tested": true
+  "tested": true,
+  "thing": "3D comic render with thick black ink outlines, hard shadows, halftone dots",
+  "thing_border": false
 }

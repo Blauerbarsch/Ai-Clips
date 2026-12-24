@@ -26,6 +26,9 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
 - `clay.tsx` ist der Knete-Stil auf demselben Gerüst. Seine Bilder entstehen in `clay/` mit Blender, zum Benutzen braucht man es nicht.
 - `"choice": true` in style.json hängt an den letzten Part eine kurze Abstimmung A/B an (Texte je Sprache in `rvf/lang_data.py`).
 - `"tested": true` in style.json nimmt das Schild „Neu, noch nicht getestet“ weg. Erst setzen, wenn ein Testvideo auf dem PC gut aussah.
+- `"thing"` in style.json beschreibt auf Englisch den Look für Dinge, die das Bild-Modell eigens für eine Story zeichnet (`rvf/things.py`,
+  bewegt von `shown.tsx`), `"thing_border": false` lässt den weißen Aufkleber-Rand weg. Ohne Angabe gilt der 2D-Comic. Szenen können
+  ohne Figuren kommen (`actors` leer), dann füllt das Ding das Bild.
 - `sounds` in index.tsx ersetzt einzelne Geräusche (`boom`, `pop`, …) und mit `music` die Hintergrundmusik, Pfade ab `cartoon/public/`.
 - Wann ein Geräusch kommt, steht für alle Stile in `cartoon/src/sound.ts`: nie beim Bildwechsel, höchstens alle 1,6 Sekunden eins, derselbe
   Klang frühestens nach 7 Sekunden wieder. Geräusche und Musik macht `cartoon/tools/make_sounds.py`.
