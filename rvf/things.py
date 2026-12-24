@@ -100,14 +100,15 @@ def _has_model(name):
 
 def draw(plan, style, cfg, base, log=print, tick=None):
     """-> {Beschreibung: PNG}. tick(Text, Anteil) für die Anzeige, darf zum Abbrechen eine Ausnahme werfen."""
+    if not cfg["global"].get("draw_things"):      # aus heißt ganz aus, auch keine Bilder von früher
+        if wanted(plan):
+            log("    „Eigene Bilder zeichnen“ ist aus, das Video zeigt stattdessen die Figuren")
+        return {}
     folder = os.path.join(base, "cache", "things")
     os.makedirs(folder, exist_ok=True)
     look = styles.STYLES.get(style, {})
     paths = {w: os.path.join(folder, _key(prompt(w, style)) + ".png") for w in wanted(plan)}
     todo = [w for w, p in paths.items() if not os.path.exists(p)]
-    if todo and not cfg["global"].get("draw_things"):      # fertige Bilder von früher kosten nichts und bleiben
-        log("    „Eigene Bilder zeichnen“ ist aus, das Video zeigt stattdessen die Figuren")
-        todo = []
     if len(todo) > LIMIT:
         log(f"    {len(todo)} Dinge zu zeichnen, die ersten {LIMIT} davon werden gemacht")
         todo = todo[:LIMIT]

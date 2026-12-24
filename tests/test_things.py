@@ -83,6 +83,7 @@ class Things(unittest.TestCase):
             self.assertEqual((sorted(images), run.call_count), (["cheese car", "mud bicycle"], 2))
             things.draw(plan, "cartoon", cfg, tmp, lambda m: None)
             self.assertEqual(run.call_count, 2)                                              # zweites Mal aus dem Zwischenspeicher
+            self.assertEqual(things.draw(plan, "cartoon", {"global": {**cfg["global"], "draw_things": False}}, tmp, lambda m: None), {})  # aus: auch keine alten Bilder
             scs = [dict(s) for s in plan["scenes"]]
             things.attach(scs, images, CAST, tmp, "jobs/x")
             self.assertEqual([s["shown"]["src"] for s in scs], ["jobs/x/thing_0.png", "jobs/x/thing_0.png", "jobs/x/thing_1.png"])
