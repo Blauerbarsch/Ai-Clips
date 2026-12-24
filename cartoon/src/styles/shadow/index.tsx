@@ -47,19 +47,24 @@ const Scene: React.FC<SceneProps> = (p) => {
   const fl = flicker(t, id), cutIn = Math.min(1, 0.15 + t * 7), ik = snap(t - 0.22, 2, 8), kind = sc.item ?? "none";
   const bolt = loud && hit > 0 && hit < 0.32 ? [1, 0.2, 0.9, 0.35, 0.6, 0.3, 0.2, 0.1, 0.1, 0][Math.floor(hit * 30)] : 0;
   const out = sc.setting === "outside";
+  const edge = (c: string, o: number) => mixc(DARK, c, (0.35 + 0.6 * fl) * o);   // Lichtkante flackert mit
   // Der Wandschatten hinkt hinterher. Im Schreckmoment (front) löst er sich von der Wand, wächst und bekommt Krallen und Augen.
   const wallShadow = (front: boolean) => fig.map(({ a, i, y }) => {
     const bad = hit > 0 && (loud || RAGE.has(a.face) || FEAR.has(a.face)) ? Math.min(1, snap(hit - 0.08, 1.2, 5)) : 0;
     if (front && bad < 0.02) return null;
     const own = mix(a.pose, poseAt("Whatever", "Awe", "idle", t * 0.6 + 3, `w${id}`, 0, 1), 0.25);
     const r = poseOfShadow(a, i, mix(own, { ...own, aL: -118, eL: -48, aR: 118, eR: 48, shrug: 40 }, bad));
-    const side = a.x > cx || (a.x === cx && idx % 2) ? 1 : -1, x = a.x + side * SW * (solo ? 0.2 : 0.1), gy = solo ? y - 40 : FLOOR + 30;
+    const side = a.x > cx || (a.x === cx && idx % 2) ? 1 : -1, x = a.x + side * Math.min(SW, 1200) * (solo ? 0.31 : 0.1), gy = solo ? y - 40 : FLOOR + 30;
     // nur so groß, dass der Kopf mit den Augen im Bild bleibt
-    const k = Math.min(s * (1.34 + bad * 0.3), (gy - (solo ? 560 : 420)) / Math.max(1, -r.head[1]));
+    const k = Math.min(s * (1.34 + bad * 0.3), (gy - (solo ? 640 : 330)) / Math.max(1, -r.head[1]));
+    // Deckende Farben statt Weichzeichner und Durchsichtigkeit: beides zusammen kostete über die Hälfte der Renderzeit
+    const shape = (tone: number, z: number, dx: number) => { const c = mixc("#04060b", L, tone); return (
+      <g transform={`translate(${x + dx} ${gy}) scale(${k * z} ${k * z * (1 + bad * 0.05)}) skewX(${side * 4})`} fill={c} color={c}><Shape st={{ ...a, a: { ...a.a, body: "Shirt" } }} idx={i} claw={0.25 + bad} r={r} t={t} /></g>
+    ); };
     return (
-      <g key={a.a.id} opacity={front ? bad * (out ? 0.88 : 0.66) : 0.62} transform={`translate(${x} ${gy}) scale(${k} ${k * (1 + bad * 0.05)}) skewX(${side * 4})`} style={{ filter: `blur(${front ? 2 : 5}px)` }}>
-        <g fill="#010206" color="#010206"><Shape st={{ ...a, a: { ...a.a, body: "Shirt" } }} idx={i} claw={0.25 + bad} r={r} t={t} /></g>
-        {front && bad > 0.4 && <g fill={RED} transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot})`}><path d="M-46 -22 L -14 -4 L -40 4 Z M46 -22 L 14 -4 L 40 4 Z" /></g>}
+      <g key={a.a.id}>
+        {shape(front ? 0.17 : 0.09, 1.03, side * 9)}{shape(front ? 0.1 : 0.04, 1, 0)}
+        {front && bad > 0.4 && <g transform={`translate(${x} ${gy}) scale(${k} ${k * (1 + bad * 0.05)}) skewX(${side * 4})`}><g fill={RED} transform={`translate(${r.head[0]} ${r.head[1]}) rotate(${r.headRot})`}><path d="M-46 -22 L -14 -4 L -40 4 Z M46 -22 L 14 -4 L 40 4 Z" /></g></g>}
       </g>
     );
   });
@@ -72,7 +77,7 @@ const Scene: React.FC<SceneProps> = (p) => {
         {fig.map(({ a, i, r, y, rim }) => (
           <g key={a.a.id} transform={`translate(${a.x} ${y}) scale(${s * (1 + a.squash)} ${s * (1 - a.squash)})`}>
             {!solo && <ellipse cx="0" cy="4" rx={150} ry={20} fill="#000" opacity={0.6} />}
-            <g opacity={0.35 + 0.6 * fl}><g transform="translate(-5 -4)" fill={rim} color={rim}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g><g transform="translate(5 -3)" fill={L} color={L} opacity={0.75}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g></g>
+            <g><g transform="translate(-5 -4)" fill={edge(rim, 1)} color={edge(rim, 1)}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g><g transform="translate(5 -3)" fill={edge(L, 0.75)} color={edge(L, 0.75)}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g></g>
             <g fill={DARK} color={DARK}><Shape st={a} idx={i} claw={i === 1 ? 0.7 : 0} r={r} t={t} /></g>
             {a.a.body === "Device" && <g transform={`translate(${mainHand(a, r)[0]} ${mainHand(a, r)[1] - 50})`}><circle r="190" fill={`url(#${id}f)`} /><rect x="-25" y="-48" width="50" height="94" rx="6" fill="#cfeaff" /></g>}
             {a.a.body === "Killer" && <path d={`M${mainHand(a, r)[0] - 17} ${mainHand(a, r)[1] - 150} L ${mainHand(a, r)[0] - 12} ${mainHand(a, r)[1] - 34}`} stroke="#fff" strokeWidth={5} opacity={0.5 + 0.5 * Math.sin(t * 5)} />}

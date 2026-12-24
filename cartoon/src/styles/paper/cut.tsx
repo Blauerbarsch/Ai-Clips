@@ -1,6 +1,6 @@
-// Ausschneiden: jedes Teil bekommt leicht krumme Kanten, helle Schnittkante, Papierstruktur und Schatten.
+// Ausschneiden: jedes Teil bekommt leicht krumme Kanten, helle Schnittkante und Schatten. Die Papierstruktur liegt einmal über allem (Overlay in index.tsx).
 import React from "react";
-import { random, staticFile } from "remotion";
+import { random } from "remotion";
 import type { Brush } from "../../furniture";
 import { circle } from "../../furniture";
 import { Pt } from "../../puppet";
@@ -13,11 +13,11 @@ type Opt = { j?: number; e?: number; w?: number; lift?: number; o?: Pt; rot?: nu
 export const cut = (pts: Pt[], c: string, { j = 4, e = 0.8, w = 4, lift = 1, o = [0, 0], rot = 0 }: Opt = {}) => {
   const q = pts.map(([x, y], i): Pt => [x + (random(`${i}x${Math.round(x * 3 + y)}`) - 0.5) * j * 2, y + (random(`${i}y${Math.round(y * 3 - x)}`) - 0.5) * j * 2]);
   const s = str(q), tf = `translate(${o[0]} ${o[1]}) rotate(${rot})`;
-  const sh = (d: number, op: number) => <g transform={`translate(${d * 0.7 * lift} ${d * lift})`}><polygon points={s} transform={tf} fill="#1b1020" opacity={op} stroke="#1b1020" strokeWidth={w} strokeLinejoin="round" /></g>;
+  const sh = (d: number, op: number) => <g transform={`translate(${d * 0.7 * lift} ${d * lift})`}><polygon points={s} transform={tf} fill="#1b1020" fillOpacity={op} /></g>;   // nur Füllung: Rand und Füllung zusammen durchsichtig rechnet viel langsamer
   return (
     <g>
       {lift > 0 && <g>{sh(17, 0.1)}{sh(11, 0.14)}{sh(5, 0.2)}</g>}
-      <g transform={tf}><polygon points={s} fill={c} stroke="#fffaf0" strokeOpacity={e} strokeWidth={w} strokeLinejoin="round" /><polygon points={s} fill="url(#grain)" /></g>
+      <g transform={tf}><polygon points={s} fill={c} stroke="#fffaf0" strokeOpacity={e} strokeWidth={w} strokeLinejoin="round" /></g>
     </g>
   );
 };
@@ -30,7 +30,6 @@ export const ribbon = (p: Pt[], w: number): Pt[] => {
 export const Brad: React.FC<{ p: Pt; s?: number }> = ({ p, s = 1 }) => (
   <g transform={`translate(${p[0]} ${p[1]}) scale(${s})`}><circle cx="3" cy="5" r="13" fill="#1b1020" opacity={0.35} /><circle r="12" fill="#d9a63a" /><circle cx="-4" cy="-4" r="4.5" fill="#ffeaa8" /></g>
 );
-export const Grain = () => <pattern id="grain" width="512" height="512" patternUnits="userSpaceOnUse"><image href={staticFile("paper/grain.png")} width="512" height="512" /></pattern>;
 
 export const paper: Brush = {
   rect: (x, y, w, h, c) => cut(w < 30 || h < 30 ? [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] : box(x, y, w, h), c, { j: Math.min(4, w * 0.05, h * 0.05), w: 3, lift: 0.45 }),
