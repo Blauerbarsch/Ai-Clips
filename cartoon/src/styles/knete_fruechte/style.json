@@ -1,5 +1,6 @@
 {
   "name": "Knete-Früchte",
   "text": "Erdbeere, Banane, Zitrone, Avocado und Orange aus Knete erleben die Story in gebauten Räumen. Fertige 3D-Bilder, rendert ohne Grafikkarte.",
-  "order": 13
+  "order": 13,
+  "tested": true
 }
