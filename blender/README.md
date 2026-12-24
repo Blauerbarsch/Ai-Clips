@@ -16,7 +16,7 @@ Nur wer Figuren ändern oder neue bauen will, braucht Blender als Python-Modul (
 
 - `form.py`: weiche Körper aus Distanzfeldern (zusammendrücken, eindrücken, bemalen), aus dem Knete-Stil
 - `bau.py`: Materialien, Augen, Lider, Fell, Licht
-- `stimmung.py`: 12 Stimmungen und die Mundformen, je Mund drei Stufen (zu, halb, offen)
+- `stimmung.py`: 12 Stimmungen und die Mundformen, je Mund drei Stufen (zu, halb, offen); die Handpuppen öffnen Stufe 3 weiter (`WEIT` in puppen.py)
 - `teile.py`: rechnet ein Teil freigestellt und schreibt Größe und Drehpunkt in `kit.json`
 - `raeume.py`, `dinge.py`, `weltraum.py`: Kulissen und Gegenstände, die sich die Stile teilen; `comic3d.py` zeichnet sie mit Tuschelinie
 - `leute.py`: Leute und Alien für Comic in 3D und Ballonfiguren, `sachen.py`: die sprechenden Sachen
