@@ -79,7 +79,7 @@ const Glass: React.FC<{ r: number; id: string }> = ({ r, id }) => (
 // Licht der Kulisse auf den Figuren, damit sie nicht wie aufgeklebt wirken
 const LIGHT: Record<string, string> = {
   keller: "brightness(0.86) sepia(0.16) saturate(1.1)", space: "brightness(0.9) saturate(0.95) hue-rotate(-4deg)", planet: "brightness(0.93) sepia(0.1)", engine: "brightness(0.88) saturate(1.05)",
-  outside: "brightness(1.05)", party: "brightness(0.96) saturate(1.06)", night: "brightness(0.8) saturate(0.88) hue-rotate(6deg)",
+  outside: "brightness(1.05)", village: "brightness(1.05)", market: "brightness(1.04) sepia(0.05)", party: "brightness(0.96) saturate(1.06)", night: "brightness(0.8) saturate(0.88) hue-rotate(6deg)",
 };
 const PlaceContext = React.createContext("none");
 
