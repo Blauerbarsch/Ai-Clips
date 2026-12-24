@@ -125,6 +125,7 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
   ihn brauchst, auch aus der Distrobox heraus. Etwa drei Minuten nach der letzten Anfrage stoppt AI Clips ihn wieder, aber nur,
   wenn AI Clips ihn selbst gestartet hat und kein anderes Programm ihn benutzt. Dienst, Autostart und Modelle bleiben unverändert.
 - Gibt es diesen Dienst nicht (auch unter Windows), startet AI Clips das installierte oder das selbst eingerichtete Ollama.
+- Bei mehreren Parts endet jeder außer dem letzten an einer spannenden Stelle. Die Schnitte dürfen dafür etwas vom Gleichmaß abweichen.
 - Länge im Wunsch: „3 Parts, ca. 3 Minuten“ versteht „KI schreibt“ und stellt Parts und Sekunden passend ein.
   „Mit Edit und Update“ hängt beides an die Story an, es wird auch vorgelesen.
 - Vor jedem Rendern entlädt AI Clips das eingestellte Modell aus dem Grafikspeicher. Andere Modelle in Ollama bleiben unberührt.

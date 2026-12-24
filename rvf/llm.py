@@ -276,6 +276,27 @@ def _loaded(s):
         return True
 
 
+def slow_hint():
+    """Satz fürs Protokoll, wenn das geladene Modell nicht ganz auf die Grafikkarte passt, sonst ""."""
+    s = settings()
+    if s["provider"] != "local":
+        return ""
+    try:
+        m = next(m for m in get_json(s["url"] + "/api/ps").get("models") or [] if m["name"] in (s["model"], s["model"] + ":latest"))
+        part = m["size_vram"] / m["size"]
+    except (OSError, ValueError, TypeError, KeyError, ZeroDivisionError, StopIteration, http.client.HTTPException):
+        return ""
+    if not 0 < part < 0.97:              # 0: Rechner ohne passende Grafikkarte, da hilft der Hinweis nicht
+        return ""
+    from . import comfy
+    g = comfy.gpu()
+    if not g["total_gb"]:
+        return ""
+    who = ", ".join(u["name"] for u in g["users"] if not u["name"].startswith("Ollama"))
+    return f"Die Grafikkarte ist zu voll, {100 - 100 * part:.0f} % des Sprachmodells rechnen langsamer auf dem Prozessor." + \
+        (f" Belegt durch: {who}." if who else "")
+
+
 def _first(on_ready, on_text):
     told = []
 

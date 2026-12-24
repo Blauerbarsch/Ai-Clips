@@ -1,26 +1,40 @@
 """Szenenplanung mit dem Sprachmodell, gemeinsam für alle Stile.
 
 Erst legt das Modell die Figuren fest, dann plant es die Szenen in kleinen Portionen. So passt auch eine lange
-Story in ein lokales Modell. Klappt eine Portion nicht, springt nur dort der einfache Ersatzplan ein."""
+Story in ein lokales Modell. Klappt eine Portion nicht, springt nur dort der einfache Ersatzplan ein.
+
+Ein lokales Modell braucht seine Zeit fast nur fürs Schreiben. Deshalb schreibt es bei den Comic-Stilen pro Satz eine kurze
+Zeile (lines) statt JSON mit allen Feldern."""
 import json
 import os
+import re
+import time
 
 from . import llm
 from .scenes import normalize
 
 
-def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log=print, tick=None):
-    """simple = kompletter Ersatzplan mit genau einer Szene pro Satz. tick() darf eine Ausnahme werfen und bricht so ab."""
+def plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log=print, tick=None, progress=None,
+         lines=None):
+    """simple = kompletter Ersatzplan mit genau einer Szene pro Satz. tick() darf eine Ausnahme werfen und bricht so ab.
+    progress(Text, Anteil 0..1) für die Anzeige. lines = (Anleitung, Funktion(Satz, Felder, Figuren) -> Szene) für Kurzzeilen."""
+    t0, show = time.time(), progress or (lambda label, part: None)
     try:
-        return _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick)
+        res = _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick, show, lines)
+        log(f"    Szenenplan fertig: {len(res['scenes'])} Szenen in {time.time() - t0:.0f} s")
+        return res
     except llm.LLMError as e:   # Modell aus o. ä.: trotzdem ein Video liefern
         log(f"    Kein Szenenplan vom Sprachmodell: {e}")
         log("    Nutze den einfachen Szenenplan.")
         return {**simple, "fallback": True}
 
 
-def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick):
-    llm.require(lambda: log(f"    {llm.START} …"), tick)
+def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, simple, log, tick, show, lines):
+    def starting():
+        log(f"    {llm.START} …")
+        show(llm.START, 0)
+    wait = {"cancelled": tick, "on_start": starting}
+    llm.require(starting, tick)
     texts = [title] + sentences
     n = len(texts)
     size = 12 if llm.is_local() else 60
@@ -35,17 +49,30 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
             for k, p in fields.items():
                 if "enum" in p and c.get(k) not in p["enum"]:
                     c[k] = p["enum"][0]
+        if "color" in fields:              # jede Figur bekommt ihre eigene Farbe
+            free = [x for x in fields["color"].get("enum", []) if x not in [c["color"] for c in d["cast"]]]
+            for i, c in enumerate(d["cast"]):
+                if c["color"] in [x["color"] for x in d["cast"][:i]] and free:
+                    c["color"] = free.pop(0)
     story = "\n".join(texts)[:24000]
     head = llm.chat_json(system + "\n\nSTEP 1: Define only the head of the plan (the recurring characters, 1 to 5, and the "
                          "other fields of the schema). No scenes yet. Use short lowercase character ids.",
-                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7, cancelled=tick, on_start=lambda: log(f"    {llm.START} …"))
+                         f"{channel}\nStory:\n{story}", head_schema, check=check_head, max_tokens=1500, temperature=0.7,
+                         on_ready=lambda: show("Szenenplan: Figuren", 0), **wait)
     cast = {c["id"]: {k: v for k, v in c.items() if k != "id" and v not in ("none", "None")}
             for c in head["cast"]} if keyed else head["cast"]
+    show("Szenenplan: Figuren", 0.05)
+    hint = llm.slow_hint()
+    if hint:
+        log(f"    {hint}")
+    if lines:
+        return _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, wait, *lines)
     out, failed = [], 0
     schema = {"type": "object", "properties": {"scenes": {"type": "array", "items": _limit_ids(scene_schema, cast, keyed)}},
               "required": ["scenes"], "additionalProperties": False}
     for a in range(0, n, size):
         b = min(a + size, n)
+        show(f"Szenenplan: Satz {a + 1} von {n}", 0.05 + 0.95 * a / n)
         if n > size:
             log(f"    Szenenplan: Satz {a + 1} bis {b} von {n}")
         lines = "\n".join(f"[{i}] {texts[i]}" for i in range(a, b))
@@ -61,7 +88,7 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
             llm.chat_json(system + "\n\nSTEP 2: The characters are fixed. Plan the scenes for the given sentences only.",
                           f"{channel}Characters: {json.dumps(head['cast'], ensure_ascii=False)}\n\n{before}"
                           f"Plan scenes for sentences {a} to {b - 1}:\n{lines}", schema, check=check,
-                          max_tokens=(b - a) * 450 + 500, temperature=0.7, cancelled=tick, on_start=lambda: log(f"    {llm.START} …"))
+                          max_tokens=(b - a) * 450 + 500, temperature=0.7, **wait)
             part = _shift(normalize({"scenes": _shift(found, -a)}, b - a)["scenes"], a)
         except llm.LLMError as e:
             log(f"    Satz {a + 1} bis {b}: einfacher Plan ({e})")
@@ -71,6 +98,48 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     res = {**head, "cast": cast, "scenes": out}
     if failed:
         res["fallback"] = True   # beim nächsten Mal neu versuchen
+    return res
+
+
+def _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, wait, guide, to_scene):
+    """Szenen als Kurzzeilen „Satznummer | …“. Fehlende Zeilen werden einmal nachgefragt, dann springt der Ersatzplan ein."""
+    n, size, done = len(texts), 20 if llm.is_local() else 60, {}
+    system += f"\n\n{guide}\n\n{channel}Characters: {json.dumps(head['cast'], ensure_ascii=False)}"
+
+    def read(text, wanted):
+        """Liest fertige Zeilen. Das Modell zählt ab 1, mit 0 für den Titel verrutschten ihm die Zeilen."""
+        for line in text.splitlines():
+            m = re.match(r"\W*(\d+)\W*\|(.+)", line)
+            if m and int(m[1]) - 1 in wanted and m[2].count("|") >= 2:
+                done[int(m[1]) - 1] = m[2]
+
+    def ask(wanted):
+        def live(text):
+            read(text.rpartition("\n")[0], wanted)
+            show(f"Szenenplan: Satz {min(n, len(done) + 1)} von {n}", 0.05 + 0.95 * len(done) / n)
+        first = wanted[0]
+        before = "\n".join(f"[{i + 1}] {texts[i]}" + (f"\n{i + 1} |{done[i]}" if i in done else "") for i in range(max(0, first - 2), first))
+        read(llm.chat(system, (f"Just before (already planned):\n{before}\n\n" if before else "")
+                      + "Write the lines for these sentences:\n" + "\n".join(f"[{i + 1}] {texts[i]}" for i in wanted),
+                      max_tokens=len(wanted) * 90 + 200, temperature=0.7, on_text=live, **wait), wanted)
+
+    try:
+        for todo in [list(range(a, min(a + size, n))) for a in range(0, n, size)]:
+            ask(todo)
+            missing = [i for i in todo if i not in done]
+            if missing:
+                ask(missing)
+    except llm.LLMError as e:           # was schon geplant ist, bleibt
+        log(f"    Das Sprachmodell ist ausgefallen: {e}")
+    scenes, failed = [], [i for i in range(n) if i not in done]
+    for i in range(n):
+        s = simple["scenes"][i]
+        scenes.append(fix_scene(to_scene(i, done[i].split("|"), cast) if i in done else _recast(s, cast, simple), cast))
+    if failed:
+        log(f"    Einfacher Plan für {len(failed)} von {n} Sätzen")
+    res = {**head, "cast": cast, "scenes": scenes}
+    if len(failed) > n * 0.1:
+        res["fallback"] = True           # beim nächsten Mal neu versuchen
     return res
 
 

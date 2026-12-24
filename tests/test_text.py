@@ -1,6 +1,7 @@
 """python -m unittest tests.test_text   (ohne echtes Modell, mit nachgebautem Ollama)"""
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -8,7 +9,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from rvf import cartoon_plan, llm, ollama_service, lowpoly_plan, scenes, storygen, textapi, textedit, textproc
+from rvf import cartoon_plan, cliff, llm, ollama_service, lowpoly_plan, scenes, storygen, textapi, textedit, textproc
 
 ollama_service_blocked = ollama_service.blocked
 LONG = "\n\n".join(f"Paragraph {i} starts here and the dog runs away. " + "He was very fast and I was not. " * 12
@@ -110,6 +111,15 @@ class Model(Base):
         FakeOllama.reply = staticmethod(lambda d: next(answers))
         schema = {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}
         self.assertEqual(llm.chat_json("s", "u", schema), {"title": "Ok"})
+
+    def test_tells_when_the_gpu_is_too_full(self):
+        gpu = {"total_gb": 16, "users": [{"name": "Tiefenrast", "gb": 5.3}, {"name": "Ollama: gemma4:12b", "gb": 7}]}
+        for size, vram, want in ((10, 10, False), (10, 7, True), (10, 0, False), (None, None, False)):
+            ps = {"models": [{"name": "gemma4:12b", "size": size, "size_vram": vram}]}
+            with mock.patch.object(llm, "get_json", lambda *a, **k: ps), mock.patch("rvf.comfy.gpu", lambda: gpu):
+                hint = llm.slow_hint()
+            self.assertEqual("Tiefenrast" in hint, want)
+            self.assertNotIn("Ollama", hint)
 
     def test_text_waits_while_gpu_is_rendering(self):
         done = threading.Event()
@@ -407,27 +417,94 @@ class Plan(Base):
         self.assertEqual(cartoon_plan._short("My roommate ate my birthday cake", 26), "My roommate ate my…")
         self.assertEqual(cartoon_plan._short("Nope!", 26), "Nope!")
 
+    HEAD = {"cast": [{"id": "ich", "hair": "Quatsch", "color": "#fff", "accessory": "None", "facialHair": "None"},
+                     {"id": "anna", "hair": "Bun", "color": "#ffd54f", "accessory": "None", "facialHair": "None"}], "hot_words": []}
+
+    def test_lines_become_complete_scenes(self):
+        asked, seen = [], []
+
+        def reply(d):
+            if d.get("format"):
+                return json.dumps(self.HEAD)
+            ids = [int(i) for i in re.findall(r"(?m)^\[(\d+)\]", d["messages"][1]["content"].split("these sentences:")[1])]
+            asked.append(ids)
+            return "Klar:\n" + "\n".join(f'{i} | kitchen | ich Smile>rage shake + anna Cheeky | cake "MEINER" | MAMPF! | anna: Lecker! | '
+                                         "steam boom" for i in ids if i != 7 or len(ids) == 1)
+        FakeOllama.reply = staticmethod(reply)
+        p = cartoon_plan.plan("Titel", self.S, {}, lambda m: None, progress=lambda label, part: seen.append((label, part)))
+        self.covered(p)
+        self.assertNotIn("fallback", p)
+        self.assertEqual(asked[1], [7])                # vergessene Zeile einmal nachgefragt
+        self.assertEqual([c["color"] for c in p["cast"].values()], ["#ffd54f", "#69f0ae"])
+        s = p["scenes"][6]
+        self.assertEqual((s["setting"], s["item"], s["item_label"], s["word"], s["bubble"], s["bubble_actor"], s["particles"],
+                          s["beat_sfx"]), ("kitchen", "cake", "MEINER", "MAMPF!", "Lecker!", "anna", "steam", "boom"))
+        self.assertEqual([(a["id"], a["face"], a["face2"], a["anim2"]) for a in s["actors"]],
+                         [("ich", "Smile", "Rage", "shake"), ("anna", "Cheeky", "none", "none")])
+        self.assertIn(f"Szenenplan: Satz 20 von {len(self.S) + 1}", [l for l, _ in seen])
+        self.assertEqual([x for _, x in seen], sorted(x for _, x in seen))     # der Balken läuft nie zurück
+
     def test_sloppy_model_still_gives_valid_scenes(self):
         def reply(d):
-            if "cast" in d["format"]["properties"]:
-                return json.dumps({"cast": [{"id": "ich", "hair": "Quatsch", "color": "#fff", "accessory": "None",
-                                             "facialHair": "None"}], "hot_words": []})
-            if "sentences 12 to 23" in d["messages"][1]["content"]:
-                return "unbrauchbar"
-            a = 0 if "sentences 0 to" in d["messages"][1]["content"] else 24
-            return json.dumps({"scenes": [{"first_sentence": a, "last_sentence": a + 2, "bg": "lila", "setting": "none",
-                                           "actors": [{"id": "wer", "x": 9}], "word": "VIEL ZU LANGES WORT",
-                                           "beat_sfx": "none"}]})
+            if d.get("format"):
+                return json.dumps(self.HEAD)
+            return "unbrauchbar" if "[21]" in d["messages"][1]["content"].split("these sentences:")[1] else \
+                "\n".join(f"{i} | lila | wer Quatsch | drache | VIEL ZU LANGES WORT | - | -" for i in range(1, 21))
         FakeOllama.reply = staticmethod(reply)
         p = cartoon_plan.plan("Titel", self.S, {}, lambda m: None)
         self.covered(p)
-        self.assertTrue(p["fallback"])                # mittlere Portion kam vom Ersatzplaner
+        self.assertTrue(p["fallback"])                # die zweite Portion kam vom Ersatzplaner
         for s in p["scenes"]:
             self.assertIn(s["bg"], cartoon_plan.BGS)
             self.assertLessEqual(len(s["word"]), 9)
             for a in s["actors"]:
-                self.assertEqual(a["id"], "ich")
+                self.assertIn(a["id"], ("ich", "anna"))
                 self.assertIn(a["body"], cartoon_plan.BODY_FULL if a["size"] == "full" else cartoon_plan.BODY_CLOSE)
+
+
+
+class Cliffhanger(Base):
+    S = ["Ich kam nach Hause.", "Alles war ruhig.", "Der Hund schlief.", "Da lag ein Zettel.", "Wer hatte ihn geschrieben?",
+         "Es war meine Schwester.", "Wir lachten.", "Dann aßen wir.", "Es war schön.", "Ende gut."]
+
+    def test_cut_near_the_middle_at_the_open_question(self):
+        self.assertEqual(cliff.split([5] * 10, self.S, 2)[0][-1], 4)
+        self.assertEqual(cliff.split([5] * 10, self.S, 2, [5])[0][-1], 5)        # das Modell hat Vorrang
+        self.assertEqual(cliff.split([5] * 10, self.S, 2, [9])[0][-1], 4)        # aber nicht weit weg vom Gleichmaß
+        for n in range(1, 11):
+            parts = cliff.split([5] * 10, self.S, n)
+            self.assertEqual((len(parts), sum(parts, [])), (n, list(range(10))))
+            self.assertTrue(all(parts))
+
+    def test_no_part_gets_longer_than_allowed(self):
+        for p in cliff.split([5] * 10, self.S, 2, [5], max_s=25):
+            self.assertLessEqual(len(p), 5)
+
+    def test_model_chooses_and_may_fail(self):
+        FakeOllama.reply = staticmethod(lambda d: '{"cut_after": 3}')
+        self.assertEqual(cliff.choose(self.S, 2, lambda m: None), [3])
+        FakeOllama.reply = staticmethod(lambda d: '{"cut_after": 0}')
+        self.assertEqual(cliff.choose(self.S, 2, lambda m: None), [])
+
+    def test_every_episode_but_the_last_is_written_with_a_cliffhanger(self):
+        asked = []
+
+        def reply(d):
+            if d.get("format"):
+                return json.dumps({"title": "Ein Titel für alle", "people_and_places": "Ich", "beats": ["a", "b", "c"]})
+            u = d["messages"][1]["content"]
+            if "Now write ONLY" in u:
+                asked.append((("End it on a cliffhanger" in u.split("Now write ONLY")[1]), int(re.search(r"about (\d+) words", u.split("Now write ONLY")[1])[1])))
+                return "wort " * (asked[-1][1] - 1) + "Ende."
+            return auto_reply(d)
+        FakeOllama.reply = staticmethod(reply)
+        for wish, epilogue in (("Kaffee", False), ("aita mit edit und update", True)):
+            asked.clear()
+            storygen.write_story(wish, 180, 3, "de")
+            self.assertEqual([c for c, _ in asked], [True, True, False] + [False] * epilogue)
+            each = sum(w for _, w in asked) / 3
+            self.assertAlmostEqual(asked[0][1], each, delta=5)       # Part und Abschnitt enden zusammen
+            self.assertAlmostEqual(asked[1][1], each, delta=5)
 
 
 if __name__ == "__main__":

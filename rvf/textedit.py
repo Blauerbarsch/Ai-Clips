@@ -5,7 +5,7 @@ Jede Funktion bekommt und liefert {title, body, source, language}; source (Herku
 import re
 
 from . import lang as langs
-from . import llm
+from . import cliff, llm
 from .storygen import (LANGUAGES, OUTLINE, STYLE, NullJob, _need_beats, ask, ask_json, hooks, lang_code,
                        tidy, words_per_second, write_long)
 from .textproc import count_words, pieces, split_sentences, tail
@@ -201,7 +201,7 @@ def split(title, body, source=None, language="", parts=0, part_seconds=60, job=N
         if use_ai and len(near) > 1:
             job.step(f"Suche spannende Stelle {k} von {n - 1}", k - 1, n - 1)
             try:
-                best = _cliffhanger(job, units, near)
+                best = cliff.pick([u[0] for u in units], near, **hooks(job))
             except llm.Cancelled:
                 raise
             except llm.LLMError:
@@ -215,16 +215,3 @@ def split(title, body, source=None, language="", parts=0, part_seconds=60, job=N
         out.append({"title": f"{title} ({langs.t(lang, 'part_name', n=i + 1)})" if n > 1 else title, "body": text, "words": count(text)})
         a = c + 1
     return {"title": title, "body": body, "source": source, "language": lang, "words": total, "parts": out}
-
-
-def _cliffhanger(job, units, near):
-    listing = "\n".join(f"[{i}] {units[i][0]}" for i in near)
-
-    def check(d):
-        if int(d["cut_after"]) not in near:
-            raise ValueError("Stelle liegt außerhalb")
-    d = ask_json(job, "You cut stories into episodes. Pick the sentence after which viewers most want to know what "
-                      "happens next.", f"Sentences:\n{listing}\n\nAfter which number should the episode end?",
-                 {"type": "object", "properties": {"cut_after": {"type": "integer"}}, "required": ["cut_after"],
-                  "additionalProperties": False}, check=check, max_tokens=60, temperature=0.3)
-    return int(d["cut_after"])

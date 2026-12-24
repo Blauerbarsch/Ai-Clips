@@ -24,9 +24,9 @@ import numpy as np
 import soundfile as sf
 import yaml
 
-from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles
+from rvf import textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
 from rvf import lang as langs
-from rvf import llm, planner, setup, storage, updater
+from rvf import llm, planner, setup, storage, storygen, updater
 from rvf.db import DB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -282,23 +282,14 @@ def _assemble(clips, pauses):
     return audio / (np.max(np.abs(audio)) or 1) * 0.89, tl
 
 
-def _split_by_duration(durs, max_s, max_parts, force_n=None):
+def _split_by_duration(durs, max_s, max_parts, force_n=None, sentences=None, cuts=()):
+    """Teilt in gleich lange Parts, jeder außer dem letzten endet möglichst mit einem Cliffhanger (rvf/cliff.py)."""
     total = sum(durs)
     n = int(force_n) if force_n else int(np.ceil(total / max_s))
     n = max(1, min(n, len(durs)))
     if not force_n and n > max_parts:
         return None
-    target = total / n
-    parts, cur, acc = [], [], 0.0
-    for i, d in enumerate(durs):
-        cur.append(i)
-        acc += d
-        if acc >= target and len(parts) < n - 1:
-            parts.append(cur)
-            cur, acc = [], 0.0
-    if cur:
-        parts.append(cur)
-    return parts
+    return cliff.split(durs, sentences or [""] * len(durs), n, cuts, 0 if force_n else max_s)
 
 
 def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, progress=None):
@@ -320,8 +311,14 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)
 
+    now = ["Szenenplan", 2]
+
+    def planning(label, part):
+        now[:] = label, 2 + 13 * part
+        step(*now)
+
     def tick():   # fragt während der Szenenplanung ständig, ob der Auftrag abgebrochen wurde
-        step("Szenenplan", 3)
+        step(*now)
 
     step("Stimme wird geladen", 1)
     eng = tts.get_engine(voice, g["models_dir"])
@@ -342,8 +339,14 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
                 plan = scenes.normalize(json.load(f), len(body_sents) + 1)
         else:
             log("    Szenenplan (2D-Comic) ...")
-            step("Szenenplan", 3)
-            plan = cartoon_plan.plan(title, body_sents, prof, log, tick)
+            planning("Szenenplan", 0)
+            plan = cartoon_plan.plan(title, body_sents, prof, log, tick, planning)
+            want = opts.get("parts") if str(opts.get("parts", "auto")).isdigit() else np.ceil(
+                sum(map(textproc.count_words, body_sents)) / storygen.words_per_second(lang, voice.get("speed"))
+                / max(10, g["max_part_seconds"] - 8))
+            if int(want) > 1 and not plan.get("fallback"):
+                planning("Suche die Cliffhanger", 1)
+                plan["cuts"] = cliff.choose(body_sents, int(want), log, cancelled=tick)
             planner.save(plan, plan_path)
     elif prof.get("visual") == "lowpoly":
         plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.lowpoly.json")
@@ -363,17 +366,18 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             planner.save(plan, plan_path)
 
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
-    step("Stimme wird gesprochen", 5)
+    step("Stimme wird gesprochen", 15)
     title_clip = synth(title)
     sp = max(g["sentence_pause"], tts.GROUP_PAUSE if voice["engine"] in tts.GROUP_CHARS else 0)
-    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 5 + 20 * x))
+    spoken = tts.speak(body_sents, voice, g["models_dir"], sp, lambda x: step("Stimme wird gesprochen", 15 + 10 * x))
     body = [(a, s) for (a, _), s in zip(spoken, body_sents)]
     gaps = [p for _, p in spoken]
     log(f"    Stimme fertig: {len(body_sents)} Sätze")
     durs = [len(a) / tts.SR + p for (a, _), p in zip(body, gaps)]
     budget = g["max_part_seconds"] - len(title_clip) / tts.SR - g["title_pause"] - 2.5
     force = opts.get("parts") if str(opts.get("parts", "auto")).isdigit() else None
-    parts = _split_by_duration(durs, budget, int(opts.get("max_parts", prof.get("max_parts", 3))), force)
+    parts = _split_by_duration(durs, budget, int(opts.get("max_parts", prof.get("max_parts", 3))), force, body_sents,
+                               (plan or {}).get("cuts") or ())
     if parts is None:
         return None, f"zu lang ({sum(durs):.0f}s)"
     n = len(parts)

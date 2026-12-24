@@ -107,10 +107,15 @@ def split_title(text):
     return re.sub(r"^(title|titel)\s*:\s*", "", first.strip(), flags=re.I).strip('"„“” '), rest.strip()
 
 
-def write_long(job, outline, words, language, extra="", epilogue=False, style=STYLE):
-    """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan. epilogue: danach EDIT und UPDATE anhängen."""
+def write_long(job, outline, words, language, extra="", epilogue=False, style=STYLE, parts=1):
+    """Schreibt eine Story Abschnitt für Abschnitt nach einem Ablaufplan. epilogue: danach EDIT und UPDATE anhängen.
+    parts: so viele Folgen hat das Video. Jede außer der letzten endet mit dem Ende eines Abschnitts und einem Cliffhanger."""
     beats, body = outline["beats"], ""
-    main = round(words * 0.72) if epilogue else words
+    parts = parts if len(beats) % parts == 0 else 1       # Ablauf und Folgen passen nicht zusammen
+    after = min(0.28, 0.6 / parts) if epilogue else 0     # Anteil von EDIT und UPDATE, beides liegt im letzten Part
+    main, each = round(words * (1 - after)), len(beats) / parts
+    goals = [min(main, round(words / parts * (i + 1) / each)) if parts > 1 and i + 1 <= each * (parts - 1) else
+             None for i in range(len(beats))]             # Wörter, die nach Abschnitt i dastehen sollen
     total = len(beats) + bool(epilogue)
     plan = "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats))
     head = (f"Language: {LANGUAGES[language]}\nTitle: {outline['title']}\n"
@@ -118,15 +123,22 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=ST
     for i, beat in enumerate(beats):
         job.step(f"Schreibe Abschnitt {i + 1} von {total}", i, total)
         last = i == len(beats) - 1
-        per = max(60, round((main - count_words(body)) / (len(beats) - i)))   # gleicht zu kurze und zu lange Abschnitte aus
+        have = count_words(body)
+        per = max(60, goals[i] - have if goals[i] else round((main - have) / (len(beats) - i)))   # gleicht frühere Längen aus
         end = ("Stop after this section, do not end the story yet." if not last else
                "End the post here, before anything is resolved: the author asks the readers for their judgement. Do not "
                "write any edit or update yet." if epilogue else "Bring the story to a satisfying end.")
+        part_end = parts > 1 and not last and (i + 1) % each == 0
+        if part_end:
+            end = (f"This section is the end of episode {round((i + 1) / each)}. End it on a cliffhanger: the last sentence opens "
+                   "a question, a danger or a discovery, and you stop BEFORE the answer. Do not announce another part.")
         user = head
         if body:
             user += f"The story so far ends like this:\n...{tail(body, 130)}\n\n"
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
-                 + ("Start with the hook. " if i == 0 else "Continue seamlessly, do not repeat or summarise. ") + end)
+                 + ("Start with the hook. " if i == 0 else
+                    "Start with the answer to the cliffhanger. Tell only new things, never reuse an earlier sentence. "
+                    if parts > 1 and i % each == 0 else "Continue seamlessly, do not repeat or summarise. ") + end)
         body = _join(body, _sized(job, user, per, body, style))
         job.show(body)
     if epilogue:
@@ -323,11 +335,14 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
     job.step("Plane den Ablauf", 0, n + epilogue)
     end = ("the last beat ends unresolved with the question to the readers; the resolution comes later in an update"
            if epilogue else "the resolution only in the last beat")
+    episodes = "" if parts < 2 else (f" The {n} beats form {parts} episodes of {n // parts} each. The last beat of every episode except "
+                                     "the last one ends on a cliffhanger: something is discovered, goes wrong or is about to happen, "
+                                     "and the outcome comes only in the next beat.")
     outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most 18 words), the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
-                       f"what happens, with rising tension and {end}.", OUTLINE, check=_need_beats)
+                       f"what happens, with rising tension and {end}.{episodes}", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
-    return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style))
+    return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style, parts))
 
 
 def _aita_de(title):

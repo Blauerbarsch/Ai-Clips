@@ -48,12 +48,12 @@ ACTOR = {"type": "object", "properties": {
 HEAD = {"type": "object", "properties": {
     "cast": {"type": "array", "items": {"type": "object", "properties": {
         "id": {"type": "string"}, "hair": {"type": "string", "enum": HAIR},
-        "color": {"type": "string", "enum": COLORS}, "accessory": {"type": "string", "enum": ACCESSORY},
+        "color": {"type": "string", "enum": COLORS[:-1]}, "accessory": {"type": "string", "enum": ACCESSORY},
         "facialHair": {"type": "string", "enum": FACIAL}, "species": {"type": "string", "enum": SPECIES}},
         "required": ["id", "hair", "color", "accessory", "facialHair", "species"], "additionalProperties": False}},
     "hot_words": {"type": "array", "items": {"type": "string"}}},
     "required": ["cast", "hot_words"], "additionalProperties": False}
-# Nur das Nötigste ist Pflicht, der Rest bekommt Standardwerte (DEFAULTS). Das spart einem lokalen Modell viel Zeit.
+# Aufbau einer fertigen Szene. Das Modell schreibt sie nicht selbst, sondern Kurzzeilen (LINES).
 SCENE = {"type": "object", "properties": {
     "first_sentence": {"type": "integer"}, "last_sentence": {"type": "integer"},
     "bg": {"type": "string", "enum": BGS}, "burst": {"type": "boolean"},
@@ -70,51 +70,142 @@ DEFAULTS = {"burst": False, "setting_label": "", "word": "", "item": "none", "it
             "bubble_actor": "", "bubble": "", "particles": "none", "particles_actor": "", "punch": False, "beat": 0.55,
             "beat_sfx": "none"}
 
-SYSTEM = f"""You direct fast, funny 2D comic-sticker cartoons that retell Reddit stories for Instagram Reels.
-Characters are hand-drawn "Open Peeps" with one signature colour each. Keep it punchy: every scene must have something
-happening (an expression change, a comic word, an item popping in, particles, a speech bubble).
+# Das Modell schreibt pro Satz nur eine kurze Zeile mit den Einfällen. Pose, Platz im Bild, Hintergrund und Zoom ergänzt
+# _scene_from_line(). Als JSON mit allen Feldern war jede Szene etwa zehnmal so lang und die Planung entsprechend langsam.
+SYSTEM = f"""You direct fast, funny 2D comic cartoons that retell stories for Instagram Reels.
+Every scene must have something happening: an expression change, a comic word, an item, a speech bubble, an effect.
 Building blocks (use ONLY these):
-- cast: hair, colour (hex from the list, a different colour per character), accessory, facialHair,
-  species ("human" in normal stories; "astronaut" = human in a space suit; "robot"; aliens: alien_green = cute with
-  antennae, alien_squid = tentacles, alien_lizard = scales and frills, alien_horned = horns and a third eye)
-- body: full-body poses {", ".join(BODY_FULL)} (size "full") or upper-body poses {", ".join(BODY_CLOSE)} (size "close")
-- faces: {", ".join(FACES)}. face = at scene start, face2 = after the beat ("none" = keep)
-- anims: idle, walk, sneak, laugh, shake (panic/rage), sob (crying), jump (joy). anim2 = after the beat
-- enter: walk in from left/right, or none. flip = mirror (to face the other character)
-- backgrounds bg: {", ".join(BGS)}; burst = spinning comic rays (use for energetic moments, not every scene)
-- setting (background props): {", ".join(SETTINGS)}; setting_label = text on the door sign (max 4 letters, e.g. HR, BOSS).
+- cast: hair, colour (a different bright colour per character), accessory, facialHair and species: "human" in normal stories; "astronaut" = human in a space suit; "robot"; aliens: alien_green = cute with
+  antennae, alien_squid = tentacles, alien_lizard = scales and frills, alien_horned = horns and a third eye
+- PLACE: {", ".join(SETTINGS)}. door may get a sign: door "HR" (max 4 letters).
   Only for stories set long ago (Middle Ages and similar): village (thatched huts, castle), market (market stall).
   Only for sci-fi: bridge (spaceship command deck), corridor (ship hallway), engine (engine room), planet (alien world),
   space (outside among the stars), station (space station hall)
-- item (big prop in the middle): {", ".join(ITEMS)}; item_label = short sticker text on it (max 18 chars) or ""
-- particles: {", ".join(PARTICLES)} (particles_actor = whose head)
-- word: comic sound word shown at the beat (max 9 letters, e.g. YOINK!, SLAP!, NOPE!, WAAAH!, BOOM!) or ""
-- bubble: what a character says/thinks (max 26 chars, bubble_actor = id) or ""
-- beat: 0..1 position of the gag moment in the scene; beat_sfx: {", ".join(SFX)}; punch = short zoom at the beat
+- FACES: {", ".join(FACES)}
+- MOVES: {", ".join(ANIMS[1:])}. shake = panic or rage, sob = crying, jump = joy
+- ITEM: {", ".join(ITEMS)}. It may get a short sticker text: cake "MINE"
+- EFFECT: {", ".join(PARTICLES[1:])} and the sounds {", ".join(SFX[1:])}
 Rules:
-- Scenes cover all sentences in order, index 0 is the title. Make ONE scene per sentence (two short sentences may share
-  one). Scenes are only 2 to 4 seconds long, so cuts are fast.
-- 1 to 3 characters per scene; x from -1 (left) to 1 (right). A single "close" character fits x=0. Put the item where no
-  character stands (item_x). Never cover faces with items.
 - When a sentence mentions a thing from the item list (cake, phone, money ...), show that item. When someone speaks, put
-  the core of the line in a bubble. Use particles for strong emotions.
-- Consecutive scenes should change bg colour. Exaggerate emotions. Keep text very short and readable on a phone.
-- Sci-fi stories: put EVERY scene in one of the sci-fi settings, never in kitchen, office or home, unless it plays on
+  the core of the line in a bubble. Use tears, sweat, steam or confetti for strong emotions. Exaggerate emotions.
+- The place stays the same until the story moves somewhere else.
+- Sci-fi stories: put EVERY scene in one of the sci-fi places, never in kitchen, office or home, unless it plays on
   Earth. Give aliens and robots the right species, crew members the species astronaut, and use the items ship, console,
   laser, helmet, planet and the sounds laser, alarm, beep, hiss (airlock), warp (ship takes off), beam (teleport).
-  Never use sci-fi settings, items or species in normal stories.
+  Never use sci-fi places, items or species in normal stories.
 - Some stories have no "I": a narrator tells the viewer what "you" (German: "du") would do. Then the main character is
-  the viewer, id "me": show "me" living through it, talk is always false, and use bubbles rarely.
+  the viewer, id "me": show "me" living through it and use bubbles rarely.
 - hot_words: 5 to 12 important words of the story that should be highlighted in the subtitles."""
 
+LINES = """Write exactly one line per sentence, in order, nothing else. Format:
+number | PLACE | who FACE>FACE MOVE + who FACE | ITEM | COMIC WORD | who: speech bubble | EFFECT
+- PLACE = exactly one. who = character id, 1 or 2 per line, joined with +. FACE>FACE = expression before and after the gag.
+  MOVE is optional. Show two characters whenever the sentence is about two people, let others react to the main one.
+- COMIC WORD = funny sound word, max 9 letters (YOINK!, SLAP!, NOPE!). In about every second line.
+- speech bubble = max 26 characters, only when a character really says something. In about every third line.
+- Write - for an empty field. Vary faces, words and effects from line to line.
+Example:
+4 | kitchen | me Smile>Rage shake + anna Cheeky | cake "MINE" | YOINK! | - | steam boom
+5 | kitchen | anna Cute>SmileLol laugh | - | - | anna: It was so good! | -"""
 
-def plan(title, sentences, prof, log=print, tick=None):
+
+def plan(title, sentences, prof, log=print, tick=None, progress=None):
     """Szenenplan vom Sprachmodell; ohne Modell der einfache Ersatzplan (Merker "fallback")."""
     simple = fallback(title, sentences)
-    lang = langs.detect(" ".join([title] + sentences))
-    system = SYSTEM + (f"\n- The story is in {langs.LLM_NAMES[lang]}. Write bubble, word, item_label, setting_label and "
-                       f"hot_words in {langs.LLM_NAMES[lang]} too." if lang != "en" else "")
-    return planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick)
+    text = " ".join([title] + sentences)
+    lang, you = langs.detect(text), _to_viewer(text)
+    system = SYSTEM + (f"\n- The story is in {langs.LLM_NAMES[lang]}. Write bubbles, comic words, sticker texts and "
+                       f"hot_words in {langs.LLM_NAMES[lang]} too, never in English."
+                       + (" German comic words: WAS?!, MAMPF!, RUMS!, KLATSCH!, AUTSCH!, SCHWUPS!, OH NEIN!, ZACK!" if lang == "de" else "")
+                       if lang != "en" else "")
+    return planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
+                        lines=(LINES, lambda i, fields, cast: _scene_from_line(i, fields, cast, you)))
+
+
+def _to_viewer(text):
+    """„Was wäre, wenn du …“: kein Ich-Erzähler, die Hauptfigur ist der Zuschauer."""
+    low = text.lower()
+    return len(re.findall(r"\b(you|your|du|dich|dir|dein\w*)\b", low)) > 3 * len(re.findall(r"\b(i|my|me|ich|mich|mir|mein\w*)\b", low))
+
+
+ANGRY = ("Angry", "Rage", "VeryAngry", "Contempt", "Serious", "Monster")
+SPACE_BG, HAND_BODY = ("night", "purple", "teal", "gray"), {"phone": "Device", "laptop": "Gaming", "coffee": "Coffee", "letter": "Paper"}
+
+
+# Naheliegende Wörter, die das Modell statt der Bausteine schreibt
+SAME = {"thought": "Suspicious", "thinking": "Suspicious", "confused": "Concerned", "focused": "Driven", "proud": "Cheeky",
+        "happy": "SmileBig", "sad": "Solemn", "shocked": "Awe", "surprised": "Awe", "crying": "Hectic", "nervous": "ConcernedFear",
+        "scared": "Fear", "cheese": "food", "bread": "food", "onion": "food", "meat": "food", "soup": "food", "book": "letter",
+        "map": "letter", "computer": "laptop", "car": "car", "present": "gift"}
+
+
+def _words(text, allowed):
+    """Bekannte Bausteine in der Reihenfolge, in der sie im Text stehen. Groß- und Kleinschreibung ist egal."""
+    known = {a.lower(): a for a in allowed if a.lower() != "none"}
+    found = [known.get(w) or SAME.get(w) for w in re.findall(r"\w+", text.lower())]
+    return [w for w in found if w in allowed]
+
+
+def _label(text):
+    m = re.search(r'["“„«](.+?)["”“»]', text)
+    return m[1].strip() if m else ""
+
+
+def _scene_from_line(i, fields, cast, you):
+    """„kitchen | me Calm>Rage shake | cake | YOINK! | me: Nein! | steam boom“ -> vollständige Szene."""
+    place, who, item, word, bubble, effect = ([f.strip() for f in fields] + [""] * 6)[:6]
+    word, bubble = ("" if re.fullmatch(r"\W*|none", t, re.I) else t for t in (word, bubble))
+    places = _words(place, SETTINGS) or ["none"]
+    setting = places[i // 3 % len(places)]
+    thing = (_words(re.sub(r'["“„«].*', "", item), ITEMS) or ["none"])[0]
+    show = "" if thing != "none" or re.fullmatch(r"\W*|none", item, re.I) else re.sub(r'["“„«].*', "", item).strip()   # kein Baustein
+    ids, actors = {c.lower(): c for c in cast}, []
+    marks = [m for m in re.finditer(r"[\w-]+", who) if m[0].lower() in ids]
+    for m, after in zip(marks, marks[1:] + [None]):
+        name, part = ids[m[0].lower()], who[m.end():after.start() if after else None]
+        if name in [a["id"] for a in actors]:
+            continue
+        faces, moves = _words(part, FACES), _words(part, ANIMS)
+        move = moves[0] if moves else "idle"
+        going = move in ("walk", "sneak")
+        actors.append({"id": name, "face": faces[0] if faces else "Calm", "face2": faces[1] if len(faces) > 1 else "none",
+                       "anim": move if going else "idle", "anim2": "none" if going or move == "idle" else move,
+                       "enter": ("left", "right")[i % 2] if going or i % 5 == 3 else "none"})
+    actors = actors[:2] or [{"id": next(iter(cast)), "face": "Calm", "face2": "Awe", "anim": "idle", "anim2": "none", "enter": "none"}]
+    m = re.match(r"\s*([\w-]+)\s*:\s*(.+)", bubble)
+    speaker = ids.get(m[1].lower()) if m else None
+    bubble = (m[2] if speaker else bubble).strip(' "“”„«»')
+    speaker = speaker if speaker in [a["id"] for a in actors] else actors[0]["id"]
+    alone, main = len(actors) == 1, next(iter(cast))
+    if you and speaker == main and i % 4:       # hier erzählt eine Stimme, der Zuschauer selbst redet selten
+        bubble = ""
+    if bubble and i % 2:                        # Sprechblase und Comic-Wort zusammen machen das Bild voll
+        word = ""
+    close = alone and thing == "none" and actors[0]["anim"] == "idle" and actors[0]["anim2"] != "jump" and i % 4 != 2
+    for n, a in enumerate(actors):
+        mood = a["face2"] if a["face2"] != "none" else a["face"]
+        if close:
+            body = "ArmsCrossed" if mood in ANGRY else "Whatever" if mood == "Suspicious" else \
+                ("Shirt", "Explaining", "Hoodie", "PointingUp", "Sweater")[i % 5]
+        elif a["anim"] != "idle":
+            body = "WalkingWB"
+        elif mood in ANGRY:
+            body = ("PointingFingerWB", "CrossedArmsWB")[i % 2]
+        else:
+            body = ("ShirtPantsWB", "EasingWB", "RestingWB", "BlazerPantsWB")[(i + n) % 4]
+        a.update(size="close" if close else "full", body=body, x=0 if close or alone and thing == "none" else (-0.8, 0.8)[n],
+                 flip=n == 1, talk=bool(bubble and a["id"] == speaker or a["id"] == main and not you))
+    if alone and thing in HAND_BODY and i % 2:       # Gegenstand in der Hand statt daneben
+        actors[0].update(size="close", body=HAND_BODY[thing], x=0, anim="idle", enter="none")
+        thing = "none"
+    fx, sounds = _words(effect, PARTICLES), _words(effect, SFX)
+    colors = SPACE_BG if setting in SPACE else BGS[:8]
+    return {"first_sentence": i, "last_sentence": i, "bg": colors[i % len(colors)], "burst": bool(word) and i % 2 == 1,
+            "setting": "none" if close and i % 3 == 1 else setting, "setting_label": _label(place), "actors": actors,
+            "word": word, "item": thing, "show": show, "item_label": _label(item), "item_x": 0.55 if alone else 0.0,
+            "bubble": bubble, "bubble_actor": speaker if bubble else "", "particles": fx[0] if fx else "none",
+            "particles_actor": speaker, "punch": bool(word), "beat": 0.55,
+            "beat_sfx": sounds[0] if sounds else "none"}
 
 
 def _pick(val, allowed, default):
@@ -268,8 +359,7 @@ def fallback(title, sentences):
             cast["them"]["hair"] = "ShortMessy"
     whole = " ".join([title] + sentences).lower()
     past = not space and len(re.findall(PAST_STORY, whole)) >= 2
-    # „Was wäre, wenn du …“: kein Ich-Erzähler, die Hauptfigur ist der Zuschauer
-    you = len(re.findall(r"\b(you|your|du|dich|dir|dein\w*)\b", whole)) > 3 * len(re.findall(r"\b(i|my|me|ich|mich|mir|mein\w*)\b", whole))
+    you = _to_viewer(whole)
     if you:
         me_re = r"\b(you|your|du|dich|dir|dein\w*)\b"
     scenes, setting = [], "bridge" if space else "village" if past else "home"
