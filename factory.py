@@ -127,7 +127,7 @@ def _run_node(cmd, cwd, progress):
     kw = {"start_new_session": True} if os.name != "nt" else {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
     proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", **kw)
-    err, tail = None, []
+    err, tail, bundle = None, [], None
     try:
         for line in proc.stdout:
             line = line.strip()
@@ -140,6 +140,8 @@ def _run_node(cmd, cwd, progress):
                 continue
             if ev.get("step") == "error":
                 err = ev.get("error", "")
+            elif ev.get("step") == "bundled":
+                bundle = ev.get("dir")
             elif progress:
                 pct = float(ev.get("pct", 0))
                 progress(ev.get("step"), pct)
@@ -154,9 +156,24 @@ def _run_node(cmd, cwd, progress):
         except Exception:
             proc.kill()
         raise
+    finally:
+        _drop_bundle(bundle)
     if proc.returncode != 0:
         msg = (err or "\n".join(tail) or f"Exit-Code {proc.returncode}").strip()
         raise RuntimeError("Rendern fehlgeschlagen: " + _explain(msg))
+
+
+def _drop_bundle(path):
+    """Löscht den Remotion-Bundle-Ordner eines Laufs (Kopie von cartoon/public, über 100 MB), auch nach Fehler oder Abbruch.
+    Nur Ordner namens remotion-webpack-bundle-* im Temp-Ordner, nichts anderes."""
+    import shutil
+    import tempfile
+    if not path:
+        return
+    path = os.path.realpath(path)
+    tmp = os.path.realpath(tempfile.gettempdir())
+    if os.path.dirname(path) == tmp and os.path.basename(path).startswith("remotion-webpack-bundle-") and os.path.isdir(path):
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def _explain(msg):

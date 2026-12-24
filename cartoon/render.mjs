@@ -13,10 +13,20 @@ const say = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 // Wie remotion.config.ts: eigener Chrome nur, wenn vorhanden; sonst Remotions Headless-Shell.
 const chrome = process.env.REMOTION_CHROME || "/usr/bin/google-chrome";
 const browserExecutable = fs.existsSync(chrome) ? chrome : null;
+// Jeder Lauf legt eine Kopie von public/ (über 100 MB) in /tmp an. Die muss am Ende weg, sonst füllt sich der Speicher.
+let bundleDir = null;
+const cleanup = () => {
+  if (bundleDir) {
+    try { fs.rmSync(bundleDir, { recursive: true, force: true }); } catch {}
+    bundleDir = null;
+  }
+};
 const fail = (e) => {
   say({ step: "error", error: String(e && e.stack ? e.stack : e).slice(0, 3000) });
+  cleanup();
   process.exit(1);
 };
+for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, () => { cleanup(); process.exit(130); });
 process.on("uncaughtException", fail);
 process.on("unhandledRejection", fail);
 
@@ -29,6 +39,8 @@ try {
     publicDir: path.join(here, "public"),
     onProgress: (p) => say({ step: "bundle", pct: p }),
   });
+  bundleDir = serveUrl;
+  say({ step: "bundled", dir: serveUrl });   // factory.py räumt den Ordner auch dann weg, wenn dieser Prozess hart beendet wird
   const composition = await selectComposition({ serveUrl, id: "AutoStory", inputProps, browserExecutable });
   say({ step: "render", pct: 0, frames: composition.durationInFrames });
   let last = -1;
@@ -43,6 +55,7 @@ try {
       }
     },
   });
+  cleanup();
   say({ step: "done", pct: 100 });
 } catch (e) {
   fail(e);
