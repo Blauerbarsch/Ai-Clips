@@ -52,19 +52,19 @@ export const Sprite: React.FC<{ p?: Part; x: number; y: number; unit: number; ro
     transformOrigin: `${p.px * k}px ${p.py * k}px`, transform: `rotate(${rot}deg) scale(${(flip ? -1 : 1) * sx}, ${sy})`, ...style }} />;
 };
 
-/** Maße der Gelenkpuppe in Einheiten. shoulder = [seitlich, unter dem Hals], neck = Halspunkt des Kopfs über dem Körperpunkt. */
-export type Build3D = { shoulder: [number, number]; arm: number; fore: number; neck: number; legs?: { hip: [number, number]; thigh: number; shin: number } };
+/** Maße der Gelenkpuppe in Einheiten. shoulder = [seitlich, unter dem Hals], neck = Halspunkt des Kopfs über dem Körperpunkt, talk = ab wann der Mund halb und ganz offen ist. */
+export type Build3D = { shoulder: [number, number]; arm: number; fore: number; neck: number; talk?: [number, number]; legs?: { hip: [number, number]; thigh: number; shin: number } };
 export type FigureProps = { kit: Kit; fig: string; st: Staged; x: number; y: number; unit: number; t: number; build: Build3D };
 
-export const mouthOf = (open: number): 0 | 1 | 2 => (open < 0.3 ? 0 : open < 0.72 ? 1 : 2);
+export const mouthOf = (open: number, [half, full] = [0.3, 0.72]): 0 | 1 | 2 => (open < half ? 0 : open < full ? 1 : 2);
 const RAD = Math.PI / 180;
 
 const NO_BLINK = new Set<Mood>(["lacht", "wuetend", "tobt"]);   // das Lid-Bild hat die ruhige Hautfarbe, rot vor Wut sähe man seinen Rand
 /** Kopf mit Mimik, Mund und Blinzeln. */
-export const Head: React.FC<{ kit: Kit; fig: string; st: Staged; x: number; y: number; unit: number; rot: number; view?: View }> = ({ kit, fig, st, x, y, unit, rot, view = "side" }) => {
+export const Head: React.FC<{ kit: Kit; fig: string; st: Staged; x: number; y: number; unit: number; rot: number; view?: View; talk?: [number, number] }> = ({ kit, fig, st, x, y, unit, rot, view = "side", talk }) => {
   const mood = moodOf(st.face), pop = 1 + 0.07 * st.pop + st.squash;
   const p = { x, y, unit, rot, sx: 2 - pop, sy: pop };
-  return <><Sprite p={kit.head(fig, mood, mouthOf(st.open), view)} {...p} />{st.blink && !NO_BLINK.has(mood) && <Sprite p={kit.blink(fig, view)} {...p} />}</>;
+  return <><Sprite p={kit.head(fig, mood, mouthOf(st.open, talk), view)} {...p} />{st.blink && !NO_BLINK.has(mood) && <Sprite p={kit.blink(fig, view)} {...p} />}</>;
 };
 
 /** Figur aus Gelenkteilen: Körper, Kopf, Arme mit Händen, auf Wunsch Beine. (x, y) = Halspunkt des Körpers. */
@@ -95,7 +95,7 @@ export const Jointed: React.FC<FigureProps> = ({ kit, fig, st, x, y, unit, t, bu
       {r.upper}
       <Sprite p={kit.limb(fig, "koerper")} x={cx} y={cy} unit={unit} rot={L} sy={1 + Math.sin(t * 3 + st.x) * 0.006} />
       {l.upper}
-      <Head kit={kit} fig={fig} st={st} x={cx + Math.sin(L * RAD) * b.neck * unit} y={cy - (b.neck - (q.shrug / 100) * 0.1) * unit} unit={unit} rot={q.head * 0.8 + L * 0.6 - st.open * 3} />
+      <Head kit={kit} fig={fig} st={st} talk={b.talk} x={cx + Math.sin(L * RAD) * b.neck * unit} y={cy - (b.neck - (q.shrug / 100) * 0.1) * unit} unit={unit} rot={q.head * 0.8 + L * 0.6 - st.open * 3} />
       {r.lower}{l.lower}
     </div>
   );
@@ -175,7 +175,9 @@ export const Particles3D: React.FC<{ kind: string; x: number; y: number; t: numb
 /** Sprechblase und Comic-Wort wie im 2D-Comic. */
 export const Words: React.FC<SceneProps & { SW: number; at?: number; beat: number }> = ({ sc, idx, lang, SW, at, beat }) => {
   const cx = SW / 2, left = random(`w${idx}`) > 0.5, same = (s?: string) => upper(s ?? "", lang).replace(/[^\p{L}\p{N}]/gu, "");
-  const word = sc.bubble && same(sc.bubble) === same(sc.word) ? "" : sc.word;
+  const word = sc.bubble && same(sc.bubble) === same(sc.word) ? "" : upper(sc.word ?? "", lang);
+  // Platz halten: Beim Aufploppen ist das Wort kurz um gut ein Drittel größer und schwingt schräg.
+  const size = fitSize(word, 150, 560, lang), room = word ? (size / fitSize(word, 9999, 100, lang)) * 100 * 0.68 + 50 : 0, off = Math.max(0, Math.min(230, SW * 0.22, cx - room));
   return (
     <>
       {sc.bubble && at !== undefined && (
@@ -186,8 +188,8 @@ export const Words: React.FC<SceneProps & { SW: number; at?: number; beat: numbe
         </Pop>
       )}
       {word && (
-        <Pop at={beat} x={left ? cx - Math.min(230, SW * 0.22) : cx + Math.min(230, SW * 0.22)} y={sc.bubble ? 650 : 360} rot={left ? -8 : 8} wobble={6} damping={6}>
-          <Comic size={fitSize(upper(word, lang), 150, 640, lang)} color={["#ffea00", "#fff", "#ff6b6b", "#5ec8ff"][idx % 4]}>{upper(word, lang)}</Comic>
+        <Pop at={beat} x={left ? cx - off : cx + off} y={sc.bubble ? 650 : 360} rot={left ? -8 : 8} wobble={6} damping={9}>
+          <Comic size={size} color={["#ffea00", "#fff", "#ff6b6b", "#5ec8ff"][idx % 4]}>{word}</Comic>
         </Pop>
       )}
     </>
@@ -228,8 +230,9 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
           {cfg.Room ? <cfg.Room sc={sc} lang={p.lang} SW={SW} t={t} floorY={base} solo={solo} /> : <Room kit={kit} bg={sc.bg} setting={sc.setting} SW={SW} t={t} floorY={table ? 1330 : solo ? 1690 : 1440} zoom={solo ? 1.25 : 1} burst={sc.burst} floor={!cfg.ledge} />}
           {table && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}
           {!front && pos.map(({ a, x }) => <Shadow key={a.a.id} x={x} y={base} r={unit * 0.62} k={1 - Math.min(0.6, a.pose.lift / 260)} />)}
+          {front && pos.map(({ a, x, y }) => <WallShadow key={a.a.id} x={x + a.pose.dx * (unit / 340) - 0.1 * unit} y={y + 0.1 * unit} unit={unit} />)}
           {pos.map(({ a, x, y }, i) => (
-            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: [cfg.figures.some((f) => f.species) && TINT[a.cast.species ?? ""], front && "drop-shadow(-22px 26px 16px rgba(10,14,40,0.34))"].filter(Boolean).join(" ") || undefined }}>
+            <div key={a.a.id + i} style={{ position: "absolute", inset: 0, filter: (cfg.figures.some((f) => f.species) && TINT[a.cast.species ?? ""]) || undefined }}>
               <Fig kit={kit} fig={names[a.a.id] ?? cfg.figures[0].name} st={a} x={x} y={y} unit={unit} t={t} build={cfg.build} />
               {a.cast.dome && cfg.dome !== false && <Glass x={x} y={y - ((cfg.headTop ?? 0.75) - 0.12) * unit} r={(cfg.glass ?? 1) * unit} />}
             </div>
@@ -255,4 +258,13 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
 
 export const Shadow: React.FC<{ x: number; y: number; r: number; k?: number }> = ({ x, y, r, k = 1 }) => (
   <div style={{ position: "absolute", left: x - r * k, top: y - r * 0.17 * k, width: 2 * r * k, height: r * 0.34 * k, borderRadius: "50%", background: "radial-gradient(rgba(20,12,30,0.55), rgba(20,12,30,0) 70%)" }} />
+);
+
+/** Weicher Schatten der Figur auf der Wand hinter ihr. Als Verlauf statt als drop-shadow: der Filter hat jedes Bild viermal so lange rechnen lassen. */
+const WallShadow: React.FC<{ x: number; y: number; unit: number }> = ({ x, y, unit }) => (
+  <>
+    {[[-0.6, 0.98, 0.92, 0.42], [0.75, 0.72, 1.1, 0.34]].map(([dy, rx, ry, o]) => (
+      <div key={dy} style={{ position: "absolute", left: x - rx * unit, top: y + (dy - ry) * unit, width: 2 * rx * unit, height: 2 * ry * unit, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(10,14,40,${o}) 58%, rgba(10,14,40,0) 100%)` }} />
+    ))}
+  </>
 );
