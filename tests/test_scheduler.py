@@ -253,6 +253,14 @@ def test_preset_schreibt_erst_im_auftrag(w):
     assert p["make"] == {"preset": "p", "topic": "", "language": ""} and p["title"] == "Preset P" and w.asked[-1] is True
 
 
+def test_preset_mit_eigenen_einstellungen(w):
+    own = {"parts": "2", "part_seconds": "45", "visual": "stick"}
+    w.add("2026-12-24T02:00", source={"kind": "preset", "preset": "p", "settings": own})
+    w.run("2026-12-24T02:05")
+    assert w.jobs["j0"]["params"]["make"]["settings"] == own
+    assert w.s._speech({"kind": "preset", "preset": "p", "settings": own}) == 90
+
+
 def test_schaetzung_lernt(w):
     src = {**LIB, "profile": "", "visual": "cartoon", "format": "", "quality": "1080p"}
     before, n = w.s.estimate(src)

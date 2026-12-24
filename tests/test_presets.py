@@ -51,6 +51,17 @@ class Presets(Base):
         self.assertEqual((r["topic"], r["language"], r["source"]["subreddit"], r["source"]["fiction"]), ("Alles ist aus Käse", "en", "What if", False))
         self.assertIn("addressing the viewer", FakeOllama.calls[0][1]["messages"][0]["content"])
 
+    def test_order_needs_no_text_and_takes_settings(self):
+        o = presets.order(self.base, CFG, {"preset": "aita-edits", "topic": "Die Kiste", "language": "de",
+                                           "settings": {"parts": "auto", "part_seconds": "90", "visual": "stick", "captions": False, "format": "quatsch"}})
+        self.assertEqual((o["title"], o["body"], o["profile"], o["part_seconds"]), ("AITA mit Edit und Update: Die Kiste", "", "drama", 90))
+        m = o["make"]
+        r = presets.job(self.base, CFG, m["preset"], language=m["language"], topic=m["topic"], settings=m["settings"])
+        self.assertEqual((r["topic"], r["parts"], r["part_seconds"], r["visual"], r["captions"]), ("Die Kiste", "2", 90, "stick", False))
+        self.assertIn(r["format"], jobs.FORMATS)
+        with self.assertRaises(RuntimeError):
+            presets.order(self.base, CFG, {"preset": "gibt-es-nicht"})
+
     def test_random_topics_do_not_repeat(self):
         n = len(presets.get(self.base, "tifu")["topics"])
         seen = [presets.job(self.base, CFG, "tifu")["topic"] for _ in range(n * 3 // 4 + 1)]

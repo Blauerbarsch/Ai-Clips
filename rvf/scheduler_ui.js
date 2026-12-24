@@ -215,9 +215,16 @@
     const e = { at: night(), count: 1, repeat: "once", days: [], until: "", ...structuredClone(d) };
     const own = e.source?.kind === "own" ? e.source : null, lib = { kind: "library", language: localStorage.slang || "de", profile: "", visual: "cartoon", format: OPT.formats[0], quality: "1080p", ...(e.source?.kind === "library" ? e.source : {}) };
     const pre = { kind: "preset", preset: P.presets[0]?.id, topic: "", language: "", ...(e.source?.kind === "preset" ? e.source : {}) };
+    const tip = P.presets.find(p => p.id === pre.preset) || { visual: "cartoon", parts: 1, part_seconds: 60 };
+    const set = { visual: tip.visual, parts: tip.parts, part_seconds: tip.part_seconds, ...pre.settings };
+    if (set.parts === "auto") set.parts = Math.min(10, Math.max(1, Math.round(tip.parts * tip.part_seconds / set.part_seconds)));
+    /* Anderes Preset im Dialog gewählt: Kanal, Stimme und Thema gehören zum alten, Stil und Länge bleiben */
+    const preset = () => { const same = $("pe-pre").value === pre.preset, { profile, voice, speed, ...rest } = set, mine = { visual: $("pe-pl").value, parts: $("pe-pp").value, part_seconds: $("pe-ps").value };
+      return same ? { ...pre, settings: { ...set, ...mine } } : { ...pre, preset: $("pe-pre").value, topic: "", settings: { ...rest, ...mine } }; };
     let kind = e.source?.kind || kinds[0][0], timer, nr = 0;
     show(e.id ? "Termin ändern" : "Videos einplanen", `<form><div class="seg" id="pe-kind">${kinds.map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join("")}</div>
-      <div id="pe-preset"><label for="pe-pre">Preset</label><select id="pe-pre">${options(P.presets.map(p => [p.id, p.name]), pre.preset)}</select></div>
+      <div id="pe-preset"><label for="pe-pre">Preset</label><select id="pe-pre">${options(P.presets.map(p => [p.id, p.name]), pre.preset)}</select>
+       <div class="row3"><div><label for="pe-pl">Stil</label><select id="pe-pl">${options(OPT.looks.map(l => [l.id, l.name]), set.visual)}</select></div><div><label for="pe-pp">Parts</label><input id="pe-pp" type="number" min="1" max="10" value="${set.parts}"></div><div><label for="pe-ps">Sek. pro Part</label><input id="pe-ps" type="number" min="15" max="180" step="5" value="${set.part_seconds}"></div></div></div>
       <div id="pe-library"><p class="hint" style="margin:10px 0 0">Nimmt jedes Mal eine Story, aus der noch kein Video entstanden ist.</p>
        <div class="row3"><div><label for="pe-lang">Sprache</label><select id="pe-lang">${options([["de", "Deutsch"], ["en", "Englisch"]], lib.language)}</select></div><div><label for="pe-prof">Thema</label><select id="pe-prof">${options([["", "Alle"], ...Object.entries(OPT.profiles).map(([k, v]) => [k, v.name])], lib.profile)}</select></div><div><label for="pe-look">Stil</label><select id="pe-look">${options(OPT.looks.map(l => [l.id, l.name]), lib.visual)}</select></div></div>
        <div class="row"><div><label for="pe-format">Format</label><select id="pe-format">${options(OPT.formats.map(f => [f, f.replace(/ \((.*?)[,)].*$/, " $1")]), lib.format)}</select></div><div><label for="pe-quality">Auflösung</label><select id="pe-quality">${options(OPT.quality.map(q => [q, q]), lib.quality)}</select></div></div></div>
@@ -229,7 +236,7 @@
       </div></div><div id="pe-info" role="status" style="min-height:44px;margin-top:14px"></div></div>
       <div class="err" id="pe-err" role="alert"></div><div class="actions" style="justify-content:flex-end;margin-top:6px"><button type="button" class="btn" id="pe-no">Abbrechen</button><button class="btn pri" id="pe-ok">${e.id ? "Speichern" : "Einplanen"}</button></div></form>`);
     const body = () => ({ id: e.id, at: e.at, count: kind === "own" ? 1 : +$("pe-count").value, repeat: kind === "own" ? "once" : e.repeat, days: e.days, until: $("pe-uon").checked ? e.until : "", paused: e.paused,
-      source: kind === "own" ? own : kind === "preset" ? { ...pre, preset: $("pe-pre").value } : { ...lib, language: $("pe-lang").value, profile: $("pe-prof").value, visual: $("pe-look").value, format: $("pe-format").value, quality: $("pe-quality").value } });
+      source: kind === "own" ? own : kind === "preset" ? preset() : { ...lib, language: $("pe-lang").value, profile: $("pe-prof").value, visual: $("pe-look").value, format: $("pe-format").value, quality: $("pe-quality").value } });
     const info = () => { clearTimeout(timer); const me = ++nr; if (kind === "own" && !own) return; timer = setTimeout(async () => { let html, bad = "";
       try { const p = await post("preview", body()); html = `<span class="hint">${p.minutes ? `Dauert etwa ${long(p.minutes)}${p.ends ? `, fertig ${p.ends}` : ""}.${p.known ? "" : " Grobe Schätzung, sie wird mit jedem fertigen Video besser."}` : ""}</span>` + p.warnings.map(w => `<p class="pl-warn">${esc(w)}</p>`).join(""); }
       catch (x) { html = ""; bad = x.message; } if (me === nr && $("pe-info")) { $("pe-info").innerHTML = html; $("pe-err").textContent = bad; $("pe-ok").disabled = !!bad; } }, 200); };
@@ -245,7 +252,7 @@
     const days = () => dayField($("pe-days"), e.days, n => { e.days = n; info(); }); days();
     dlg.querySelectorAll("#pe-kind button").forEach(b => b.onclick = () => { kind = b.dataset.k; sync(); });
     dlg.querySelectorAll("#pe-repeat button").forEach(b => b.onclick = () => { e.repeat = b.dataset.r; if (e.repeat === "weekly" && !e.days.length) { e.days = [weekday(date(e.at))]; days(); } sync(); });
-    dlg.querySelectorAll("select,#pe-count").forEach(x => x.addEventListener("change", info)); $("pe-count").addEventListener("input", info); $("pe-uon").onchange = sync;
+    dlg.querySelectorAll("select,#pe-count,#pe-pp,#pe-ps").forEach(x => x.addEventListener("change", info)); $("pe-count").addEventListener("input", info); $("pe-uon").onchange = sync;
     dlg.querySelector("[data-go]")?.addEventListener("click", () => dlg.close()); $("pe-no").onclick = () => dlg.close();
     dlg.querySelector("form").onsubmit = async ev => { ev.preventDefault(); $("pe-ok").disabled = true;
       try { await post("save", body()); dlg.close(); if (location.hash !== "#planer") go("planer"); FROM = begin(date(e.at)); scrolled = false; await load(); toast(e.id ? "Gespeichert" : "Eingeplant", "", "ok"); }
@@ -304,7 +311,7 @@
     window.dressFields?.(page);
   }
 
-  $("plan").onclick = () => { if (!$("story").value.trim()) { $("err").textContent = "Die Story ist leer. Erste Zeile = Titel, darunter der Text."; return; } $("err").textContent = ""; edit({ source: { kind: "own", params: renderParams() } }); };
+  $("plan").onclick = () => { if (MODE === "preset") return window.planPreset(); if (!$("story").value.trim()) { $("err").textContent = "Die Story ist leer. Erste Zeile = Titel, darunter der Text."; return; } $("err").textContent = ""; edit({ source: { kind: "own", params: renderParams() } }); };
   setInterval(() => { if (page.classList.contains("on") && !document.hidden) load(); }, 5000);
   if (location.hash === "#planer") go("planer");
 })();

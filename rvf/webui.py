@@ -121,11 +121,11 @@ def _run_job(base, cfg, stories, jid, factory):
 
     try:
         p = j["params"]
-        if p.get("make"):       # geplantes Preset: die Story entsteht erst jetzt
+        if p.get("make"):       # Preset: die Story entsteht erst jetzt
             from . import presets
             m = p["make"]
-            made = presets.job(base, cfg, m["preset"], language=m["language"] or None, topic=m["topic"], log=log,
-                               task=_Making(j, progress))
+            made = presets.job(base, cfg, m["preset"], language=m["language"] or None, topic=m["topic"],
+                               settings=m.get("settings"), log=log, task=_Making(j, progress))
             title, body = storygen.parse_own_text(made["story"])
             p = j["params"] = {**p, **made, "title": title, "body": body}
             _save_jobs(base)
@@ -231,7 +231,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
 
     def plan_view(first, days):
         v = plan.view(first, days)
-        return {**v, "presets": [{"id": p["id"], "name": p["name"]} for p in preset_list()], "windows_os": os.name == "nt",
+        return {**v, "presets": [{k: p[k] for k in ("id", "name", "visual", "parts", "part_seconds")} for p in preset_list()], "windows_os": os.name == "nt",
                 "autostart": pcstate.autostart()}
     media_roots = {"previews": os.path.join(base, "assets", "previews"), "sounds": os.path.join(base, "cartoon", "public")}
     sample_dir = os.path.join(base, "cache", "samples")
@@ -514,6 +514,9 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     raise RuntimeError("Die Einrichtung lädt gerade noch nötige Teile. Bitte kurz warten." if path == "/api/render"
                                        else "Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
+                    if data.get("make"):        # Preset: Story und Video in einem Auftrag
+                        from . import presets
+                        return self._send(200, {"id": submit(presets.order(base, cfg, data["make"]))})
                     return self._send(200, {"id": submit(check_render(data))})
                 if path.startswith("/api/plan/"):
                     if not self._storage_allowed():

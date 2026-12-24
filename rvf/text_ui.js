@@ -66,7 +66,7 @@ async function textTask(req,onTick,onId){const {id}=await api("/api/text/start",
  let PROV="local",TOUCHED=false;
  const prov=v=>{PROV=v;document.querySelectorAll("#lm-prov button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("lm-local").style.display=v==="local"?"":"none";$("lm-unload").hidden=v!=="local"};
  window.showLlm=m=>{const ok=m.state==="ready"||m.state==="standby";$("d-llm").className="dot "+(m.state==="ready"?"ok":ok?"":"warn");$("n-llm").textContent=m.provider==="claude"?"Claude":"Lokales Sprachmodell";$("n-llm").title=m.message;
-  $("tx-off").hidden=$("ai-off").hidden=ok;$("tx-msg").textContent=$("ai-msg").textContent=ok?"":m.message;
+  $("tx-off").hidden=$("ai-off").hidden=$("ps-off").hidden=ok;$("tx-msg").textContent=$("ai-msg").textContent=$("ps-offmsg").textContent=ok?"":m.message;
   document.querySelectorAll("[data-llm]").forEach(e=>window.offerLlm?.(e));
   $("lm-msg").textContent=m.message;$("lm-list").innerHTML=m.models.map(x=>`<option value="${esc(x)}">`).join("");
   if(!TOUCHED){prov(m.provider);$("lm-url").value=m.url;$("lm-model").value=m.model}};

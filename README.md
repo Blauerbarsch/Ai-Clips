@@ -35,7 +35,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Stil Ballonfiguren:** Leute aus glänzenden Luftballons. Wer wütend wird, bläht sich auf und läuft rot an, wer traurig ist, wird schlaff. Fertig gerechnete Bilder, braucht weder Grafikkarte noch Blender.
 - **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. In den Knete-Stilen gibt es eigene Knet-Aliens und einen Knet-Roboter. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
-- **Presets:** in „Erstellen“ anklicken, fertig: Thema, Aufbau, Länge, Parts, Stil, Stimme, Sprache und Profil sind eingestellt, das lokale Sprachmodell schreibt die Story. Zum Beispiel „AITA mit Edit und Update“ (3 Parts, etwa 3 Minuten). Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
+- **Presets:** in „Erstellen“ anklicken, „Video erstellen“, fertig: Das lokale Sprachmodell schreibt die Story. Die Presets sind nach Themen sortiert, Stil und Länge wählst du frei dazu (jedes Preset macht einen Vorschlag). Mehrere nacheinander starten geht, sie stellen sich an. Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
 - **Story-Quellen:** Presets, eigener Text, die eingebaute Story-Sammlung (58 selbst geschriebene Storys, jede auf Deutsch und Englisch, viele davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
@@ -82,7 +82,7 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 
 ## Benutzen
 - **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
-- **Erstellen:** Preset anklicken und „Schreiben und rendern“, oder selbst eine Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
+- **Erstellen:** Preset anklicken und „Video erstellen“, Text brauchst du keinen. Oder unter „Eigener Text“ selbst eine Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
 - **Aktualisieren** in der Seitenleiste zeigt mit einer Zahl an, wenn es eine neue Version gibt.
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.

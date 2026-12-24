@@ -269,7 +269,9 @@ class Scheduler:
         if src["kind"] == "library":
             lens = [textproc.count_words(s["body"]) for _, s in self._library(src)]
             return _spoken(statistics.mean(lens) if lens else 160, src)
-        p = next((p for p in self._presets() if p["id"] == src["preset"]), {})
+        p, own = next((p for p in self._presets() if p["id"] == src["preset"]), {}), src.get("settings", {})
+        if own.get("parts") != "auto":      # „auto“ teilt nur anders auf, die Länge bleibt die des Presets
+            p = {**p, **own}
         parts = int(p["parts"]) if str(p.get("parts", "")).isdigit() else 1
         return float(p.get("part_seconds") or 60) * parts
 
@@ -282,7 +284,7 @@ class Scheduler:
 
     @staticmethod
     def _look(src):
-        p = src["params"] if src["kind"] == "own" else src
+        p = src["params"] if src["kind"] == "own" else src.get("settings") or src
         return p.get("visual") or "", p.get("quality") or "1080p"
 
     def estimate(self, src):
@@ -420,7 +422,8 @@ class Scheduler:
             if not any(p["id"] == src.get("preset") for p in self._presets()):
                 raise PlanError("Dieses Preset gibt es nicht mehr.")
             return {"kind": "preset", "preset": src["preset"], "topic": str(src.get("topic") or ""),
-                    "language": str(src.get("language") or "")}
+                    "language": str(src.get("language") or ""),
+                    **({"settings": dict(src["settings"])} if src.get("settings") else {})}      # abweichend vom Preset gewählt
         raise PlanError("Bitte wählen, was gemacht werden soll.")
 
     def _name(self, src):
@@ -717,7 +720,7 @@ class Scheduler:
         if src["kind"] == "own":
             return dict(src["params"])
         if src["kind"] == "preset":
-            return {"make": {k: src[k] for k in ("preset", "topic", "language")}, "title": e["name"], "body": "",
+            return {"make": {k: src[k] for k in ("preset", "topic", "language", "settings") if k in src}, "title": e["name"], "body": "",
                     "profile": "", "part_seconds": 60}
         pool = self._library(src)
         if not pool:

@@ -82,9 +82,21 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 .ops button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;box-sizing:border-box}
 .ops button:hover{border-color:var(--hov)}.ops button.on{border-color:var(--acc)}.ops b{display:block;font-size:14px}.ops button.on b{color:var(--acc)}.ops span{font-size:12px;color:var(--mut)}
 .ops button:focus-visible{outline:2px solid var(--acc)}
-#ps-list button{display:flex;flex-direction:column}.ops small{display:block;margin-top:auto;padding-top:5px;font-size:12px;color:var(--mut)}#ps-list{max-height:380px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent;padding:2px}
+#ps-tip[hidden]{display:none!important}#ps-list h3{grid-column:1/-1;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--ink)}#ps-list h3:first-child{margin-top:0}#ps-list button{display:flex;flex-direction:column}.ops small{display:block;margin-top:auto;padding-top:5px;font-size:12px;color:var(--mut)}#ps-list{max-height:380px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent;padding:2px}
 .note{border:1px solid var(--line);background:var(--pan2);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}
 .toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
+/* „Erstellen“ passt immer ganz ins Fenster: Presets, Text und Stile scrollen in ihrem eigenen Feld */
+@media (min-width:981px){
+.main:has(#pg-create.on){height:100vh}.main:has(#pg-create.on) .content{display:flex;min-height:0;max-width:1500px;padding:16px 28px}
+#pg-create.on{display:flex;flex:1;min-width:0}#pg-create .grid2{flex:1;min-width:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+#pg-create .grid2>.card{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto;padding:16px 18px;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}#pg-create .grid2>.card>*{flex:none}
+#pg-create #m-preset:not([hidden]),#pg-create #textbox:not([hidden]){display:flex;flex-direction:column;flex:1 0 auto;height:0;min-height:260px}#m-preset>*,#textbox>*{flex:none}
+#pg-create #ps-list{flex:1;min-height:0;max-height:none;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}#pg-create #story{flex:1;min-height:0;resize:none}
+#pg-create #looks{flex:1 0 auto;height:0;min-height:128px;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:max-content;align-content:start;padding:2px;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}
+/* sehr kleine Fenster: „Video erstellen“ bleibt trotzdem immer sichtbar */
+#pg-create .grid2>.card>.actions:last-child{position:sticky;bottom:-16px;margin:8px 0 -16px;padding:8px 0 16px;background:var(--pan);z-index:2}
+#pg-create h2{margin:14px 0 8px}#pg-create h2:first-child{margin-top:0}#pg-create label{margin:8px 0 4px}#pg-create .hint{margin:8px 0}#pg-create .err{min-height:0}#pg-create .err:empty{margin:0}#pg-create .look video{aspect-ratio:1;object-position:50% 40%}#pg-create .look span{padding:5px 8px;font-size:12px}
+}
 @media (max-width:980px){.grid2,.lookbig{grid-template-columns:1fr}}
 @media (max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:8px}.brand,.grp,.navfoot{display:none}.content{padding:16px}.row,.row3,.looks{grid-template-columns:1fr}}
 @media (max-width:760px){#rlist .li{flex-wrap:wrap}#rlist .tx{flex:1 0 calc(100% - 60px)}}
@@ -140,14 +152,15 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
    <div class="seg" id="mode"><button data-m="preset" class="on">Presets</button><button data-m="own">Eigener Text</button><button data-m="lib">Sammlung</button><button data-m="ai">KI schreibt</button></div>
    <div id="m-preset">
-    <p class="hint">Preset anklicken, den Rest macht AI Clips: Thema, Aufbau, Länge, Stil und Stimme. Geschrieben wird mit dem Sprachmodell auf deinem Rechner.</p>
+    <p class="hint">Preset anklicken und auf „Video erstellen“ klicken. Stil und Länge bestimmst du rechts.</p>
+    <div class="note" id="ps-off" hidden style="margin-bottom:10px"><span id="ps-offmsg"></span><div data-llm style="margin-top:10px"></div></div>
     <div class="ops" id="ps-list"></div>
     <div id="ps-box" hidden>
      <label for="ps-topic">Thema (leer lassen für ein Zufallsthema)</label>
      <div style="display:flex;gap:6px"><input type="text" id="ps-topic" placeholder="Zufallsthema"><button class="btn" id="ps-dice"><svg class="i"><use href="#i-refresh"/></svg>Würfeln</button></div>
-     <div class="actions" style="margin-top:10px"><button class="btn pri" id="ps-render"><svg class="i"><use href="#i-film"/></svg>Schreiben und rendern</button><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Nur schreiben</button><button class="btn" id="ps-plan" hidden>Einplanen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button></div>
+     <div class="hint" id="ps-tip" style="display:flex;align-items:center;gap:10px"><span id="ps-tiptext"></span><button class="btn" id="ps-take" style="min-height:0;padding:2px 10px;font-size:13px">Übernehmen</button></div>
     </div>
-    <div class="actions" style="margin-top:8px"><button class="btn" id="ps-edit" hidden>Preset ändern</button><button class="btn" id="ps-del" hidden>Löschen</button><button class="btn" id="ps-new"><svg class="i"><use href="#i-plus"/></svg>Eigenes Preset</button><span class="hint" id="ps-msg" role="status"></span></div>
+    <div class="actions" style="margin-top:10px"><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Erst Text ansehen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button><button class="btn" id="ps-edit" hidden>Preset ändern</button><button class="btn" id="ps-del" hidden>Löschen</button><button class="btn" id="ps-new"><svg class="i"><use href="#i-plus"/></svg>Eigenes Preset</button><span class="hint" id="ps-msg" role="status" style="margin:0"></span></div>
    </div>
    <div id="m-ai" hidden><div class="note" id="ai-off" hidden style="margin-bottom:10px"><span id="ai-msg"></span><div data-llm style="margin-top:10px"></div></div>
     <label for="prompt">Worum soll es gehen?</label>
@@ -155,14 +168,14 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
    </div>
    <div id="m-lib" hidden><p class="hint">Wähle eine Story unter <a href="#" data-go="stories">Story-Sammlung</a>. Sie hat schon einen fertigen Szenenplan.</p></div>
-   <label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
+   <div id="textbox" hidden><label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
    <textarea id="story" rows="13" placeholder="Mein Kollege hat immer mein Essen geklaut&#10;Jeden Tag war mein Mittagessen weg …"></textarea>
    <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="tiny" id="stinfo" style="flex:1">0 Wörter</div><button class="btn" id="toedit"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button></div>
-   <div class="tiny" id="srcinfo" hidden><span id="srctext"></span> · <button class="btn" id="srcdel" style="min-height:0;padding:1px 8px;font-size:12px">Quelle entfernen</button></div>
+   <div class="tiny" id="srcinfo" hidden><span id="srctext"></span> · <button class="btn" id="srcdel" style="min-height:0;padding:1px 8px;font-size:12px">Quelle entfernen</button></div></div>
    <div class="err" id="err"></div>
   </div>
   <div class="card">
-   <h2>Aussehen</h2>
+   <h2>Stil</h2>
    <div class="looks" id="looks"></div>
    <h2>Einstellungen</h2>
    <div class="row"><div><label>Kanal / Profil</label><select id="profile"></select></div><div><label>Format</label><select id="format"></select></div></div>
@@ -173,7 +186,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
    <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
-   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg>Video rendern</button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button><span class="hint" id="est"></span></div>
+   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg><span id="rendert">Video erstellen</span></button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button><span class="hint" id="est" style="flex:1;min-width:160px;margin:0"></span></div>
   </div>
  </div>
 </section>
@@ -360,11 +373,11 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
 
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;setTimeout(restoreDraft,0);
- fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"en");fillVoices();syncProfile();
+ fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"de");fillVoices();syncProfile();
  $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
  document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
- document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create")});
+ document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create");showLook()});
  $("vlang").onchange=drawVoices;fill($("vlang"),langItems(),$("lang").value);drawVoices();
  fill($("tx-lang"),[["","wie der Text"],...langItems()]);
  est();
@@ -378,7 +391,7 @@ function setLang(l){$("lang").value=l;localStorage.lang=l;fillVoices();syncProfi
 $("lang").onchange=()=>{setLang($("lang").value);est()};
 /* Neuer Text: Sprache erkennen und umschalten */
 let LTEXT="",LTIMER;
-function autoLang(t){if(!OPT||t===LTEXT)return;LTEXT=t;clearTimeout(LTIMER);if(t.trim().length<25)return;
+function autoLang(t){if(!OPT||t===LTEXT||MODE==="preset")return;LTEXT=t;clearTimeout(LTIMER);if(t.trim().length<25)return;
  LTIMER=setTimeout(async()=>{const {lang}=await api("/api/detect",{text:t.slice(0,6000)}).catch(()=>({}));if(lang&&t===LTEXT&&lang!==$("lang").value)setLang(lang)},400)}
 /* Wörter zählen, Japanisch und Chinesisch (ohne Leerzeichen) nach Sprechdauer wie rvf/textproc.py */
 function countWords(t){const cjk=t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[];return t.replace(/[\u3040-\u30ff\u3400-\u9fff]/g," ").split(/\s+/).filter(w=>cjk.length?/[\p{L}\p{N}]/u.test(w):w).length+Math.round(cjk.length/(/[\u3040-\u30ff]/.test(t)?2.6:1.7))}
@@ -391,11 +404,16 @@ api("/api/sounds").then(s=>{
  document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>play("/media/sounds/"+b.dataset.snd))});
 
 /* Modus und Text */
-document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{MODE=b.dataset.m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));$("m-preset").hidden=MODE!=="preset";$("m-ai").hidden=MODE!=="ai";$("m-lib").hidden=MODE!=="lib";if(MODE==="lib")go("stories")});
+/* Presets brauchen keinen Text: dort ist das Textfeld weg. Wer einen Text übernimmt, landet in „Eigener Text“. */
+/* Gewählten Stil in seinem Feld sichtbar machen, ohne die Seite zu bewegen */
+function showLook(){const b=document.querySelector(".look.on"),l=$("looks");if(b&&(b.offsetTop<l.offsetTop+l.scrollTop||b.offsetTop+b.offsetHeight>l.offsetTop+l.scrollTop+l.clientHeight))l.scrollTop=b.offsetTop-l.offsetTop-8}
+function setMode(m){MODE=m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));for(const k of ["preset","ai","lib"])$("m-"+k).hidden=m!==k;
+ $("textbox").hidden=m==="preset";$("rendert").textContent=m==="preset"?"Video erstellen":"Video rendern";$("err").textContent="";est()}
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{const from=MODE;setMode(b.dataset.m);if(MODE==="preset"&&from!=="preset")window.enterPresets?.();if(MODE==="lib")go("stories")});
 /* Wörter pro Sekunde, dieselbe Rechnung wie words_per_second() in rvf/storygen.py */
 function wps(lang,speed){return lang==="de"?3.15*(speed||1.2):2.7}
 function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
- $("est").textContent=w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
+ $("est").textContent=MODE==="preset"?window.presetLength?.()||"":w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
@@ -403,7 +421,7 @@ $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=said};
 /* Alle Felder eines Auftrags, für „Video rendern“ und „Einplanen“ */
 const renderParams=()=>({story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});
-$("render").onclick=async()=>{$("err").textContent="";
+$("render").onclick=async()=>{$("err").textContent="";if(MODE==="preset")return window.makePreset();
  try{await api("/api/render",renderParams());poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};
 
@@ -417,7 +435,7 @@ api("/api/stories").then(s=>{STORIES=s;const profs=["alle",...new Set(s.map(x=>x
 const isLong=s=>s.words/wps(s.lang)>75;
 function drawStories(){$("slist").innerHTML=STORIES.filter(s=>s.lang===SLANG&&(SPROF==="alle"||s.profile===SPROF)&&(SLEN==="alle"||isLong(s)===(SLEN==="lang"))).map(s=>`<div class="li"><div class="tile">${ICON("book")}</div><div class="tx"><b>${esc(s.title)}</b><span class="hint">${esc(s.body)}</span><span class="tiny">${esc(s.subreddit.includes(" ")?s.subreddit:"r/"+s.subreddit)} · ${s.words} Wörter · etwa ${Math.round(s.words/wps(s.lang))} s${isLong(s)?" · etwa "+Math.ceil(s.words/wps(s.lang)/60)+" Parts":""}</span></div><span class="tag">${esc(s.profile)}</span><button class="btn" data-use="${s.id}">Verwenden</button></div>`).join("");
  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const s=STORIES.find(x=>x.id===b.dataset.use);$("story").value=s.title+"\n"+s.body;STORY_ID=s.id;SOURCE=null;showSource();
-  if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}$("parts").value=isLong(s)?"auto":"1";est();setLang(s.lang);go("create")})}
+  if(OPT&&OPT.profiles[s.profile]){$("profile").value=s.profile;syncProfile()}$("parts").value=isLong(s)?"auto":"1";setMode("own");setLang(s.lang);go("create")})}
 
 /* Story mit Quelle in „Erstellen“ übernehmen. item = {title, body, source:{kind,id,url,subreddit,author}|null} */
 let SOURCE=null;
@@ -426,7 +444,7 @@ window.useStory=item=>{$("story").value=item.title+"\n"+item.body;STORY_ID=null;
  const prof=SOURCE&&SOURCE.kind!=="preset"&&Object.entries(RD.profiles).find(([,subs])=>subs.some(s=>s.toLowerCase()===(SOURCE.subreddit||"").toLowerCase()));
  if(prof&&OPT.profiles[prof[0]]){$("profile").value=prof[0];syncProfile()}
  if(item.body.split(/\s+/).length/wps($("lang").value)>(+$("secs").value||60))$("parts").value="auto";
- est();go("create")};
+ setMode("own");go("create")};
 $("srcdel").onclick=()=>{SOURCE=null;showSource()};
 
 /* Reddit */
@@ -478,7 +496,7 @@ loadReddit();
 async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
  const act=JOBS.filter(j=>j.status==="läuft"||j.status==="wartet");
  $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;
- $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+" Auftrag"+(act.length>1?"e":"")+" aktiv":"Keine Aufträge"}`;
+ $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+(act.length>1?" Aufträge":" Auftrag")+" aktiv":"Keine Aufträge"}`;
  const run=JOBS.find(j=>j.status==="läuft");$("bar").classList.toggle("on",!!run);
  if(run){$("bart").textContent=run.title;$("barl").textContent=run.step||"startet …";$("barp").style.width=(run.pct||0)+"%";$("barpct").textContent=Math.round(run.pct||0)+" %";$("barlog").onclick=()=>showLog(run);$("barcancel").onclick=()=>cancelJob(run)}
  if(!JOBS.length){$("jlist").innerHTML='<p class="hint">Noch keine Aufträge.</p>';return}
@@ -521,6 +539,7 @@ function saveDraft(){const d={};document.querySelectorAll("textarea[id],input[id
  sessionStorage.draft=JSON.stringify({d,page:location.hash})}
 function restoreDraft(){if(!sessionStorage.draft)return;let x;try{x=JSON.parse(sessionStorage.draft)}catch(e){}delete sessionStorage.draft;if(!x)return;
  for(const[k,v]of Object.entries(x.d||{})){const e=$(k);if(e&&!e.value){e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}}
+ if($("story").value.trim())setMode("own");
  toast("AI Clips wurde aktualisiert","Die Oberfläche hat sich neu geladen. Deine Texte sind noch da.")}
 async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className="dot ok"}catch(e){$("d-srv").className="dot bad";return}
  if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}

@@ -13,7 +13,7 @@ import threading
 import uuid
 
 from . import lang as langs
-from . import llm, storygen, styles
+from . import jobs, llm, storygen, styles
 
 _LOCK = threading.RLock()
 KINDS = {"reddit": "Reddit-Story (Ich-Erzähler)", "whatif": "Was wäre, wenn (du-Erzähler)"}
@@ -23,8 +23,9 @@ AITA = """Erfundener Beitrag aus r/AmItheAsshole mit Edit und Update. Ein Alltag
 2. EDIT: Antwort auf die Kommentare, dabei kommt ein Detail heraus, das alles verändert.
 3. UPDATE: Ein paar Tage später, jemand aus der Familie hat den Beitrag gefunden. Die Wendung und wie es ausging."""
 
+# group = Überschrift in „Erstellen“. visual, parts und part_seconds sind nur Vorschläge, es gilt die Auswahl in der Oberfläche.
 BUILTIN = [
-    {"id": "aita-edits", "name": "AITA mit Edit und Update", "text": "Streit mit Edit und Update am Ende.",
+    {"id": "aita-edits", "group": "Streit und Rache", "name": "AITA mit Edit und Update", "text": "Streit mit Edit und Update am Ende.",
      "profile": "drama", "subreddit": "AmItheAsshole/BIDA", "visual": "cartoon", "parts": 3, "part_seconds": 60, "shape": AITA,
      "topics": ["Die Schwester will das Hochzeitsdatum der Erzählerin übernehmen", "Der Bruder zieht ohne zu fragen wieder bei den Eltern ein und bekommt das Zimmer der Erzählerin",
                 "Die beste Freundin verlangt Geld für ein Geburtstagsgeschenk zurück", "Der Partner hat den Familienurlaub heimlich auch für seine Mutter gebucht",
@@ -32,58 +33,58 @@ BUILTIN = [
                 "Ein Erbstück wurde verkauft, um ein Auto zu bezahlen", "Die Schwägerin verkündet ihre Schwangerschaft auf einer fremden Hochzeit",
                 "Der Nachbar lädt seine Gäste in den Garten der Erzählerin ein", "Die Eltern haben das gesparte Studiengeld für das Geschwisterkind ausgegeben",
                 "Der Freund lässt immer die anderen im Restaurant bezahlen", "Die Erzählerin sagt am Tag davor als Trauzeugin ab"]},
-    {"id": "aita-kurz", "name": "AITA kurz", "text": "Ein kleiner Streit, eine klare Frage an die Zuschauer.",
+    {"id": "aita-kurz", "group": "Streit und Rache", "name": "AITA kurz", "text": "Ein kleiner Streit, eine klare Frage an die Zuschauer.",
      "profile": "drama", "subreddit": "AmItheAsshole/BIDA", "visual": "stick", "parts": 1, "part_seconds": 60,
      "shape": "Kurzer erfundener Beitrag aus r/AmItheAsshole. Der Titel beginnt mit „BIDA“ (auf Englisch „AITA“). Ein absurder Alltagsstreit, eine Eskalation, ein guter Konter. Der letzte Satz fragt die Leser, wer recht hat.",
      "topics": ["Jemand isst dem anderen immer den letzten Joghurt weg", "Ein Gast bringt seinen Papagei mit zum Abendessen", "Die Freundin benennt ihre Katze nach dem Chef des Erzählers",
                 "Ein Sitzplatz im Zug, den jemand nicht hergeben will", "Der Mitbewohner duscht jeden Morgen eine Stunde", "Jemand verrät das Ende einer Serie",
                 "Ein Geschenk wird vor allen Gästen weiterverschenkt", "Die Kollegin feiert jeden Monat Geburtstag", "Der Bruder behauptet, er habe selbst gekocht",
                 "Jemand meldet die Erzählerin heimlich zum Karaoke an"]},
-    {"id": "rache", "name": "Süße Rache", "text": "Jemand treibt es zu weit und bekommt es elegant zurück.",
+    {"id": "rache", "group": "Streit und Rache", "name": "Süße Rache", "text": "Jemand treibt es zu weit und bekommt es elegant zurück.",
      "profile": "revenge", "subreddit": "pettyrevenge", "visual": "cartoon", "parts": 2, "part_seconds": 60,
      "shape": "Harmlose, aber schlaue Rache. Erst die nervige Person und drei konkrete Dinge, die sie getan hat, dann der Plan, dann die Rache Schritt für Schritt, dann die Folgen. Niemand wird verletzt, nichts ist verboten.",
      "topics": ["Der Nachbar parkt immer in der Einfahrt", "Eine Kollegin schmückt sich mit fremder Arbeit", "Der Mitbewohner isst alles aus dem Kühlschrank", "Ein Vermieter repariert nie etwas",
                 "Jemand klaut jeden Tag das Paket der Nachbarn", "Ein Fitnessstudio lässt niemanden kündigen", "Der Schwager leiht sich Werkzeug und gibt es nie zurück",
                 "Ein Nachbar mäht jeden Sonntag um sieben Uhr den Rasen", "Ein Onlinehändler schickt immer das Falsche", "Die Ex behält das Netflix-Passwort"]},
-    {"id": "chef-wortlich", "name": "Chef beim Wort genommen", "text": "Eine dumme Regel wird genau befolgt, bis sie nach hinten losgeht.",
+    {"id": "chef-wortlich", "group": "Arbeit und Kunden", "name": "Chef beim Wort genommen", "text": "Eine dumme Regel wird genau befolgt, bis sie nach hinten losgeht.",
      "profile": "worklife", "subreddit": "MaliciousCompliance", "visual": "stick", "parts": 1, "part_seconds": 75,
      "shape": "Der Chef stellt eine dumme Regel auf. Die Erzählerin warnt einmal und befolgt sie dann ganz genau. Das geht für den Chef spektakulär nach hinten los. Am Ende die neue Regel oder ein trockener letzter Satz.",
      "topics": ["Jede Pause muss auf die Minute aufgeschrieben werden", "Ab sofort darf nur noch der Chef das Lager aufschließen", "Alle Fragen nur noch schriftlich", "Niemand darf mehr Überstunden machen, auch nicht im Notfall",
                 "Jeder Kunde muss genau nach Skript begrüßt werden", "Homeoffice nur mit eingeschalteter Kamera", "Es darf nur noch auf Papier bestellt werden", "Firmenautos dürfen nicht schneller als 80 fahren",
                 "Jede Ausgabe über fünf Euro braucht drei Unterschriften", "Schilder müssen immer wörtlich genommen werden"]},
-    {"id": "kunde-hoelle", "name": "Kunde aus der Hölle", "text": "Absurde Kunden, trockene Antworten.",
+    {"id": "kunde-hoelle", "group": "Arbeit und Kunden", "name": "Kunde aus der Hölle", "text": "Absurde Kunden, trockene Antworten.",
      "profile": "worklife", "subreddit": "TalesFromRetail", "visual": "pov", "parts": 1, "part_seconds": 60,
      "shape": "Lustige Geschichte aus Laden oder Service. Ein dreister Kunde mit absurder Forderung, kurzer Dialog hin und her, es wird immer absurder, dann eine unerwartete Pointe, bei der der Kunde verliert.",
      "topics": ["Ein Kunde will gebrauchte Kerzen umtauschen", "Im Hotel beschwert sich jemand über das laute Meer", "Jemand will im Tierheim ein Tier zur Probe", "Ein Gast bestellt Wasser ohne Kohlenhydrate",
                 "Eine Kundin will Rabatt, weil sie Influencerin ist", "Jemand ruft die Technik an, weil der Bildschirm dunkel ist", "Ein Kunde will Schnee zurückgeben", "Jemand streitet mit dem Selbstbedienungsautomaten",
                 "Ein Gast bringt sein eigenes Essen mit ins Restaurant", "Eine Kundin verlangt den Chef, und der steht vor ihr"]},
-    {"id": "tifu", "name": "Heute Mist gebaut", "text": "Peinlich, peinlicher, am peinlichsten.",
+    {"id": "tifu", "group": "Peinlich und dramatisch", "name": "Heute Mist gebaut", "text": "Peinlich, peinlicher, am peinlichsten.",
      "profile": "tifu", "subreddit": "tifu", "visual": "cartoon", "parts": 1, "part_seconds": 60,
      "shape": "Erfundener Beitrag aus r/tifu. Der Titel beginnt mit „TIFU, weil“ (auf Englisch „TIFU by“). Ein kleiner Leichtsinn, dann eine Kette peinlicher Folgen, jede schlimmer als die davor. Selbstironisch erzählt, am Ende die Lage danach.",
      "topics": ["Eine Nachricht im falschen Gruppenchat", "Der falsche Koffer am Flughafen", "Ein Selbstbräuner vor dem Vorstellungsgespräch", "Eingeschlafen in der Videokonferenz", "Aus Versehen die Hochzeit von Fremden besucht",
                 "Das Mikrofon war die ganze Zeit an", "Im falschen Auto auf den Partner gewartet", "Den Hund der Nachbarn für den eigenen gehalten", "Ein Haarschnitt nach Anleitung aus dem Internet", "Dem neuen Chef das Trinkgeld gegeben"]},
-    {"id": "grusel", "name": "Gruselnacht", "text": "Langsam steigende Angst mit Schreckmoment und offenem Ende.",
+    {"id": "grusel", "group": "Grusel und Weltraum", "name": "Gruselnacht", "text": "Langsam steigende Angst mit Schreckmoment und offenem Ende.",
      "profile": "creepy", "subreddit": "LetsNotMeet", "visual": "shadow", "parts": 3, "part_seconds": 60,
      "shape": "Unheimliche Begegnung, die wirklich passiert sein könnte. Beginnt mit einem normalen Abend, dann kleine Details, die nicht stimmen, dann der Moment, in dem die Erzählerin versteht. Kein Blut. Am Ende ein letztes Detail, das schlimmer ist als alles davor.",
      "topics": ["Jemand klopft jede Nacht um drei Uhr an die Tür", "Das Babyfon überträgt eine fremde Stimme", "Eine Nachtschicht an der einsamen Tankstelle", "Auf alten Fotos steht immer derselbe Mann im Hintergrund", "Der Nachbar gegenüber winkt, aber die Wohnung steht leer",
                 "Die Navigation führt immer wieder zum selben Haus", "Schritte auf dem Dachboden der neuen Wohnung", "Ein Anhalter, der den Namen der Fahrerin kennt", "Eine Nachricht vom eigenen Handy", "Der letzte Zug hat einen Wagen zu viel"]},
-    {"id": "hfy", "name": "Menschen im All", "text": "Aliens staunen, was Menschen alles fertigbringen.",
+    {"id": "hfy", "group": "Grusel und Weltraum", "name": "Menschen im All", "text": "Aliens staunen, was Menschen alles fertigbringen.",
      "profile": "hfy", "subreddit": "HFY", "visual": "cartoon", "parts": 2, "part_seconds": 60,
      "shape": "Lustige und warmherzige Science-Fiction, erzählt in der Ich-Form von einem Alien oder Roboter, der mit Menschen arbeitet. Die Aliens halten etwas für unmöglich, das auf der Erde normal ist. Der Mensch macht es trotzdem und rettet den Tag. Rührender oder trockener letzter Satz.",
      "topics": ["Ein Mensch repariert das Schiff mit Klebeband", "Die Aliens lernen, was Kaffee mit Menschen macht", "Ein Mensch adoptiert ein gefährliches Tier an Bord", "Die Crew erlebt zum ersten Mal einen Wetteinsatz unter Menschen",
                 "Menschen feiern Weihnachten auf einer Raumstation", "Ein Mensch schläft mitten im Alarm weiter", "Die Aliens testen, wie lange Menschen laufen können", "Ein Mensch verhandelt mit Piraten um das Mittagessen",
                 "Die Crew findet heraus, dass Menschen freiwillig scharf essen", "Ein Mensch entschuldigt sich bei einem Putzroboter"]},
-    {"id": "waswaere-zeitreise", "name": "Was wäre, wenn: Zeitreise", "text": "Du landest in der Vergangenheit und musst etwas erfinden. Lustig und mit echtem Wissen.",
+    {"id": "waswaere-zeitreise", "group": "Was wäre, wenn", "name": "Was wäre, wenn: Zeitreise", "text": "Du landest in der Vergangenheit und musst etwas erfinden. Lustig und mit echtem Wissen.",
      "kind": "whatif", "profile": "whatif", "subreddit": "What if/Was wäre, wenn", "visual": "stick", "parts": 2, "part_seconds": 90,
      "shape": "Du wachst in der Vergangenheit auf und hast nur dein Schulwissen. Der erste Versuch klappt ein bisschen, beeindruckt aber niemanden. Der zweite Versuch benutzt nur Material, das es dort und damals wirklich gab, und klappt halb.",
      "topics": ["Du musst im Mittelalter einen Kühlschrank bauen", "Du musst im Jahr 1300 eine Brille erfinden", "Du musst im alten Rom Papier herstellen", "Du musst in der Steinzeit eine Uhr bauen", "Du musst im Jahr 1100 Schokolade machen",
                 "Du musst im Mittelalter Seife herstellen", "Du musst bei den Wikingern einen Kompass bauen", "Du musst im Jahr 1500 ein Fahrrad bauen", "Du musst im alten Ägypten ein Eis machen", "Du musst im Jahr 1000 den Buchdruck erfinden"]},
-    {"id": "waswaere-ueberleben", "name": "Was wäre, wenn: Überleben", "text": "Eine verrückte Lage, Schritt für Schritt durchgespielt.",
+    {"id": "waswaere-ueberleben", "group": "Was wäre, wenn", "name": "Was wäre, wenn: Überleben", "text": "Eine verrückte Lage, Schritt für Schritt durchgespielt.",
      "kind": "whatif", "profile": "whatif", "subreddit": "What if/Was wäre, wenn", "visual": "cartoon", "parts": 1, "part_seconds": 90,
      "shape": "Die Lage der Reihe nach durchspielen: erste Minute, erster Tag, erste Woche, viel später. Zu jedem Schritt eine echte Tatsache und ein Witz.",
      "topics": ["Die Sonne geht für eine Woche aus", "Du bist einen Tag lang nur zehn Zentimeter groß", "Die Schwerkraft ist plötzlich halb so stark", "Du musst eine Nacht allein im Dschungel verbringen", "Alle Menschen schlafen ein, nur du nicht",
                 "Das Internet fällt für einen Monat aus", "Du sitzt allein auf einer Insel mit einem Huhn", "Du könntest mit Tieren sprechen, aber sie sind unhöflich", "Es regnet ein Jahr lang ohne Pause", "Du wachst auf dem Mond auf"]},
-    {"id": "fruechte", "name": "Früchte-Drama", "text": "Liebe, Verrat und Eifersucht unter Früchten.",
+    {"id": "fruechte", "group": "Peinlich und dramatisch", "name": "Früchte-Drama", "text": "Liebe, Verrat und Eifersucht unter Früchten.",
      "profile": "drama", "subreddit": "relationships", "visual": "fruit", "parts": 2, "part_seconds": 45,
      "shape": "Eine Seifenoper, erzählt von einer Person: Liebe, Verrat, ein Geheimnis, eine dramatische Enthüllung vor allen. Stark übertrieben, kurze Sätze, am Ende von jedem Part ein Schock. Alle haben normale Namen, Früchte werden nicht erwähnt.",
      "topics": ["Eine Nachricht von der Falschen auf dem Handy des Freundes", "Der Verlobte hat einen Zwilling", "Die beste Freundin trägt den gleichen Ring", "Ein Geheimnis kommt auf der Geburtstagsfeier heraus", "Die Ex ist die neue Chefin",
@@ -126,6 +127,7 @@ def _write(path, data):
 def _full(p, own):
     out = {"kind": "reddit", "lang": "de", "format": "9:16 (Reels, TikTok, Shorts)", "quality": "1080p", "voice": "", "speed": "",
            "captions": True, "subreddit": "", "shape": "", "topics": [], **p, "own": own}
+    out["group"] = "Eigene Presets" if own else p["group"]
     out["visual"] = styles.or_default(out["visual"])
     return out
 
@@ -211,9 +213,41 @@ def _prompt(preset, topic, rnd=random):
     return "\n".join(lines)
 
 
-def job(base, cfg, preset_id, *, language=None, topic="", log=print, task=None):
+def adjust(p, settings):
+    """Preset mit den Werten, die in „Erstellen“ rechts stehen. Fehlende oder unbekannte Werte bleiben wie im Preset."""
+    s = settings or {}
+    out = {**p, **{k: s[k] for k in ("profile", "voice", "speed") if s.get(k)}}
+    if s.get("visual"):
+        out["visual"] = styles.or_default(s["visual"])
+    if s.get("format") in jobs.FORMATS:
+        out["format"] = s["format"]
+    if s.get("quality") in jobs.QUALITY:
+        out["quality"] = s["quality"]
+    if "captions" in s:
+        out["captions"] = bool(s["captions"])
+    if s.get("part_seconds"):
+        out["part_seconds"] = _number(s, "part_seconds")
+    if s.get("parts") == "auto":      # gleiche Gesamtlänge, aufgeteilt nach den gewählten Sekunden
+        out["parts"] = min(LIMITS["parts"][1], max(1, round(p["parts"] * p["part_seconds"] / out["part_seconds"])))
+    elif s.get("parts"):
+        out["parts"] = _number(s, "parts")
+    return out
+
+
+def order(base, cfg, make):
+    """{preset, topic, language, settings} -> Felder eines Auftrags, der seine Story erst beim Start schreibt (Aufruf von job)."""
+    p = adjust(get(base, make.get("preset")), make.get("settings"))
+    if p["profile"] not in cfg["profiles"]:
+        raise RuntimeError(f"Das Profil „{p['profile']}“ aus dem Preset gibt es nicht mehr.")
+    make = {"preset": p["id"], "topic": str(make.get("topic") or "").strip()[:300], "language": str(make.get("language") or ""),
+            "settings": make.get("settings") or {}}
+    return {"make": make, "title": p["name"] + (f": {make['topic']}" if make["topic"] else ""), "body": "",
+            "profile": p["profile"], "part_seconds": p["part_seconds"]}
+
+
+def job(base, cfg, preset_id, *, language=None, topic="", settings=None, log=print, task=None):
     """Schreibt eine neue Story und liefert die Felder für POST /api/render. Braucht das Sprachmodell (Grafikkarte)."""
-    p = get(base, preset_id)
+    p = adjust(get(base, preset_id), settings)
     if p["profile"] not in cfg["profiles"]:
         raise RuntimeError(f"Das Profil „{p['profile']}“ aus dem Preset gibt es nicht mehr.")
     lang = language if language in langs.LANGS else p["lang"]

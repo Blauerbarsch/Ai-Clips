@@ -50,7 +50,8 @@ def _parts(d):
 def _run(task, d, cfg):
     op = d.get("op")
     if op == "preset":
-        return presets.job(BASE, cfg, d.get("preset"), language=d.get("language"), topic=d.get("topic") or "", task=task)
+        return presets.job(BASE, cfg, d.get("preset"), language=d.get("language"), topic=d.get("topic") or "",
+                           settings=d.get("settings"), task=task)
     common = {"title": d.get("title") or "", "body": d.get("body") or "", "source": d.get("source"),
               "language": d.get("language") or "", "job": task}
     if op == "write":
