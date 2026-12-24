@@ -19,7 +19,7 @@ BUDGET = 180        # … und höchstens so viele Sekunden Zeichnen (ohne Laden 
 AT_LEAST = 8        # so viele entstehen auch auf langsamen Rechnern
 FILLER = {"a", "an", "the", "of", "made", "from", "out", "pair", "piece", "set", "single", "simple", "plain", "one", "some"}
 STATE = {"broken", "cracked", "burning", "empty", "full", "open", "closed", "cut", "half", "finished", "unfinished", "exploded",
-         "exploding", "melted", "melting", "destroyed", "bent", "torn", "dirty", "clean", "part", "parts", "inside", "no", "without"}
+         "exploding", "melted", "melting", "destroyed", "scratched", "scratches", "crack", "cracks", "snapped", "wet", "bent", "torn", "dirty", "clean", "part", "parts", "inside", "no", "without"}
 SIZE = 768
 MODEL = "flux1-schnell-fp8.safetensors"
 NO_MODEL = "Das Bild-Modell fehlt. Du kannst es auf der Seite „Einrichtung“ dazunehmen."
@@ -96,7 +96,7 @@ def wanted(plan):
 def _words(what):
     """-> (Hauptwort, alle wichtigen Wörter): "pair of glasses made of wood" und "wood glasses" sind dasselbe."""
     words = [w if w.endswith("ss") else w.rstrip("s") for w in re.findall(r"[\w'-]+", what.lower()) if w not in FILLER]
-    front = re.split(r"\b(?:made|with|without|in|on|at|under|from|full|cut|for|and)\b", re.sub(r"^.*?\b(?:pair|piece|set)s? of ", "", what.lower()))[0]
+    front = re.split(r",|\b(?:made|with|without|in|on|at|under|from|full|cut|for|and)\b", re.sub(r"^.*?\b(?:pair|piece|set)s? of ", "", what.lower()))[0]
     head = [w if w.endswith("ss") else w.rstrip("s") for w in re.findall(r"[\w'-]+", front.split(" of ")[0]) if w not in FILLER]
     return (head or words or [""])[-1], frozenset(words)
 
@@ -188,7 +188,7 @@ def draw(plan, style, cfg, base, log=print, tick=None):
                         say(f"Bild {i + 1} von {total} wird gezeichnet" + (f", noch {_about(rest)}" if per else ""), i / total)
                     waiting()
                     raw = paths[what] + ".raw"
-                    visuals.comfy_run(flow, {"%PROMPT%": prompt(what, style), "%SEED%": int(_key(what)[:8], 16), "%WIDTH%": SIZE,
+                    visuals.comfy_run(flow, {"%PROMPT%": prompt(what, style), "%SEED%": int(_key(what.split(",")[0])[:8], 16), "%WIDTH%": SIZE,
                                              "%HEIGHT%": SIZE, "%CKPT%": model}, raw, timeout=300, tick=waiting)
                     with Image.open(raw) as img:
                         cut = cutout(img, look.get("thing_border", True))

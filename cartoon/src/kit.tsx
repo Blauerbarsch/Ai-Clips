@@ -60,7 +60,8 @@ export const useMotion = (p: MotionProps) => {
   const talking = (p.talk ?? []).some(([a, b]) => t >= a && t < b);
 
   const enter = p.enter ?? 0;
-  const pop = spring({ frame: f - enter * fps, fps, config: { damping: 9, stiffness: 160 } });
+  // Beim Schnitt schon halb da, sonst wäre kurz nur der Hintergrund zu sehen
+  const pop = spring({ frame: f - enter * fps + (enter ? 0 : fps * 0.12), fps, config: { damping: 9, stiffness: 160 } });
   let x = p.x;
   if (p.moveX) {
     const [t0, t1, x0, x1] = p.moveX;

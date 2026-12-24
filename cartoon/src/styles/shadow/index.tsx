@@ -44,7 +44,7 @@ const Scene: React.FC<SceneProps> = (p) => {
   const scare = hit > 0 ? Math.exp(-hit * 4) : 0, loud = sc.burst || sc.punch;
   const zoom = 1.02 + (t / dur) * 0.07 + (loud ? scare * 0.1 : 0);
   const q = (k: string, w: number) => (random(`${k}${Math.floor(f / 2)}`) - 0.5) * w * (loud ? scare : 0);
-  const fl = flicker(t, id), cutIn = Math.min(1, 0.15 + t * 7), ik = snap(t - 0.22, 2, 8), kind = sc.item ?? "none";
+  const fl = flicker(t, id), cutIn = Math.min(1, 0.5 + t * 7), ik = snap(t - 0.22, 2, 8), kind = sc.item ?? "none";
   const bolt = loud && hit > 0 && hit < 0.32 ? [1, 0.2, 0.9, 0.35, 0.6, 0.3, 0.2, 0.1, 0.1, 0][Math.floor(hit * 30)] : 0;
   const out = sc.setting === "outside";
   const edge = (c: string, o: number) => mixc(DARK, c, (0.35 + 0.6 * fl) * o);   // Lichtkante flackert mit

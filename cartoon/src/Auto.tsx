@@ -134,7 +134,7 @@ const AutoScene: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
     const faces: [number, any][] = a.face2 && a.face2 !== "none" ? [[beat, a.face2]] : [];
     const anims: [number, any][] = a.anim2 && a.anim2 !== "none" ? [[beat, a.anim2]] : [];
     const moveX: [number, number, number, number] | undefined =
-      a.enter === "left" ? [0, Math.min(1.2, dur * 0.5), cx - SW * 0.75, x] : a.enter === "right" ? [0, Math.min(1.2, dur * 0.5), cx + SW * 0.75, x] : undefined;
+      a.enter === "left" ? [0, Math.min(1.2, dur * 0.5), cx - SW * 0.46, x] : a.enter === "right" ? [0, Math.min(1.2, dur * 0.5), cx + SW * 0.46, x] : undefined;
     const anim = moveX && a.anim === "idle" ? "walk" : a.anim;
     if (moveX) anims.unshift([moveX[1], "idle"]);
     const tf = TALK[a.face] ?? "Explaining";

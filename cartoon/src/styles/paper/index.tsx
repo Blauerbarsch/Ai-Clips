@@ -107,7 +107,7 @@ const Scene: React.FC<SceneProps> = (p) => {
         {sc.burst && (solo || !many) && (() => { const c: Pt = solo ? [cx, 800] : [ix && hasItem ? ix : cx, 960], k = Math.max(0, snap(t - Math.min(beat, 0.25), 2, 7)) * (solo ? 1.35 : 0.74); return (
           <g>{cut(star(0, 0, 470 * k, 300 * k, 15), "#ffe14d", { o: c, rot: jig * 5, j: 6 })}{cut(star(0, 0, 380 * k, 240 * k, 13), "#ff8a3c", { o: c, rot: -jig * 6, j: 6 })}</g>); })()}
         {actors.map((a, i) => {
-          const k = a.walking || a.a.enter === "left" || a.a.enter === "right" ? 1 : snap(t - i * 0.06, 2.3, 9);
+          const k = a.walking || a.a.enter === "left" || a.a.enter === "right" ? 1 : snap(t + 0.1 - i * 0.04, 2.3, 9);
           return <g key={a.a.id + i} transform={`translate(${pic(`x${i}`, 4)} ${(1 - k) * 700 + pic(`y${i}`, 3)}) rotate(${(1 - k) * (i % 2 ? 12 : -12) + pic(`r${i}`, 0.7)} ${a.x} ${FEET})`}><PaperToon st={a} t={t} y={y} s={s} /></g>;
         })}
         {hasItem && t > 0.18 && (

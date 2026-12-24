@@ -144,18 +144,27 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
     return res if told or res.get("kind") != "explainer" else only_things(res)
 
 
-DRAWABLE = """You prepare orders for an illustrator who draws one single object on an empty white page. The illustrator speaks only
+REACTIONS = ["Calm", "SmileBig", "Awe", "Concerned", "Fear", "Rage", "Solemn", "Suspicious", "Tired"]
+ORDERS = 2          # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu übersetzt
+DRAWABLE = f"""You prepare orders for an illustrator who draws one single object on an empty white page. The illustrator speaks only
 English, does not know the story and takes every word literally.
-You get numbered items from a scene plan, each with the sentence it belongs to. Answer with one line per item, nothing else:
-number | what to draw
-- Write 2 to 8 plain English words: one solid object everybody recognises, with shape, material and state.
-  Zange = iron blacksmith tongs. Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps.
-- Use common words for how it LOOKS. Rare or ambiguous names become the closest well-known object.
-- A detail that is nothing by itself becomes the whole object with that detail: Kratzer im Glas = glass disc with deep scratches.
+You get the title of a story and numbered items from its scene plan, each with the sentence it belongs to.
+Answer with one line per item, nothing else:
+number | object | state
+- object: 2 to 8 plain English words for one solid thing everybody recognises, with shape, colour and material.
+  Zange = black iron pliers with two long handles. Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps.
+- Say how it LOOKS, not its trade name. First think what the thing really is in this story and at that time, then describe that:
+  Glasmacher-Röhre = long thin straight iron rod with wooden grip. Glasröhre = long thin straight rod of clear glass (a glass tube
+  looks like laboratory equipment). Keep the material the item names. The item decides what is drawn, the sentence only explains it.
+- state: only visible damage or change, 1 to 4 words: broken in two, covered in rust, on fire, dripping wet. Otherwise write -.
+  Never where it is, who holds it, its age or its size.
+- One thing in the story = one object text. When several items are the same thing, only named differently or in another state,
+  copy the object text word for word and change only the state.
+- A detail that is nothing by itself becomes the whole object with a state: Kratzer im Glas = round flat disc of clear glass | deep scratches.
 - An object on or in a person becomes the object alone: Brille auf Gesicht = round glasses with wooden frame.
-- Same object in the same state = exactly the same words, every time.
-- Write - when there is no such object: light, colours, moods, ideas, views, worlds, dust, single dots, blood, places,
-  and people, faces or parts of the body without any object."""
+- If there is no such object (light, colours, moods, ideas, views, worlds, dust, single dots, blood, places, and people, faces or
+  parts of the body without any object), write - as object, and as state how the main character feels about the sentence,
+  exactly one of: {", ".join(REACTIONS)}. Example: 7 | - | Fear"""
 
 
 def drawable(plan, texts, log=print, tick=None):
@@ -165,20 +174,22 @@ def drawable(plan, texts, log=print, tick=None):
     for s in plan["scenes"]:
         if s.get("show"):
             todo.setdefault(s["show"], texts[min(s["first_sentence"], len(texts) - 1)])
-    if not todo or plan.get("drawable"):
+    if not todo or plan.get("drawable") == ORDERS:
         return plan
-    found, names = {}, list(todo)
+    found, feels, names = {}, {}, list(todo)
     try:
         for a in range(0, len(names), 25):
             part = names[a:a + 25]
-            used = list(dict.fromkeys(w for w in found.values() if w))
-            text = llm.chat(DRAWABLE, ("Already used words: " + ", ".join(used) + "\n\n" if used else "")
+            used = list(dict.fromkeys(w.split(",")[0] for w in found.values() if w))
+            text = llm.chat(DRAWABLE, f"Story: {texts[0]}\n" + ("Objects so far: " + ", ".join(used) + "\n" if used else "") + "\n"
                             + "\n".join(f"{i + 1} | {w} | {todo[w]}" for i, w in enumerate(part)),
-                            max_tokens=len(part) * 30 + 100, temperature=0.2, cancelled=tick)
-            for m in re.finditer(r"^\W*(\d+)\W*\|([^|\n]*)", text, re.M):
+                            max_tokens=len(part) * 35 + 100, temperature=0.2, cancelled=tick)
+            for m in re.finditer(r"^[^\w|\n]*(\d+)[^\w|\n]*\|([^|\n]*)\|?([^|\n]*)", text, re.M):
                 if 0 < int(m[1]) <= len(part):
-                    found[part[int(m[1]) - 1]] = _order(m[2])
-        plan["drawable"] = True
+                    name, what, state = part[int(m[1]) - 1], _order(m[2]).replace(",", ""), _order(m[3]).replace(",", "")
+                    found[name] = f"{what}, {state}" if what and state else what
+                    feels[name] = (_words(m[3], REACTIONS) or [""])[0]
+        plan["drawable"] = ORDERS
     except llm.LLMError as e:
         log(f"    Bildbegriffe fehlen: {e}")
     if langs.detect(" ".join(texts)) == "en":
@@ -186,17 +197,32 @@ def drawable(plan, texts, log=print, tick=None):
     last = "" if any(s["actors"] for s in plan["scenes"]) else next((w for w in found.values() if w), "")
     for s in plan["scenes"]:
         if s.get("show"):
-            s["show"] = found.get(s["show"], "")
+            name = s["show"]
+            s["show"] = found.get(name, "")
             if not s["show"]:                    # im Erklärvideo ohne Figuren bleibt das vorige Ding im Bild
                 s.update(show=last, show_move="none")
-                if len(s["actors"]) == 1 and s["item"] == "none":
-                    s["actors"][0]["x"] = 0      # der Platz für das Ding bleibt sonst leer
-            elif last:
+                if not last and s["item"] == "none":
+                    _only_people(s, plan, feels.get(name))
+                continue
+            if last:
                 last = s["show"]
+            if re.search(r",.*\b(broken|snapped)\b", s["show"]) and s.get("show_move", "none") == "none":
+                s["show_move"] = "break"         # das Bild-Modell zeichnet lange Dinge trotzdem ganz
     gone = [w for w in names if not found.get(w)]
     if gone:
         log("    Nicht als Bild geeignet: " + ", ".join(gone))
     return plan
+
+
+def _only_people(s, plan, face):
+    """Das Ding fällt weg: Die Figur steht in der Mitte und schaut so, wie es zum Satz passt."""
+    if not s["actors"] and plan.get("cast"):
+        s["actors"] = [{"id": next(iter(plan["cast"])), "x": 0, "size": "close", "body": "Shirt", "face": "Calm", "face2": "none",
+                        "anim": "idle", "anim2": "none", "talk": False, "flip": False, "enter": "none"}]
+    if len(s["actors"]) == 1:
+        s["actors"][0]["x"] = 0
+    if s["actors"] and face:
+        s["actors"][0].update(face=face, face2="none")
 
 
 def _order(text):

@@ -161,7 +161,7 @@ export const snap = (k: number, freq = 2.6, damp = 7) => (k <= 0 ? 0 : 1 - Math.
 export const act = (a: Actor, t: number, dur: number, beat: number, seed: string, talk: number, x: number, SW: number, cx: number) => {
   const walkIn = a.enter === "left" || a.enter === "right";
   const tIn = walkIn ? Math.min(1.2, dur * 0.5) : 0;
-  const px = walkIn ? interpolate(t, [0, tIn], [cx + (a.enter === "left" ? -1 : 1) * SW * 0.75, x], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : x;
+  const px = walkIn ? interpolate(t, [0, tIn], [cx + (a.enter === "left" ? -1 : 1) * SW * 0.46, x], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : x;
   const walking = walkIn && t < tIn;
   // Beim Hereinlaufen schaut die Figur in Laufrichtung
   const flip = walking ? a.enter === "right" : !!a.flip;

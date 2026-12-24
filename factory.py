@@ -384,11 +384,11 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             plan = scenes.plan_scenes(title, body_sents, prof.get("display_name", ""), log, tick)
             planner.save(plan, plan_path)
 
-    if plan and prof["visual"] in styles.STYLES and g.get("draw_things") and not plan.get("drawable") \
+    if plan and prof["visual"] in styles.STYLES and g.get("draw_things") and plan.get("drawable") != cartoon_plan.ORDERS \
             and any(s.get("show") for s in plan["scenes"]):
         planning("Bilder werden ausgesucht", 1)
         cartoon_plan.drawable(plan, [title] + body_sents, log, tick)
-        if plan.get("drawable"):
+        if plan.get("drawable") == cartoon_plan.ORDERS:
             planner.save(plan, plan_path)
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
     images = things.draw(plan, prof["visual"], cfg, BASE, log, lambda label, part: step(label, 15 + 5 * part)) \

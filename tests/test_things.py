@@ -100,6 +100,8 @@ class Things(unittest.TestCase):
         same = lambda a, b: things._words(a)[1] == things._words(b)[1]
         self.assertTrue(same("pair of glasses", "glasses") and same("bicycle made of mud", "mud bicycle"))
         self.assertFalse(same("wooden glasses", "glasses") or same("broken glasses", "glasses"))
+        self.assertFalse(things.similar("iron pipe, broken in two", "iron pipe"))
+        self.assertEqual(things._words("thin iron pipe, broken in two")[0], "pipe")
         self.assertTrue(things.similar("glasses", "wooden glasses made of oak"))
         self.assertFalse(things.similar("broken glasses", "glasses") or things.similar("rocket", "rocket engine")
                          or things.similar("mud bicycle", "wooden bicycle"))
@@ -111,15 +113,19 @@ class Things(unittest.TestCase):
         def plan(actors=True):
             return {"scenes": [{"show": w, "show_move": "spin", "first_sentence": i, "item": "none",
                                 "actors": [{"x": -0.8} for _ in a] if actors else []} for i, (w, a) in enumerate(rows)]}
-        answer = "1 | round glasses with wooden frame\n2 | iron blacksmith tongs\n3 | -\n4 | hölzernes Ding"
+        answer = "1 | round glasses with wooden frame | -\n2 | iron pliers, black | broken in two\n3 | - | Fear\n4 | hölzernes Ding | -"
         with mock.patch.object(llm, "chat", return_value=answer) as chat:
             p = cp.drawable(plan(), texts, lambda m: None)
-            self.assertEqual([s["show"] for s in p["scenes"]], ["round glasses with wooden frame", "iron blacksmith tongs", "", ""])
-            self.assertEqual((p["scenes"][2]["actors"][0]["x"], p["scenes"][2]["show_move"]), (0, "none"))
+            self.assertEqual([s["show"] for s in p["scenes"]], ["round glasses with wooden frame", "iron pliers black, broken in two", "", ""])
+            self.assertEqual((p["scenes"][2]["actors"][0], p["scenes"][2]["show_move"]), ({"x": 0, "face": "Fear", "face2": "none"}, "none"))
+            broken = plan()
+            broken["scenes"][1]["show_move"] = "none"
+            self.assertEqual(cp.drawable(broken, texts, lambda m: None)["scenes"][1]["show_move"], "break")
+            chat.reset_mock()
             cp.drawable(p, texts)
-            self.assertEqual(chat.call_count, 1)                                  # einmal pro Plan
+            chat.assert_not_called()                                  # einmal pro Plan
             shown = [s["show"] for s in cp.drawable(plan(False), texts, lambda m: None)["scenes"]]
-            self.assertEqual(shown[1:], ["iron blacksmith tongs"] * 3)            # Erklärvideo: voriges Ding bleibt
+            self.assertEqual(shown[1:], ["iron pliers black, broken in two"] * 3)            # Erklärvideo: voriges Ding bleibt
         with mock.patch.object(llm, "chat", side_effect=llm.LLMError("aus")):
             p = cp.drawable(plan(), texts, lambda m: None)
             self.assertEqual(([s["show"] for s in p["scenes"]], p.get("drawable")), ([""] * 4, None))    # nie Deutsch ans Bild-Modell

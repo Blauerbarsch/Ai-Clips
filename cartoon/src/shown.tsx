@@ -13,19 +13,19 @@ const ease = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * 
 
 /** Lage zur Zeit t: Verschiebung in Bildpunkten, Drehung in Grad, Größe, gap = wie weit das Ding auseinanderbricht (0..1) */
 const moveAt = (move: string, t: number, dur: number, beat: number, SW: number) => {
-  const p = { x: 0, y: Math.sin(t * 3) * 8, r: Math.sin(t * 2.6) * 3, k: Math.max(0, snap(t - 0.12)), gap: 0 };
+  const p = { x: 0, y: Math.sin(t * 3) * 8, r: Math.sin(t * 2.6) * 3, k: Math.max(0, snap(t + 0.08)), gap: 0 };
   const buzz = (a: number) => (random(`b${Math.floor(t * 30)}`) - 0.5) * a;
   switch (move) {
     case "launch": {  // erst zittern, dann abheben
       const from = beat * 0.7, go = Math.max(0, (t - from) / Math.max(0.5, dur - from));   // oben erst zum Schluss der Szene
       return { ...p, x: buzz(go ? 10 : 16), y: 140 - 1150 * go * go, r: buzz(1.2) };
     }
-    case "fly": return { ...p, x: Math.sin(t * 1.6) * 60, y: 500 * (1 - ease(t / 1.1)) + Math.sin(t * 3) * 26, r: Math.sin(t * 1.6 + 1) * 6 };
-    case "drive": return { ...p, k: 1, x: -SW * (1 - ease(t / Math.min(1.4, dur * 0.6))) + Math.max(0, t - 1.4) * 22, y: -Math.abs(Math.sin(t * 9)) * 16, r: Math.sin(t * 9) * 1.6 };
+    case "fly": return { ...p, x: Math.sin(t * 1.6) * 60, y: 300 * (1 - ease(t / 1.1)) + Math.sin(t * 3) * 26, r: Math.sin(t * 1.6 + 1) * 6 };
+    case "drive": return { ...p, k: 1, x: -SW * 0.45 * (1 - ease(t / Math.min(1.1, dur * 0.6))) + Math.max(0, t - 1.4) * 22, y: -Math.abs(Math.sin(t * 9)) * 16, r: Math.sin(t * 9) * 1.6 };
     case "spin": return { ...p, r: t * 130 };
     case "fall": {
       const d = Math.min(1, t / 0.45), after = Math.max(0, t - 0.45);
-      return { ...p, k: 1, y: -1500 * (1 - d * d) - Math.abs(Math.sin(after * 8)) * 120 * Math.exp(-after * 4), r: 10 * Math.exp(-after * 3) * Math.cos(after * 9) };
+      return { ...p, k: 1, y: -900 * (1 - d * d) - Math.abs(Math.sin(after * 8)) * 120 * Math.exp(-after * 4), r: 10 * Math.exp(-after * 3) * Math.cos(after * 9) };
     }
     case "shake": return { ...p, x: buzz(26), y: buzz(18), r: buzz(7) };
     case "grow": return { ...p, k: 0.3 + 0.85 * ease(t / Math.max(0.8, dur * 0.75)) };

@@ -21,7 +21,7 @@ const useActor = (a: Actor | undefined, beat: number, dur: number, from = 0) => 
   const m = useMotion({
     x: 0, face: a?.face ?? "Calm", faces: a && !none(a.face2) ? [[beat, a.face2]] : [], talk: a?.talk ? [[0.05, dur - 0.15]] : [],
     anim: (a?.anim ?? "idle") as any, anims: a && !none(a.anim2) ? [[beat, a.anim2 as any]] : [], enter: from,
-    moveX: a?.enter === "left" || a?.enter === "right" ? [0, Math.min(0.9, dur * 0.4), a.enter === "left" ? -900 : 900, 0] : undefined,
+    moveX: a?.enter === "left" || a?.enter === "right" ? [0, Math.min(0.9, dur * 0.4), a.enter === "left" ? -520 : 520, 0] : undefined,
   });
   return { ...m, pose: poseOf(a?.body ?? "Shirt", m.anim, m.t, m.talking) };
 };
