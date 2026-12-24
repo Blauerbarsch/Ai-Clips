@@ -373,7 +373,7 @@ def hand(h, f, kind):
         c.add(roll((-.09, -.09, z - .02), (.05, -.13, z - .04), .04), k=.012)
     else:
         for i in range(4):
-            kurz = kind == "zeigen" and i != 2
+            kurz = kind == "zeigen" and i != 3   # Zeigefinger neben dem Daumen
             x = (i - 1.5) * .056
             c.add(roll((x, -.01, z - .05), (x * 1.55, -.02 - .06 * kurz, z - (.11 if kurz else .245)), .036, .036), k=.012)
         c.add(roll((.06, 0, z), (.18, -.03, z - .08), .040, .038), k=.02)
