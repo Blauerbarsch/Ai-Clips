@@ -149,8 +149,8 @@ class Comic:
         world("#ffffff", .12)
 
     def neu(self):
-        self.t, self.ts, self.haut = toon(), toon(spec=1.1), toon(dots=False)   # Punkte im Gesicht sehen aus wie Bartstoppeln
-        self.tusche = flach("#1a1020")
+        self.t, self.ts, self.haut = toon(), toon(spec=1.1), toon(dots=False, thr=.13, shade_=.4)   # weniger Schatten; Punkte im Gesicht sehen aus wie Bartstoppeln
+        self.tusche, self.tusche_innen = flach("#1a1020"), flach("#1a1020")
         self.tusche.use_backface_culling = self.tusche.use_backface_culling_shadow = True
 
     def linie(self, o, t=.022):
@@ -240,7 +240,8 @@ def haare(H, f):
             H.add(roll((x * .06, -.38, .56), (x * .50, -.28, .20), .13, .08), k=.04)
         H.add(roll((-.4, .3, -.2), (.4, .3, -.2), .3), k=.08)
     elif k == "kappe":
-        H.add(ball((0, .02, .24), (.65, .60, .52)), k=.02).add(ball((.05, -.62, .30), (.44, .34, .055), rot(12, 0, 0)), k=.02).add(ball((0, .02, .76), .06), k=.01)
+        H.add(ball((0, .02, .24), (.65, .60, .52)), k=.02).carve(block((0, -.95, -.62), (1.2, 1.0, 1.04), .02), k=.02)
+        H.add(ball((.05, -.60, .47), (.44, .36, .055), rot(-10, 0, 0)), k=.02).add(ball((0, .02, .76), .06), k=.01)
 
 
 def kopf(h, f, mn, stufe, zu=False):
@@ -261,12 +262,18 @@ def kopf(h, f, mn, stufe, zu=False):
     w, hh, bend, my, mz = w * 1.35, hh * 1.35, bend * .74, -.46, -.34
     if hh > .025:
         c.add(ball((0, my + .02, mz), (w + .05, .07, hh + .045), bend=bend), k=.05)
-        c.carve(ball((0, my - .10, mz), (w, .36, hh), bend=bend), "#4a0b1c", k=.012)
+        c.carve(ball((0, my - .10, mz), (w, .36, hh), bend=bend), None if h.name == "comic3d" else "#4a0b1c", k=.012)
+        if h.name == "comic3d":   # dunkler Schlund mit scharfer Kante statt weicher Farbe
+            z = Clay((-.55, -.85, -.95), (.55, .2, .15), .009, "#4a0b1c")
+            z.add(ball((0, my + .07, mz), (w * 1.05, .05, hh * 1.05), bend=bend))
+            h.linie(z.object("schlund", flach("#4a0b1c"), 0, 0, parent=k), .012)
     else:
         X = np.linspace(-w, w, 11)
         P = [np.array((x, my - .035 + x * x * .9, mz + bend * x * x)) for x in X]
         for a, b in zip(P, P[1:]):
-            c.carve(roll(a, b, .024), "#5a1420", k=.015)
+            c.carve(roll(a, b, .024), None if h.name == "comic3d" else "#5a1420", k=.015)
+        if h.name == "comic3d":   # Mund zu: ein klarer Tuschestrich
+            wire([tuple(q) for q in P], .021, h.tusche_innen, k, taper=[.5] + [1] * 9 + [.5])
     h.teil(c, "kopf", k, falten=.03 if luft < .94 else 0)
     n = Clay((-.25, -.95, -.3), (.25, -.3, .2), .009, mix2(skin, "#f04a4a", .35))
     n.add(ball((0, -.56, -.07), (.095, .13, .085)))

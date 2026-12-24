@@ -52,7 +52,7 @@ class Atlas:
             c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 5, 2, 3
             r.use_persistent_data = True
         else:
-            sc.eevee.taa_render_samples = 12
+            sc.eevee.taa_render_samples = 8
         tmp = os.path.join(self.out, "_" + name.replace("/", "_") + ".png")
         r.filepath = tmp
         t = time.time()
