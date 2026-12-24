@@ -135,7 +135,7 @@ const kit: Kit = { head: () => undefined, blink: () => undefined, limb: () => un
 /** Stil aus Knetfiguren. figures = Namen aus clay/figure.py oder clay/fruits.py mit passenden Frisuren. */
 export const clayStyle = (figures: { name: string; hair: HairKind[] }[]): Style => {
   const style = makeStyle3D({
-    kit, figures, Figure: Clay, Room: ClayRoom, height: 0, headTop: 1.95, step: 12,
+    kit, figures, Figure: Clay, Room: ClayRoom, dome: false, height: 0, headTop: 1.95, step: 12,
     floor: { solo: 2030, stand: 1530 }, units: { solo: 640, one: 420, two: 350, three: 290 },
     build: { shoulder: [0, 0], arm: 0, fore: 0, neck: 0 },
   });
