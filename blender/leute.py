@@ -16,7 +16,7 @@ from teile import Atlas, clear, studio
 
 
 class Ballon:
-    name, ENGINE, box = "ballon", "CYCLES", (-1.3, -.3, 1.3, 2.25)
+    name, ENGINE, box = "ballon", "CYCLES", (-1.5, -.3, 1.5, 2.7)
     luft = {"tobt": 1.14, "wuetend": 1.06, "lacht": 1.04, "traurig": .92, "muede": .92, "angst": .95}
     rot = {"tobt": .58, "wuetend": .32, "lacht": .12, "froh": .06}
 
