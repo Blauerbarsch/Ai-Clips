@@ -3,10 +3,12 @@ import React from "react";
 import { Img, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneProps } from "./Auto";
 import { fitSize, upper, wordColor } from "./fonts";
-import { Comic, INK, Pop, StageW } from "./kit";
+import { Comic, comic, INK, Pop, StageW, STICKER } from "./kit";
+import { stock } from "./stock";
 import { StyleContext } from "./styles";
 
-export type Shown = { src: string; w: number; h: number; move?: string };
+// src = eigenes Bild, sonst stock = Ding aus dem festen Vorrat (stock.tsx), tint = Farbe des Materials
+export type Shown = { src?: string; stock?: string; tint?: string; w: number; h: number; move?: string };
 
 const snap = (t: number) => (t <= 0 ? 0 : 1 - Math.exp(-7 * t) * Math.cos(11 * t));
 const ease = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
@@ -61,10 +63,12 @@ export const ShownThing: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
   // Dinge stehen am Boden, die Unterkante bleibt über den Untertiteln
   const y = stands ? 1395 - h / 2 : n ? 1100 : 900;
   const m = moveAt(move, t, dur, beat, SW), label = sc.item_label ? upper(sc.item_label, lang) : "", size = fitSize(label, n ? 50 : 84, n ? 420 : SW - 260, lang);
+  const Pic = s.stock ? <svg width={w} height={h} viewBox={`${-s.w / 2} ${-s.h / 2} ${s.w} ${s.h}`} style={{ display: "block", overflow: "visible", filter: style.brush ? undefined : STICKER }}>{stock(style.brush ?? comic, s.stock, t, s.tint)}</svg>
+    : <Img src={staticFile(s.src!)} style={{ width: w, height: h, display: "block" }} />;
   const half = (side: -1 | 1) => (
     <div key={side} style={{ position: "absolute", inset: 0, clipPath: side < 0 ? "polygon(0 0, 56% 0, 44% 30%, 57% 55%, 45% 78%, 53% 100%, 0 100%)" : "polygon(56% 0, 100% 0, 100% 100%, 53% 100%, 45% 78%, 57% 55%, 44% 30%)",
       transform: `translate(${side * m.gap * w * 0.05}px, ${m.gap * m.gap * h * 0.12}px) rotate(${side * m.gap * 13}deg)`, transformOrigin: "50% 100%" }}>
-      <Img src={staticFile(s.src)} style={{ width: w, height: h, display: "block" }} />
+      {Pic}
     </div>
   );
   return (
@@ -73,7 +77,7 @@ export const ShownThing: React.FC<SceneProps> = ({ sc, cast, idx, lang }) => {
       {stands && !["launch", "fall"].includes(move) && <div style={{ position: "absolute", left: x + m.x - w * 0.46 * m.k, top: 1395 - w * 0.05, width: w * 0.92 * m.k, height: w * 0.1, borderRadius: "50%", background: "rgba(20,12,30,0.28)" }} />}
       <div style={{ position: "absolute", left: x - w / 2 + m.x, top: y - h / 2 + m.y, width: w, height: h, transform: `rotate(${m.r}deg) scale(${m.k})` }}>
         {move === "launch" && <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }}><g transform={`translate(${w / 2} ${h * 0.84})`}><Fire t={t} w={Math.min(w * 0.5, h * 0.26)} on={t > 0.25 ? 1 : 0} /></g></svg>}
-        {move === "break" && m.gap > 0 ? [half(-1), half(1)] : <Img src={staticFile(s.src)} style={{ width: w, height: h, display: "block", position: "absolute", inset: 0 }} />}
+        {move === "break" && m.gap > 0 ? [half(-1), half(1)] : <div style={{ position: "absolute", inset: 0 }}>{Pic}</div>}
       </div>
       {!n && sc.word && ( // sonst läge das Comic-Wort der Szene hinter dem Ding
         <Pop at={beat} x={SW / 2 + (idx % 2 ? -1 : 1) * SW * 0.08} y={430} rot={idx % 2 ? -8 : 8} wobble={6} damping={6}>

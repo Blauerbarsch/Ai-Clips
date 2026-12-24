@@ -1,6 +1,7 @@
 // Ein Stil zeichnet denselben Szenenplan mit eigenen Bausteinen. Was fehlt, kommt aus dem 2D-Comic. Anleitung: README.md
 import type React from "react";
 import type { AutoProps, Scene, SceneProps } from "../Auto";
+import type { Brush } from "../furniture";
 import type { ToonProps } from "../kit";
 
 // index = Platz in der Besetzung (0 = erste Figur), cast = alle Figuren der Story
@@ -19,6 +20,7 @@ export type Style = {
   TitleCard?: React.FC<{ title: string; sub: string; part?: string; end: number; lang: string }>;
   TopBar?: React.FC<{ sub: string; hideUntil: number }>;
   sounds?: Record<string, string>; // eigene Töne statt sfx_<name>.wav, "music" ersetzt die Musik (Pfade ab cartoon/public)
+  brush?: Brush; // Pinsel für Dinge aus dem festen Vorrat (stock.tsx), sonst der des 2D-Comics
   viewer?: boolean; // die Hauptfigur ist der Zuschauer und nur mit den Händen im Bild (POV)
   flash?: boolean; // false = kein weißer Blitz beim Schnitt
   expand?: (scenes: Scene[]) => Scene[]; // eigene Schnittfolge

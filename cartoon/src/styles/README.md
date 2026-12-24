@@ -28,6 +28,8 @@ Ein Stil ist ein eigener Ordner. Sonst muss keine Datei geändert werden, deshal
 - `clay.tsx` ist der Knete-Stil auf demselben Gerüst. Seine Bilder entstehen in `clay/` mit Blender, zum Benutzen braucht man es nicht.
 - `"choice": true` in style.json hängt an den letzten Part eine kurze Abstimmung A/B an (Texte je Sprache in `rvf/lang_data.py`).
 - `"tested": true` in style.json nimmt das Schild „Neu, noch nicht getestet“ weg. Erst setzen, wenn ein Testvideo auf dem PC gut aussah.
+- `stock.tsx` ist der feste Vorrat häufiger Dinge (Nadel, Schiff, Robbe …), `rvf/stock.py` ordnet die Wörter zu. Neues Ding: Zeichnung in `DRAW`,
+  Wörter in `WORDS`. Stile mit eigenem Pinsel geben ihn als `brush` an.
 - `"thing"` in style.json beschreibt auf Englisch den Look für Dinge, die das Bild-Modell eigens für eine Story zeichnet (`rvf/things.py`,
   bewegt von `shown.tsx`), `"thing_border": false` lässt den weißen Aufkleber-Rand weg. Ohne Angabe gilt der 2D-Comic. Szenen können
   ohne Figuren kommen (`actors` leer), dann füllt das Ding das Bild.

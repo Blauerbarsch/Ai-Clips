@@ -191,4 +191,4 @@ const Overlay: React.FC = () => {
   );
 };
 
-export default { Scene, Captions, TitleCard, TopBar, Overlay, flash: false, expand: expandRooms } satisfies Style;
+export default { brush: b, Scene, Captions, TitleCard, TopBar, Overlay, flash: false, expand: expandRooms } satisfies Style;

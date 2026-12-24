@@ -8,7 +8,7 @@ from unittest import mock
 
 from PIL import Image, ImageDraw
 
-from rvf import cartoon_plan as cp, comfy, llm, styles, things, visuals
+from rvf import cartoon_plan as cp, comfy, llm, stock, styles, things, visuals
 
 CAST = {"ich": {"hair": "Long", "color": "#fff"}, "anna": {"hair": "Bun", "color": "#69f0ae"}}
 
@@ -69,6 +69,34 @@ class Things(unittest.TestCase):
         self.assertEqual(img.getpixel((img.width // 2, 8))[3], 255)
         self.assertIsNone(things.cutout(Image.new("RGB", (200, 200), "white")))                # nichts da
 
+    def test_small_things_are_kept(self):
+        img = Image.new("RGB", (400, 400), "white")
+        ImageDraw.Draw(img).rectangle((180, 190, 240, 196), fill="#555")
+        self.assertIsNotNone(things.cutout(img))
+
+    def test_stock(self):
+        with open(os.path.join(os.path.dirname(things.__file__), "..", "cartoon", "src", "stock.tsx"), encoding="utf-8") as f:
+            src = f.read()
+        for name in set(stock.WORDS) - set(cp.ITEMS):
+            self.assertRegex(src, rf"\b{name}: \(b")
+        def name(what):
+            return (stock.find(what) or {}).get("stock")
+        for what, want in {"small iron needle": "needle", "Eisennadel": "needle", "bowl of water": "bowl", "grey seal": "seal", "wax seal": None, "Viking longship": "boat",
+                           "Raumschiff": "ship", "stone quarry": None, "block of stone": "stone", "pair of glasses": "glasses", "Hering": "fish", "Eintrittskarte": None, "Schornstein": None,
+                           "rocket engine cut open": None, "burning toaster": None, "": None}.items():
+            self.assertEqual(name(what), want, what)
+        self.assertTrue(stock.plain("wooden bowl") and not stock.plain("mud bicycle") and not stock.plain("toaster"))
+        plan = {"scenes": [{"show": "iron needle", "actors": []}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need") as need:      # genau im Vorrat: ComfyUI bleibt aus
+            things.draw(plan, "stick", {"global": {"draw_things": True}}, tmp, lambda m: None)
+            need.assert_not_called()
+
+    def test_blood_scares(self):
+        s = {"first_sentence": 0, "show": "blood", "show_move": "none", "item": "none", "actors": [{"x": 1, "face": "SmileBig"}]}
+        with mock.patch.object(llm, "chat", return_value="1 | - | - | SmileBig"):
+            cp.drawable({"scenes": [s]}, ["Blut tropft auf den Boden."], lambda m: None)
+        self.assertEqual(s["actors"][0]["face"], "Fear")
+
     def test_every_style_has_its_own_look(self):
         looks = {k: things.prompt("rocket", k) for k in styles.STYLES}
         self.assertIn("comic sticker", looks["cartoon"])
@@ -100,7 +128,14 @@ class Things(unittest.TestCase):
             self.assertIn("ComfyUI nicht gefunden", " ".join(log))
             scs = [dict(s) for s in plan["scenes"]]
             things.attach(scs, {}, CAST, tmp, "jobs/x")
-            self.assertTrue(all(s["actors"] and "shown" not in s for s in scs))
+            self.assertEqual([s["shown"]["stock"] for s in scs], ["bicycle", "bicycle", "car"])      # dann hilft der feste Vorrat
+            self.assertEqual(scs[0]["shown"]["tint"], stock.find("mud bicycle")["tint"])
+            scs = [{**s, "show": "burning toaster"} if i else dict(s) for i, s in enumerate(plan["scenes"])]
+            things.attach(scs, {}, CAST, tmp, "jobs/x")
+            self.assertTrue(all(s["actors"] and "shown" not in s for s in scs[1:]))      # nie das vorige oder ein ähnliches Ding
+            scs = [{**scs[1], "actors": [], "show": w} for w in ("rocket", "hot gas")]
+            things.attach(scs, {}, CAST, tmp, "jobs/x")
+            self.assertEqual([s["shown"]["stock"] for s in scs], ["rocket", "rocket"])      # Erklärvideo: das vorige Ding bleibt
 
     def test_same_things_share_a_picture(self):
         same = lambda a, b: things._words(a)[1] == things._words(b)[1]
@@ -146,7 +181,7 @@ class Things(unittest.TestCase):
     def test_time_budget_and_remaining_time(self):
         plan = {"scenes": [{"show": f"{w} box", "actors": []} for w in "abcdefghijklmnopqrst"[1:]] + [{"show": "box", "actors": []}]}
         cfg = {"global": {"draw_things": True, "comfy": {"url": "http://127.0.0.1:9", "dir": "/gibt/es/nicht"}}}
-        for seconds, count, shown in ((22, 9, 10), (2, 20, 20)):
+        for seconds, count, shown in ((22, 9, 9), (2, 20, 20)):
             clock, said, log = [1000.0], [], []
 
             def fake(flow, values, out, timeout, tick):
@@ -156,9 +191,9 @@ class Things(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need", mock.MagicMock()), \
                     mock.patch.object(things.time, "time", lambda: clock[0]), \
                     mock.patch.object(things, "_has_model", return_value=True), mock.patch.object(visuals, "comfy_run", side_effect=fake) as run:
-                images = things.draw(plan, "cartoon", cfg, tmp, log.append, lambda label, part: said.append((label, part)))
+                images = things.draw(plan, "knete", cfg, tmp, log.append, lambda label, part: said.append((label, part)))
             self.assertEqual(run.call_count, count)
-            self.assertEqual(len(images), shown)                    # „box“ leiht sich ein ähnliches Bild
+            self.assertEqual(len(images), shown)
             self.assertTrue(any("noch etwa" in s or "noch unter" in s for s, _ in said))
             self.assertEqual([p for _, p in said if not 0 <= p < 1], [])
 
@@ -177,6 +212,7 @@ class Things(unittest.TestCase):
                 self.assertTrue(images[0].startswith(b"\x89PNG"))
                 if "A or B" in user:
                     return "A"
+                self.assertIn("What single object", user)     # die Frage, nicht die Beschreibung des Stils
                 self.assertNotIn("pliers", user)              # soll nicht wissen, was bestellt war
                 return "a red ring."
             rows = [line.split(" | ") for line in user.splitlines()]
@@ -185,14 +221,14 @@ class Things(unittest.TestCase):
             for n, name, _ in rows:
                 seen.setdefault(name, []).append(n)
             good = {seen["pliers"][1], seen["heap of coal"][0]}      # Zange zweiter Entwurf, Röhre keiner, Kohle hat nur einen
-            return "\n".join(f"{r[0]} | {9 if r[0] in good else 2}" for r in rows)
+            return "\n".join(f"{r[0]} | {9 if r[0] in good else 1}" for r in rows)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need", mock.MagicMock()), \
                 mock.patch.object(llm, "can_see", return_value=True), mock.patch.object(llm, "chat", side_effect=chat) as ask, \
                 mock.patch.object(things, "_has_model", return_value=True), mock.patch.object(visuals, "comfy_run", side_effect=fake):
-            images = things.draw(plan, "cartoon", cfg, tmp, lambda m: None)
+            images = things.draw(plan, "knete", cfg, tmp, lambda m: None)
             self.assertEqual(sorted(images), ["black iron pliers", "heap of coal"])
             self.assertEqual(sorted(drawn), ["black iron pliers", "glass tube", "heap of coal", "long thin glass rod", "pliers"])
-            self.assertEqual(sorted(things.draw(plan, "cartoon", cfg, tmp, lambda m: None)), sorted(images))
+            self.assertEqual(sorted(things.draw(plan, "knete", cfg, tmp, lambda m: None)), sorted(images))
             self.assertEqual((len(drawn), ask.call_count), (5, 9))                      # Unbrauchbares nicht jedes Mal neu versuchen
             self.assertEqual({f.rsplit(".", 1)[1] for f in os.listdir(os.path.join(tmp, "cache", "things"))}, {"png", "no"})
 

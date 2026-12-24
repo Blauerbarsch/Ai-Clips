@@ -5,7 +5,7 @@ import random
 import re
 
 from . import lang as langs
-from . import llm, planner
+from . import llm, planner, stock
 from .scenes import normalize
 
 HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRows", "FlatTop", "GrayBun", "GrayMedium",
@@ -99,6 +99,7 @@ Building blocks (use ONLY these):
 - FACES: {", ".join(FACES)}
 - MOVES: {", ".join(ANIMS[1:])}. shake = panic or rage, sob = crying, jump = joy
 - ITEM, ready drawings: {", ".join(ITEMS)}.
+  Common things have a ready drawing too when you use the plain word: {", ".join(sorted(set(stock.WORDS) - set(ITEMS) - {"horn_helmet", "boat"}))}, longship.
   For ANY other thing write 2 to 7 English words and it gets drawn: bicycle made of mud, burning toaster, rocket engine cut open.
   Name one concrete visible object, with its material or state. Never one bare word when it is part of something:
   flames inside a rocket engine, not fire; empty rocket stage, not rocket. Use exactly the same words when it appears again.
@@ -183,13 +184,16 @@ def _long_ago(plan, texts):
             here = None
         if here and old != "none":
             s["setting"] = here
+        if s["item"] == "helmet":           # der Baustein ist ein Raumfahrer-Helm
+            s.update(item="none", show="viking helmet" if vikings else "iron helmet")
         if vikings and s["setting"] in ("village", "outside"):
             s["setting"] = "fjord"
     return plan
 
 
+HURT = r"\b(blut\w*|wunden?|verletz\w*|schmerz\w*|bleed\w*|blood\w*|wound\w*|hurts?|painful)\b"
 REACTIONS = ["Calm", "SmileBig", "Awe", "Concerned", "Fear", "Rage", "Solemn", "Suspicious", "Tired"]
-ORDERS = 3          # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu übersetzt
+ORDERS = 4          # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu übersetzt
 VISIBLE = r"\b(scratch\w*|crack\w*|rust\w*|fire|burn\w*|flames?|mud\w*|holes?|dent\w*)\b"     # Zustände, die das Bild-Modell richtig zeichnet
 DRAWABLE = f"""You prepare orders for an illustrator who draws one single object on an empty white page. The illustrator speaks only
 English, does not know the story and takes every word literally.
@@ -199,6 +203,7 @@ number | object | common name | state
 - object: 2 to 8 plain English words for ONE solid thing everybody recognises, with shape, colour and material.
   Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps. Zange = pair of black iron pliers.
 - common name: the 1 to 3 words a child would say when it sees that picture: pliers, glass disc, pile of coal.
+  It must have one meaning only: haystack, not straw (that is a drinking straw); wooden plank, not board; seal animal, not seal.
 - First think what the thing really is in this story and at that time, then say how it LOOKS, no rare trade names:
   Glasmacher-Röhre = long thin iron pipe with wooden handle | metal pipe. Keep the material the item names.
   The item decides what is drawn, the sentence only explains it.
@@ -212,7 +217,7 @@ number | object | common name | state
 - An object on or in a person becomes the object alone: Brille auf Gesicht = round glasses with wooden frame | glasses.
 - If there is no such object (light, colours, moods, ideas, views, worlds, dust, smoke, single dots, blood, places, and people,
   faces or parts of the body without any object), write - as object and name, and as state how the main character feels about
-  the sentence, exactly one of: {", ".join(REACTIONS)}. Example: 7 | - | - | Fear"""
+  the sentence, exactly one of: {", ".join(REACTIONS)}. Blood, wounds and pain are always Fear. Example: 7 | - | - | Fear"""
 
 
 def drawable(plan, texts, log=print, tick=None):
@@ -259,7 +264,7 @@ def drawable(plan, texts, log=print, tick=None):
             if not s["show"]:                    # im Erklärvideo ohne Figuren bleibt das vorige Ding im Bild
                 s.update(show=last, show_move="none")
                 if not last and s["item"] == "none":
-                    _only_people(s, plan, feels.get(name))
+                    _only_people(s, plan, "Fear" if re.search(HURT, texts[min(s["first_sentence"], len(texts) - 1)].lower()) else feels.get(name))
                 continue
             if last:
                 last = s["show"]

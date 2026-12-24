@@ -3,7 +3,7 @@
 Der Szenenplan beschreibt so ein Ding in wenigen englischen Wörtern (scene["show"]). Das Bild-Modell in ComfyUI zeichnet es im
 Look des gewählten Stils vor weißem Grund, cutout() stellt es frei, und cartoon/src/shown.tsx bewegt es im Video.
 Alles läuft lokal. Jedes Bild wird nur einmal gezeichnet und danach aus cache/things genommen.
-Ohne ComfyUI oder Bild-Modell entsteht das Video trotzdem, dann stehen dort wie früher die Figuren."""
+Ohne ComfyUI oder Bild-Modell kommen häufige Dinge aus dem festen Vorrat (stock.py), sonst stehen dort die Figuren."""
 import hashlib
 import http.client
 import io
@@ -13,14 +13,17 @@ import time
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
-from . import comfy, llm, styles, visuals
+from . import comfy, llm, stock, styles, visuals
 
 LIMIT = 40          # höchstens so viele neue Bilder pro Story …
 BUDGET = 180        # … und höchstens so viele Sekunden Zeichnen (ohne Laden des Modells). Schnelle Rechner schaffen alles.
 AT_LEAST = 8        # so viele entstehen auch auf langsamen Rechnern
-GOOD = 6            # Note 0 bis 10 vom Sprachmodell, ab der ein Bild ins Video darf
-LOOK = ("What single object do you see in this picture? Answer with 1 to 6 words, for example: glass of water. "
-        "If nobody could tell what it is, answer: unclear shape.")
+GOOD = 3            # Note 0 bis 10 vom Sprachmodell, ab der ein Bild ins Video darf. 6 war zu streng, gute Bilder fielen weg
+DRAWN = {"cartoon", "fruit", "pov", "stick", "paper", "shadow"}     # hier passt der feste Vorrat (stock.py) genau zum Look
+CHECK = 4           # Stand von Bildauftrag und Prüfung: höher zählen, dann wird alles neu gezeichnet und aussortiertes neu versucht
+ASK = ("What single object do you see in this picture? Answer with 1 to 6 words, for example: glass of water. "
+       "The white area and the outline around it are only paper, do not mention them and never answer sticker. "
+       "If nobody could tell what it is, answer: unclear shape.")
 MATCH = """Drawings were ordered for a video, and somebody who did not know the orders wrote down what the drawings show.
 You get lines: number | ordered | seen. Answer each with one line: number | mark. Mark from 0 to 10:
 10 = the same thing, also with another name or less detail. 7 = looks almost the same, viewers will take it for the ordered thing
@@ -69,7 +72,8 @@ def cutout(img, border=True):
     mask = flat.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MedianFilter(5))
     box = mask.getbbox()
     share = mask.histogram()[255] / (w * h)
-    if not box or share < 0.02 or max(ImageStat.Stat(img).stddev) < 8:
+    # Kleine Dinge sind erlaubt, im Video werden sie groß gezeigt. Nur Krümel und leere Bilder fallen weg.
+    if not box or max(box[2] - box[0], box[3] - box[1]) < w * 0.12 or share < 0.002 or max(ImageStat.Stat(img.crop((box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6))).stddev) < 8:
         return None
     if share > 0.85:
         return ImageOps.expand(ImageOps.expand(img, 26, "white"), 10, "#1b1b1b").convert("RGBA")
@@ -151,17 +155,20 @@ def draw(plan, style, cfg, base, log=print, tick=None):
     """-> {Beschreibung: PNG}. tick(Text, Anteil) für die Anzeige, darf zum Abbrechen eine Ausnahme werfen."""
     if not cfg["global"].get("draw_things"):      # aus heißt ganz aus, auch keine Bilder von früher
         if wanted(plan):
-            log("    „Eigene Bilder zeichnen“ ist aus, das Video zeigt stattdessen die Figuren")
+            missing = [w for w in wanted(plan) if not stock.find(w)]
+            log(f"    „Eigene Bilder zeichnen“ ist aus, {len(wanted(plan)) - len(missing)} von {len(wanted(plan))} Dingen kommen aus dem festen Vorrat"
+                + (", nicht zu sehen: " + ", ".join(missing) if missing else ""))
         return {}
     folder = os.path.join(base, "cache", "things")
     os.makedirs(folder, exist_ok=True)
     look = styles.STYLES.get(style, {})
-    paths = {w: os.path.join(folder, _key("3|" + prompt(w, style)) + ".png") for w in wanted(plan)}
+    paths = {w: os.path.join(folder, _key(f"{CHECK}|{cfg['global'].get('comfy_checkpoint', MODEL)}|{prompt(w, style)}") + ".png")
+             for w in wanted(plan) if not (style in DRAWN and stock.plain(w))}      # was der Vorrat genau zeigt, muss niemand zeichnen
     first = {}      # gleiche Dinge mit anderen Worten bekommen dasselbe Bild, ein schon fertiges zuerst
     for w in sorted(paths, key=lambda w: not os.path.exists(paths[w])):
         first.setdefault(_words(w)[1], w)
     paths = {w: paths[first[_words(w)[1]]] if not os.path.exists(p) else p for w, p in paths.items()}
-    merged = {**plan, "scenes": [{**s, "show": first[_words(s["show"])[1]]} if s.get("show") else s for s in plan["scenes"]]}
+    merged = {**plan, "scenes": [{**s, "show": first[_words(s["show"])[1]]} for s in plan["scenes"] if s.get("show") in paths]}
     # .no = beide Entwürfe waren schon einmal unbrauchbar
     todo = [w for w in ranked(merged) if not os.path.exists(paths[w]) and not os.path.exists(paths[w] + ".no")]
     if len(todo) > LIMIT:
@@ -217,12 +224,8 @@ def draw(plan, style, cfg, base, log=print, tick=None):
             log(f"    Eigene Bilder gehen gerade nicht: {e}")
             log("    Das Video zeigt dort stattdessen die Figuren.")
         _choose(drafts, names, paths, log, say)
-    done = {w: p for w, p in paths.items() if os.path.exists(p)}
-    for w in paths:       # nicht gezeichnet: lieber ein ähnliches Bild als gar keins
-        near = next((o for o in done if o.split(",")[0] == w.split(",")[0]), None) or next((o for o in done if similar(o, w)), None)
-        if w not in done and near:
-            done[w] = done[near]
-    return done
+    # Fehlt ein Bild, zeigt das Video den Vorrat oder die Figur, nie ein ähnliches Ding oder einen anderen Zustand
+    return {w: p for w, p in paths.items() if os.path.exists(p)}
 
 
 def _choose(drafts, names, paths, log, say):
@@ -274,7 +277,7 @@ def _choose(drafts, names, paths, log, say):
 def _picture(file):
     with Image.open(file) as im:
         im.thumbnail((448, 448))
-        card = Image.new("RGB", (512, 512), "#dfe6ea")       # wie im Video vor Farbe, der weiße Rand gehört dazu
+        card = Image.new("RGB", (512, 512), "white")         # auf Weiß, sonst hält das Modell den weißen Rand für einen Aufkleber
         card.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2), im)
     out = io.BytesIO()
     card.save(out, "PNG")
@@ -289,7 +292,7 @@ def _rather(file, name, text, tick):
 
 def _seen(file, tick):
     """Was zeigt das Bild? Das Modell erfährt nicht, was es sein soll, sonst sieht es zu gern das Gewünschte."""
-    text = llm.chat("You look at a picture and name the object in it in plain words.", LOOK, max_tokens=24, temperature=0, images=_picture(file), cancelled=tick)
+    text = llm.chat("You look at a picture and name the object in it in plain words.", ASK, max_tokens=24, temperature=0, images=_picture(file), cancelled=tick)
     if "{" in text:      # Werkzeug-Aufruf statt Antwort
         raise llm.LLMError("Das Sprachmodell beschreibt das Bild nicht")
     return " ".join(re.sub(r"[|\n.]", " ", text).split())[:80]
@@ -310,24 +313,33 @@ def _about(seconds):
 
 
 def attach(scenes, images, cast, folder, url):
-    """Kopiert die Bilder neben das Video und trägt sie in die Szenen ein. Fehlt ein Bild, darf keine Szene leer sein."""
+    """Trägt in die Szenen ein, was zu sehen ist: das eigene Bild, sonst das Ding aus dem festen Vorrat, sonst die Figur.
+    Nur Erklärvideos ohne Figuren behalten dann das vorige Ding."""
     import shutil
-    used, last = {}, next((s["show"] for s in scenes if s.get("show") in images), "")
+    used = {}
+
+    def picture(what):
+        img = images.get(what)
+        if not img:
+            got = stock.find(what) if what else None
+            return {**got, "w": 460, "h": 460} if got else None
+        if img not in used:
+            used[img] = f"thing_{len(used)}.png"
+            shutil.copyfile(img, os.path.join(folder, used[img]))
+        with Image.open(img) as im:
+            return {"src": f"{url}/{used[img]}", "w": im.width, "h": im.height}
+
+    only = not any(s["actors"] for s in scenes)
+    last = next((p for p in (picture(s.get("show")) for s in scenes) if p), None) if only else None
     for sc in scenes:
         what = sc.pop("show", "")
-        if what and what not in images and not sc["actors"]:     # Erklärvideo mit mehr als LIMIT Dingen: voriges Bild behalten
-            what = last
-        if what and what not in images and len(sc["actors"]) == 1 and sc.get("item", "none") == "none":
-            sc["actors"][0]["x"] = 0        # der Platz für das Ding bleibt sonst leer
-        if what in images:
-            last = what
-            img = images[what]
-            if img not in used:
-                used[img] = f"thing_{len(used)}.png"
-                shutil.copyfile(img, os.path.join(folder, used[img]))
-            with Image.open(img) as im:
-                sc["shown"] = {"src": f"{url}/{used[img]}", "w": im.width, "h": im.height, "move": sc.get("show_move", "none")}
+        shown = picture(what) or (last if what else None)
+        if shown:
+            last = shown if only else None
+            sc["shown"] = {**shown, "move": sc.get("show_move", "none")}
         elif not sc["actors"] and sc.get("item", "none") == "none":
             sc["actors"] = [{"id": next(iter(cast)), "x": 0, "size": "close", "body": "Explaining", "face": "Calm", "face2": "Awe",
                              "anim": "idle", "anim2": "none", "talk": False, "flip": False, "enter": "none"}]
+        elif what and len(sc["actors"]) == 1 and sc.get("item", "none") == "none":
+            sc["actors"][0]["x"] = 0        # der Platz für das Ding bleibt sonst leer
         sc.pop("show_move", None)
