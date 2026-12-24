@@ -301,6 +301,92 @@ class Set:
             c.add(roll(a, b, .013), k=.004)
         self.add(c, (x, y, z), lumps=0, dents=0)
 
+    # ---- frühere Zeiten ----
+    def hut(self, x, wallc="#efe2c4", y=2.2, s=1.0):
+        """Fachwerkhütte mit Strohdach."""
+        beam, straw = "#6b4630", "#dcb35a"
+        c = Clay((-1.4, -.95, -.05), (1.4, .9, 3.3), .024, wallc)
+        c.add(block((0, 0, .80), (.92, .6, .84), .05))
+        for a, b in (((-.90, .05), (-.90, 1.55)), ((.90, .05), (.90, 1.55)), ((-.30, .05), (-.30, 1.55)), ((.34, .05), (.34, 1.55)),
+                     ((-.90, .82), (-.30, .82)), ((-.88, .08), (-.32, .78)), ((.36, 1.50), (.88, .92)), ((.34, .55), (.90, .55))):
+            c.add(roll((a[0], -.60, a[1]), (b[0], -.60, b[1]), .055), beam, k=.008)
+        c.add(block((.02, -.60, .48), (.21, .05, .46), .04), "#8a5a3a", k=.006).add(ball((.15, -.67, .48), .03), "#2f2320", k=.004)
+        c.add(block((.62, -.60, .98), (.15, .05, .15), .02), beam, k=.006).add(block((.62, -.635, .98), (.10, .03, .10), .02), "#ffd98a", k=.004)
+        for i in range(9):                                   # Stroh in dicken Lagen, unten ausgefranst
+            z, w = 1.52 + i * .15, 1.18 - i * .105
+            n = max(3, int(w / .085))
+            for j in range(n):
+                u = (j - (n - 1) / 2) * 2 * w / n
+                c.add(roll((u, -.76 + i * .05, z - .07 - self.rng.uniform(0, .06)), (u * .93, -.58 + i * .05, z + .16), .10, .085), (straw, "#cfa24a", "#e6c270")[(i + j * 2) % 3], k=.02)
+            c.add(block((0, .02, z + .06), (w, .66 - i * .05, .10), .05), straw, k=.03)
+        c.add(block((.50, .10, 2.80), (.15, .15, .34), .04), "#8d8d92", k=.01)
+        self.add(c, (x, y, 0), lumps=.012).scale = (s,) * 3
+        for i in range(3):                                   # Rauch
+            c = Clay((-.35,) * 3, (.35,) * 3, .02, "#f4f4f2")
+            c.add(ball((0, 0, 0), .13 + i * .05)).add(ball((.12, 0, .04), .10 + i * .04), k=.05)
+            self.add(c, (x + (.52 + i * .10) * s, y + .1, (3.35 + i * .32) * s), lumps=.01)
+
+    def castle(self, x, z=.6, y=4.6, color="#a9b0bb"):
+        for dx, r in ((-2.4, 2.0), (0, 2.6), (2.6, 2.1)):
+            c = Clay((-r - .1, -.9, -1.2), (r + .1, .9, 1.1), .035, "#93c573")
+            c.add(ball((0, 0, -.5), (r, .8, 1.25)))
+            self.add(c, (x + dx, y + .2, z - .3), lumps=.02, dents=.02, size=.3)
+        c = Clay((-1.4, -.5, -.1), (1.4, .5, 2.2), .022, color)
+        c.add(block((0, 0, .55), (.80, .25, .60), .04)).add(block((0, -.24, .30), (.22, .05, .32), .10), "#5d6673", k=.01)
+        for i in range(5):
+            c.add(block((-.56 + i * .28, 0, 1.20), (.09, .26, .10), .03), k=.01)
+        for u, h, roof in ((-.88, 1.55, "#c9574a"), (.88, 1.55, "#c9574a")):
+            c.add(tube((u, 0, h / 2), .28, h / 2, .03), k=.02).add(roll((u, 0, h + .02), (u, 0, h + .50), .34, .03), roof, k=.01)
+            c.add(block((u, -.27, 1.1), (.06, .04, .13), .03), "#5d6673", k=.006)
+        self.add(c, (x, y, z), lumps=.012)
+
+    def stall(self, x, y=1.35, s=1.0, cloth="#d9534a"):
+        """Marktstand mit gestreiftem Dach, Käse, Äpfeln, Krügen und Brot."""
+        wood, dark = "#a8693f", "#6b4630"
+        c = Clay((-1.5, -.75, -.05), (1.5, .75, 3.2), .022, wood)
+        c.add(block((0, 0, .50), (1.15, .38, .50), .05)).add(block((0, -.04, 1.05), (1.26, .46, .07), .04), "#d29a5f", k=.006)
+        for i in range(5):
+            c.carve(roll((-.80 + i * .40, -.40, .08), (-.80 + i * .40, -.40, .92), .016), dark, k=.012)
+        for u in (-1.16, 1.16):
+            c.add(roll((u, .22, 0), (u, .22, 2.5), .06), dark, k=.01).add(roll((u, -.30, 1.1), (u, -.30, 2.3), .05), dark, k=.01)
+        for i in range(9):                                   # Tuchstreifen, vorn mit runden Zipfeln
+            u, col = -1.24 + i * .31, cloth if i % 2 else "#fbf3e0"
+            c.add(roll((u, .34, 2.72), (u, -.46, 2.40), .155, .155), col, k=.006).add(ball((u, -.52, 2.26), (.15, .06, .17)), col, k=.006)
+        self.add(c, (x, y, 0), lumps=.010).scale = (s,) * 3
+        c = Clay((-1.3, -.6, 0), (1.3, .5, .75), .014, "#f2c14e")
+        c.add(tube((-.86, -.10, .11), .26, .11, .04)).carve(block((-.72, -.34, .14), (.14, .16, .16), .01, rot(0, 0, 30)), "#fff0b8", k=.01)
+        for i, (u, v, z) in enumerate(((-.42, -.2, .10), (-.22, -.24, .10), (-.02, -.2, .10), (-.32, -.12, .26), (-.12, -.12, .26), (-.32, .06, .10), (-.12, .04, .10))):
+            c.add(ball((u, v, z), .115), "#d9534a" if i % 3 else "#8fbf4f", k=.006)
+        for u, col, h in ((.34, "#c96f4a", .22), (.62, "#7f95b5", .27)):
+            c.add(ball((u, -.05, h * .75), (.15, .15, h * .75)), col, k=.01).add(tube((u, -.05, h * 1.55), .075, h * .30, .02), col, k=.03).add(ring((u, -.05, h * 1.85), .075, .025), col, k=.01)
+        for i in range(3):
+            c.add(ball((.98 + (i - 1) * .06, -.22 + i * .12, .08 + i * .07), (.24, .10, .085), rot(0, 0, 12 * i)), "#c98d56", k=.008)
+        self.add(c, (x, y, 1.12 * s), lumps=.005).scale = (s,) * 3
+
+    def barrel(self, x, y=1.0, s=1.0):
+        c = Clay((-.5, -.5, -.05), (.5, .5, 1.1), .014, "#a8693f")
+        c.add(tube((0, 0, .5), .31, .5, .03)).add(ball((0, 0, .5), (.40, .40, .56)), k=.1).carve(tube((0, 0, 1.02), .27, .06, .01), "#6b4630", k=.01)
+        for i in range(12):
+            a = i * np.pi / 6
+            c.carve(roll((np.cos(a) * .37, np.sin(a) * .37, .08), (np.cos(a) * .37, np.sin(a) * .37, .92), .010), "#6b4630", k=.02)
+        for z, r in ((.24, .385), (.76, .385)):
+            c.add(ring((0, 0, z), r, .035), "#565a68", k=.006)
+        self.add(c, (x, y, 0), lumps=.006).scale = (s,) * 3
+
+    def well(self, x, y=1.2, s=1.0):
+        c = Clay((-.8, -.8, -.05), (.8, .8, 2.5), .020, "#9aa0a8")
+        c.add(tube((0, 0, .35), .55, .36, .05)).carve(tube((0, 0, .60), .40, .25, .03), "#3f6f8a", k=.01)
+        for k in range(3):
+            for i in range(12):
+                a = (i + k * .5) * np.pi / 6
+                c.add(ball((np.cos(a) * .53, np.sin(a) * .53, .13 + k * .23), (.13, .13, .10)), ("#a7adb5", "#8f959e", "#b5b9bf")[(i + k) % 3], k=.012)
+        for u in (-.52, .52):
+            c.add(roll((u, 0, .5), (u, 0, 1.75), .06), "#8a5a3a", k=.01)
+        c.add(roll((-.56, 0, 1.45), (.56, 0, 1.45), .05), "#8a5a3a", k=.01).add(roll((0, -.02, 1.42), (0, -.02, 1.0), .016), "#e6d3a4", k=.006).add(tube((0, -.02, .90), .13, .11, .02), "#a8693f", k=.006)
+        for i in range(4):
+            c.add(block((0, 0, 1.80 + i * .13), (.76 - i * .06, .56 - i * .15, .075), .04), "#c9574a", k=.012)
+        self.add(c, (x, y, 0), lumps=.010).scale = (s,) * 3
+
     # ---- Weltraum ----
     def stars(self, n=170, color="#0b1030", y=6.5):
         self.sky(color, .5)
@@ -567,9 +653,27 @@ def station(s):
         s.porthole(x, 3.0, .5), s.disc(x, 3.0, .5)
 
 
+def village(s):
+    s.sky("#a9dcf2", 1.0)
+    s.ground(path="#dcc094")
+    s.castle(.12, 1.35), s.hut(-1.25), s.hut(1.45, "#e3cfa9", s=.95), s.well(.12, 1.7, .62)
+    s.hut(-4.1, "#e3cfa9", y=2.8, s=1.05), s.hut(4.3, y=2.8, s=1.05), s.tree(-2.72, 2.0, .85), s.tree(2.95, 1.9, .9)
+    s.barrel(2.15, 1.2, .62), s.fence(-5.1, -2.3), s.fence(2.6, 5.2)
+    s.cloud(-1.5, 4.4, .8), s.cloud(1.6, 4.3, .7), s.cloud(-3.9, 4.3, .9), s.cloud(3.8, 4.5)
+
+
+def market(s):
+    s.sky("#a9dcf2", 1.0)
+    s.ground("#cfae7c")
+    s.castle(-2.5, 1.2), s.hut(-1.55, y=2.6, s=.95), s.hut(1.75, "#e3cfa9", y=2.6, s=.95), s.stall(0, 1.35, .92)
+    s.barrel(-1.42, .95, .72), s.barrel(1.45, 1.0, .72), s.stall(-3.3, 1.5, .95, "#4f8fb5"), s.stall(3.4, 1.5, .95, "#5fa05a")
+    s.hut(4.9, y=2.7), s.hut(-5.0, "#e3cfa9", y=2.7)
+    s.cloud(-.9, 4.5, .8), s.cloud(1.5, 4.4, .8), s.cloud(3.9, 4.5)
+
+
 PLACES = dict(none=none, home=home, office=office, party=party, outside=outside, meeting=meeting, door=door, kitchen=kitchen,
-              keller=keller, bridge=bridge, corridor=corridor, engine=engine, planet=planet, space=space, station=station)
-OPEN_AIR = {"outside", "planet", "space"}
+              keller=keller, bridge=bridge, corridor=corridor, engine=engine, planet=planet, space=space, station=station, village=village, market=market)
+OPEN_AIR = {"outside", "planet", "space", "village", "market"}
 
 
 def _light(loc, energy, color, size, target=(0, .6, 1.6)):
