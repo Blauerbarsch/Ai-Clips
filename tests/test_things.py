@@ -25,6 +25,12 @@ def ring(back):
 
 
 class Things(unittest.TestCase):
+    def setUp(self):         # ohne Sprachmodell: Bilder bleiben ungeprüft
+        for name, value in (("require", {}), ("can_see", False), ("unload", None)):
+            p = mock.patch.object(llm, name, return_value=value)
+            p.start()
+            self.addCleanup(p.stop)
+
     def test_unknown_thing_is_drawn_and_known_one_is_not(self):
         s = scene('market | - | a bicycle made of mud "MEIN RAD" | PLATSCH! | - | break')
         self.assertEqual((s["show"], s["show_move"], s["item"], s["item_label"], s["actors"]), ("bicycle made of mud", "break", "none", "MEIN RAD", []))
@@ -113,11 +119,12 @@ class Things(unittest.TestCase):
         def plan(actors=True):
             return {"scenes": [{"show": w, "show_move": "spin", "first_sentence": i, "item": "none",
                                 "actors": [{"x": -0.8} for _ in a] if actors else []} for i, (w, a) in enumerate(rows)]}
-        answer = "1 | round glasses with wooden frame | -\n2 | iron pliers, black | broken in two\n3 | - | Fear\n4 | hölzernes Ding | -"
+        answer = "1 | round glasses with wooden frame | glasses | deep scratches\n2 | iron pliers, black | pliers | broken in two\n3 | - | - | Fear\n4 | hölzernes Ding | - | -"
         with mock.patch.object(llm, "chat", return_value=answer) as chat:
             p = cp.drawable(plan(), texts, lambda m: None)
-            self.assertEqual([s["show"] for s in p["scenes"]], ["round glasses with wooden frame", "iron pliers black, broken in two", "", ""])
+            self.assertEqual([s["show"] for s in p["scenes"]], ["round glasses with wooden frame, deep scratches", "iron pliers black", "", ""])
             self.assertEqual((p["scenes"][2]["actors"][0], p["scenes"][2]["show_move"]), ({"x": 0, "face": "Fear", "face2": "none"}, "none"))
+            self.assertEqual(p["names"], {"round glasses with wooden frame, deep scratches": "glasses, deep scratches", "iron pliers black": "pliers"})
             broken = plan()
             broken["scenes"][1]["show_move"] = "none"
             self.assertEqual(cp.drawable(broken, texts, lambda m: None)["scenes"][1]["show_move"], "break")
@@ -125,7 +132,7 @@ class Things(unittest.TestCase):
             cp.drawable(p, texts)
             chat.assert_not_called()                                  # einmal pro Plan
             shown = [s["show"] for s in cp.drawable(plan(False), texts, lambda m: None)["scenes"]]
-            self.assertEqual(shown[1:], ["iron pliers black, broken in two"] * 3)            # Erklärvideo: voriges Ding bleibt
+            self.assertEqual(shown[1:], ["iron pliers black"] * 3)            # Erklärvideo: voriges Ding bleibt
         with mock.patch.object(llm, "chat", side_effect=llm.LLMError("aus")):
             p = cp.drawable(plan(), texts, lambda m: None)
             self.assertEqual(([s["show"] for s in p["scenes"]], p.get("drawable")), ([""] * 4, None))    # nie Deutsch ans Bild-Modell
@@ -154,6 +161,40 @@ class Things(unittest.TestCase):
             self.assertEqual(len(images), shown)                    # „box“ leiht sich ein ähnliches Bild
             self.assertTrue(any("noch etwa" in s or "noch unter" in s for s, _ in said))
             self.assertEqual([p for _, p in said if not 0 <= p < 1], [])
+
+    def test_the_better_draft_wins_and_wrong_ones_stay_out(self):
+        plan = {"scenes": [{"show": w, "actors": []} for w in ("black iron pliers", "long thin glass rod", "heap of coal")],
+                "names": {"black iron pliers": "pliers", "long thin glass rod": "glass tube", "heap of coal": "heap of coal"}}
+        cfg = {"global": {"draw_things": True, "comfy": {"url": "http://127.0.0.1:9", "dir": "/gibt/es/nicht"}}}
+        drawn = []
+
+        def fake(flow, values, out, timeout, tick):
+            drawn.append(values["%PROMPT%"].split(",")[0])
+            ring("white").save(out, "PNG")
+
+        def chat(system, user, images=(), **kw):
+            if images:
+                self.assertTrue(images[0].startswith(b"\x89PNG"))
+                if "A or B" in user:
+                    return "A"
+                self.assertNotIn("pliers", user)              # soll nicht wissen, was bestellt war
+                return "a red ring."
+            rows = [line.split(" | ") for line in user.splitlines()]
+            self.assertEqual({r[2] for r in rows}, {"a red ring"})
+            seen = {}
+            for n, name, _ in rows:
+                seen.setdefault(name, []).append(n)
+            good = {seen["pliers"][1], seen["heap of coal"][0]}      # Zange zweiter Entwurf, Röhre keiner, Kohle hat nur einen
+            return "\n".join(f"{r[0]} | {9 if r[0] in good else 2}" for r in rows)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(comfy, "need", mock.MagicMock()), \
+                mock.patch.object(llm, "can_see", return_value=True), mock.patch.object(llm, "chat", side_effect=chat) as ask, \
+                mock.patch.object(things, "_has_model", return_value=True), mock.patch.object(visuals, "comfy_run", side_effect=fake):
+            images = things.draw(plan, "cartoon", cfg, tmp, lambda m: None)
+            self.assertEqual(sorted(images), ["black iron pliers", "heap of coal"])
+            self.assertEqual(sorted(drawn), ["black iron pliers", "glass tube", "heap of coal", "long thin glass rod", "pliers"])
+            self.assertEqual(sorted(things.draw(plan, "cartoon", cfg, tmp, lambda m: None)), sorted(images))
+            self.assertEqual((len(drawn), ask.call_count), (5, 9))                      # Unbrauchbares nicht jedes Mal neu versuchen
+            self.assertEqual({f.rsplit(".", 1)[1] for f in os.listdir(os.path.join(tmp, "cache", "things"))}, {"png", "no"})
 
     def test_no_start_without_switch_or_model(self):
         plan = {"scenes": [scene("outside | - | mud bicycle | - | - | -")]}

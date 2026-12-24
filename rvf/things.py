@@ -6,18 +6,28 @@ Alles läuft lokal. Jedes Bild wird nur einmal gezeichnet und danach aus cache/t
 Ohne ComfyUI oder Bild-Modell entsteht das Video trotzdem, dann stehen dort wie früher die Figuren."""
 import hashlib
 import http.client
+import io
 import os
 import re
 import time
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
-from . import comfy, styles, visuals
+from . import comfy, llm, styles, visuals
 
 LIMIT = 40          # höchstens so viele neue Bilder pro Story …
 BUDGET = 180        # … und höchstens so viele Sekunden Zeichnen (ohne Laden des Modells). Schnelle Rechner schaffen alles.
 AT_LEAST = 8        # so viele entstehen auch auf langsamen Rechnern
-FILLER = {"a", "an", "the", "of", "made", "from", "out", "pair", "piece", "set", "single", "simple", "plain", "one", "some"}
+GOOD = 6            # Note 0 bis 10 vom Sprachmodell, ab der ein Bild ins Video darf
+LOOK = ("What single object do you see in this picture? Answer with 1 to 6 words, for example: glass of water. "
+        "If nobody could tell what it is, answer: unclear shape.")
+MATCH = """Drawings were ordered for a video, and somebody who did not know the orders wrote down what the drawings show.
+You get lines: number | ordered | seen. Answer each with one line: number | mark. Mark from 0 to 10:
+10 = the same thing, also with another name or less detail. 7 = looks almost the same, viewers will take it for the ordered thing
+(ordered pile of coal, seen pile of black rocks). 3 = same material or part, but another thing (ordered glass tube, seen drinking glass).
+0 = something else."""
+FILLER = {"a", "an", "the", "of", "made", "from", "out", "pair", "piece", "set", "single", "simple", "plain", "one", "some",
+          "dark", "clear", "cloudy", "dull", "brittle", "shiny"}
 STATE = {"broken", "cracked", "burning", "empty", "full", "open", "closed", "cut", "half", "finished", "unfinished", "exploded",
          "exploding", "melted", "melting", "destroyed", "scratched", "scratches", "crack", "cracks", "snapped", "wet", "bent", "torn", "dirty", "clean", "part", "parts", "inside", "no", "without"}
 SIZE = 768
@@ -146,13 +156,14 @@ def draw(plan, style, cfg, base, log=print, tick=None):
     folder = os.path.join(base, "cache", "things")
     os.makedirs(folder, exist_ok=True)
     look = styles.STYLES.get(style, {})
-    paths = {w: os.path.join(folder, _key(prompt(w, style)) + ".png") for w in wanted(plan)}
+    paths = {w: os.path.join(folder, _key("3|" + prompt(w, style)) + ".png") for w in wanted(plan)}
     first = {}      # gleiche Dinge mit anderen Worten bekommen dasselbe Bild, ein schon fertiges zuerst
     for w in sorted(paths, key=lambda w: not os.path.exists(paths[w])):
         first.setdefault(_words(w)[1], w)
     paths = {w: paths[first[_words(w)[1]]] if not os.path.exists(p) else p for w, p in paths.items()}
     merged = {**plan, "scenes": [{**s, "show": first[_words(s["show"])[1]]} if s.get("show") else s for s in plan["scenes"]]}
-    todo = [w for w in ranked(merged) if not os.path.exists(paths[w])]
+    # .no = beide Entwürfe waren schon einmal unbrauchbar
+    todo = [w for w in ranked(merged) if not os.path.exists(paths[w]) and not os.path.exists(paths[w] + ".no")]
     if len(todo) > LIMIT:
         log(f"    {len(todo)} Dinge zu zeichnen, die {LIMIT} wichtigsten davon werden gemacht")
         todo = todo[:LIMIT]
@@ -163,6 +174,9 @@ def draw(plan, style, cfg, base, log=print, tick=None):
         visuals.COMFY_URL = comfy.settings(cfg)["url"]
         say = tick or (lambda label, part: None)
         say("Bild-Modell startet", 0)
+        # Zwei Entwürfe pro Ding: erst alle genau beschrieben, dann alle mit dem einfachen Namen. Der bessere kommt ins Video.
+        names, drafts = plan.get("names") or {}, {}
+        jobs = [(w, w) for w in todo] + [(w, names[w]) for w in todo if names.get(w, w) != w]
         try:
             if model_on_disk(cfg) is False:      # ComfyUI gar nicht erst starten
                 raise RuntimeError(NO_MODEL)
@@ -170,44 +184,125 @@ def draw(plan, style, cfg, base, log=print, tick=None):
                 if not _has_model(model):
                     raise RuntimeError(NO_MODEL)
                 begin, per = time.time(), 0      # per = Sekunden pro Bild, das erste zählt nicht mit (lädt das Modell)
-                for i, what in enumerate(todo):
+                for i, (what, text) in enumerate(jobs):
                     t0 = time.time()
                     if i == 1:
                         begin = t0
                     elif i > 1:
                         per = (t0 - begin) / (i - 1)
-                    total = len(todo)
+                    total = len(jobs)
                     if per:
                         total = min(total, max(AT_LEAST, i + int((BUDGET - (t0 - begin)) / per)))
                     if i >= total:
-                        log(f"    Zeit fürs Zeichnen ist um, {len(todo) - i} weniger wichtige Dinge bleiben weg")
+                        log(f"    Zeit fürs Zeichnen ist um, {len(jobs) - i} weniger wichtige Entwürfe bleiben weg")
                         break
 
                     def waiting(i=i, t0=t0, per=per, total=total):
                         rest = per * (total - i) - (time.time() - t0)
                         say(f"Bild {i + 1} von {total} wird gezeichnet" + (f", noch {_about(rest)}" if per else ""), i / total)
                     waiting()
-                    raw = paths[what] + ".raw"
-                    visuals.comfy_run(flow, {"%PROMPT%": prompt(what, style), "%SEED%": int(_key(what.split(",")[0])[:8], 16), "%WIDTH%": SIZE,
+                    raw, draft = paths[what] + ".raw", f"{paths[what]}.{int(i >= len(todo))}"
+                    visuals.comfy_run(flow, {"%PROMPT%": prompt(text, style), "%SEED%": int(_key(what.split(",")[0])[:8], 16), "%WIDTH%": SIZE,
                                              "%HEIGHT%": SIZE, "%CKPT%": model}, raw, timeout=300, tick=waiting)
                     with Image.open(raw) as img:
                         cut = cutout(img, look.get("thing_border", True))
                     os.remove(raw)
                     if not cut:
-                        log(f"    Leeres Bild weggelassen: {what}")
+                        log(f"    Leeres Bild weggelassen: {text}")
                         continue
-                    cut.save(paths[what] + ".tmp", "PNG")
-                    os.replace(paths[what] + ".tmp", paths[what])
-                    log(f"    Gezeichnet: {what} ({time.time() - t0:.0f} s)")
+                    cut.save(draft, "PNG")
+                    drafts.setdefault(what, []).append(draft)
+                    log(f"    Gezeichnet: {text} ({time.time() - t0:.0f} s)")
         except (OSError, RuntimeError, LookupError, ValueError, TypeError, http.client.HTTPException) as e:     # Video entsteht trotzdem
             log(f"    Eigene Bilder gehen gerade nicht: {e}")
             log("    Das Video zeigt dort stattdessen die Figuren.")
+        _choose(drafts, names, paths, log, say)
     done = {w: p for w, p in paths.items() if os.path.exists(p)}
     for w in paths:       # nicht gezeichnet: lieber ein ähnliches Bild als gar keins
-        near = next((o for o in done if similar(o, w)), None)
+        near = next((o for o in done if o.split(",")[0] == w.split(",")[0]), None) or next((o for o in done if similar(o, w)), None)
         if w not in done and near:
             done[w] = done[near]
     return done
+
+
+def _choose(drafts, names, paths, log, say):
+    """Das Sprachmodell sieht sich die Entwürfe an. Der beste wird behalten, unkenntliche kommen nicht ins Video."""
+    try:
+        if not drafts:
+            return
+        llm.require(None, lambda: say("Bilder werden geprüft", 0.99))      # ein beendetes Sprachmodell startet wieder
+        if not llm.can_see():
+            log("    Das Sprachmodell kann keine Bilder ansehen, die Bilder werden ungeprüft verwendet")
+            for what, files in drafts.items():
+                os.replace(files[0], paths[what])
+            return
+        try:                    # ein ComfyUI, das weiterläuft, soll den Grafikspeicher hergeben
+            visuals._comfy_json("/free", {"unload_models": True, "free_memory": True})
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
+        seen = []
+        for i, (what, files) in enumerate(drafts.items()):
+            def asking(i=i):
+                say(f"Bild {i + 1} von {len(drafts)} wird geprüft", 0.99)
+            asking()
+            seen += [(what, f, _seen(f, asking)) for f in files]
+        marks = _marks([(names.get(w, w), text) for w, _, text in seen], asking)
+        for i, (what, file, text) in enumerate(seen):       # „Fahrrad“ statt „Fahrrad aus Schlamm“: noch einmal genau hinsehen
+            if marks[i] < GOOD and _rather(file, names.get(what, what), text, asking):
+                marks[i] = GOOD
+        for what in drafts:
+            rated = [(mark, f, text) for (w, f, text), mark in zip(seen, marks) if w == what]
+            # gut genug reicht beim ersten: So sehen alle Zustände eines Dings gleich aus
+            mark, best, _ = rated[0] if rated[0][0] >= 8 else max(rated, key=lambda r: r[0])
+            log(f"    Geprüft: {what}: " + ", ".join(f"„{text}“ {m}/10" for m, _, text in rated) + ("" if mark >= GOOD else ", kommt nicht ins Video"))
+            if mark >= GOOD:
+                os.replace(best, paths[what])
+            else:
+                open(paths[what] + ".no", "w").close()
+        llm.unload(log)
+    except llm.LLMError as e:
+        log(f"    Bilder konnten nicht geprüft werden: {e}")
+        for what, files in drafts.items():
+            if os.path.exists(files[0]) and not os.path.exists(paths[what] + ".no"):
+                os.replace(files[0], paths[what])
+    finally:
+        for f in (f for files in drafts.values() for f in files):
+            if os.path.exists(f):
+                os.remove(f)
+
+
+def _picture(file):
+    with Image.open(file) as im:
+        im.thumbnail((448, 448))
+        card = Image.new("RGB", (512, 512), "#dfe6ea")       # wie im Video vor Farbe, der weiße Rand gehört dazu
+        card.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2), im)
+    out = io.BytesIO()
+    card.save(out, "PNG")
+    return [out.getvalue()]
+
+
+def _rather(file, name, text, tick):
+    """Beschreibt der bestellte Name das Bild besser als das, was das Modell zuerst gesehen hat?"""
+    return llm.chat("You look at a picture and answer with one letter.", f"Which words describe this picture better?\nA: {text}\nB: {name}\n"
+                    "Answer only A or B.", max_tokens=5, temperature=0, images=_picture(file), cancelled=tick).strip()[:1].upper() == "B"
+
+
+def _seen(file, tick):
+    """Was zeigt das Bild? Das Modell erfährt nicht, was es sein soll, sonst sieht es zu gern das Gewünschte."""
+    text = llm.chat("You look at a picture and name the object in it in plain words.", LOOK, max_tokens=24, temperature=0, images=_picture(file), cancelled=tick)
+    if "{" in text:      # Werkzeug-Aufruf statt Antwort
+        raise llm.LLMError("Das Sprachmodell beschreibt das Bild nicht")
+    return " ".join(re.sub(r"[|\n.]", " ", text).split())[:80]
+
+
+def _marks(pairs, tick):
+    """[(bestellt, gesehen)] -> Noten 0 bis 10."""
+    marks = {}
+    for a in range(0, len(pairs), 30):
+        lines = "\n".join(f"{i + 1} | {pairs[i][0]} | {pairs[i][1]}" for i in range(a, min(a + 30, len(pairs))))
+        for n, mark in re.findall(r"^\D*(\d+)\s*\|\D*(\d+)", llm.chat(MATCH, lines, max_tokens=400, temperature=0, cancelled=tick), re.M):
+            marks[int(n) - 1] = min(10, int(mark))
+    return [marks.get(i, 0) for i in range(len(pairs))]
 
 
 def _about(seconds):

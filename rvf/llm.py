@@ -7,6 +7,7 @@ benutzt, wenn es in den Einstellungen ausdrücklich gewählt ist; es gibt keinen
 Ist Ollama aus, startet require() den vorhandenen Dienst und stoppt ihn später wieder (rvf/ollama_service.py).
 Vor dem Rendern gibt unload() den Grafikspeicher frei.
 """
+import base64
 import contextlib
 import http.client
 import json
@@ -279,14 +280,14 @@ def unload(log=None, wait=20):
 
 # ---------------------------------------------------------------- Anfragen
 def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=None, cancelled=None, on_wait=None,
-         on_start=None, on_ready=None):
-    """Eine Anfrage -> Text. on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab.
+         on_start=None, on_ready=None, images=()):
+    """Eine Anfrage -> Text. images = PNG-Dateien (bytes), die das Modell ansehen soll, siehe can_see(). on_text(bisheriger Text) für die Live-Anzeige, cancelled() bricht ab.
     on_start() meldet, dass das Modell erst geladen werden muss, on_ready() danach das erste Wort."""
     s = settings()
     _wait_for_gpu(cancelled, on_wait)
     if s["provider"] == "claude":
         require()
-        return _claude(s, system, user, schema, max_tokens)
+        return _claude(s, system, user, schema, max_tokens, images)
     with _CALL:
         api, ticker = require(on_start, cancelled)["api"], None
         service.touch()
@@ -295,7 +296,7 @@ def chat(system, user, schema=None, max_tokens=4000, temperature=1.0, on_text=No
             on_text = _first(lambda: (ticker.ready(), on_ready and on_ready()), on_text)
         try:
             fn = _ollama if api == "ollama" else _openai
-            text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled)
+            text, reason = fn(s, system, user, schema, max_tokens, temperature, on_text, cancelled, *([images] if images else []))
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:300]
             raise LLMError(f"Das lokale Modell meldet einen Fehler: {detail}") from e
@@ -366,10 +367,24 @@ def _strip_thinking(t):
     return t.strip()
 
 
-def _ollama(s, system, user, schema, max_tokens, temperature, on_text, cancelled):
+def can_see():
+    """Kann das eingestellte Modell Bilder ansehen? Im Zweifel nein."""
+    s = settings()
+    if s["provider"] == "claude":
+        return True
+    try:
+        with _open(s["url"] + "/api/show", {"model": s["model"]}) as r:
+            return "vision" in (json.load(r).get("capabilities") or [])
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+
+
+def _ollama(s, system, user, schema, max_tokens, temperature, on_text, cancelled, images=()):
     body = {"model": s["model"], "stream": True, "think": False, "keep_alive": service.KEEP_ALIVE,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "options": {"num_ctx": int(s["num_ctx"]), "num_predict": int(max_tokens), "temperature": temperature}}
+    if images:
+        body["messages"][1]["images"] = [base64.b64encode(i).decode() for i in images]
     if schema:
         body["format"] = schema
     _USED.add((s["url"], s["model"]))
@@ -425,7 +440,7 @@ def _openai(s, system, user, schema, max_tokens, temperature, on_text, cancelled
     return "".join(out), reason
 
 
-def _claude(s, system, user, schema, max_tokens):
+def _claude(s, system, user, schema, max_tokens, images=()):
     import anthropic
 
     cfg = {"effort": "medium"}
@@ -435,7 +450,9 @@ def _claude(s, system, user, schema, max_tokens):
         with anthropic.Anthropic().beta.messages.stream(
                 model=s["claude_model"], max_tokens=max(16000, int(max_tokens)),
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default", output_config=cfg, system=system,
-                messages=[{"role": "user", "content": user}]) as stream:
+                messages=[{"role": "user", "content": [{"type": "image", "source": {
+                    "type": "base64", "media_type": "image/png", "data": base64.b64encode(i).decode()}} for i in images]
+                    + [{"type": "text", "text": user}]}]) as stream:
             resp = stream.get_final_message()
     except anthropic.APIError as e:
         raise LLMError(f"Claude antwortet nicht: {e}") from e

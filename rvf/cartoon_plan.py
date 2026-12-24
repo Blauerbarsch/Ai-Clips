@@ -145,26 +145,30 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
 
 
 REACTIONS = ["Calm", "SmileBig", "Awe", "Concerned", "Fear", "Rage", "Solemn", "Suspicious", "Tired"]
-ORDERS = 2          # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu übersetzt
+ORDERS = 3          # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu übersetzt
+VISIBLE = r"\b(scratch\w*|crack\w*|rust\w*|fire|burn\w*|flames?|mud\w*|holes?|dent\w*)\b"     # Zustände, die das Bild-Modell richtig zeichnet
 DRAWABLE = f"""You prepare orders for an illustrator who draws one single object on an empty white page. The illustrator speaks only
 English, does not know the story and takes every word literally.
 You get the title of a story and numbered items from its scene plan, each with the sentence it belongs to.
 Answer with one line per item, nothing else:
-number | object | state
-- object: 2 to 8 plain English words for one solid thing everybody recognises, with shape, colour and material.
-  Zange = black iron pliers with two long handles. Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps.
-- Say how it LOOKS, not its trade name. First think what the thing really is in this story and at that time, then describe that:
-  Glasmacher-Röhre = long thin straight iron rod with wooden grip. Glasröhre = long thin straight rod of clear glass (a glass tube
-  looks like laboratory equipment). Keep the material the item names. The item decides what is drawn, the sentence only explains it.
-- state: only visible damage or change, 1 to 4 words: broken in two, covered in rust, on fire, dripping wet. Otherwise write -.
-  Never where it is, who holds it, its age or its size.
-- One thing in the story = one object text. When several items are the same thing, only named differently or in another state,
-  copy the object text word for word and change only the state.
-- A detail that is nothing by itself becomes the whole object with a state: Kratzer im Glas = round flat disc of clear glass | deep scratches.
-- An object on or in a person becomes the object alone: Brille auf Gesicht = round glasses with wooden frame.
-- If there is no such object (light, colours, moods, ideas, views, worlds, dust, single dots, blood, places, and people, faces or
-  parts of the body without any object), write - as object, and as state how the main character feels about the sentence,
-  exactly one of: {", ".join(REACTIONS)}. Example: 7 | - | Fear"""
+number | object | common name | state
+- object: 2 to 8 plain English words for ONE solid thing everybody recognises, with shape, colour and material.
+  Scheibe aus Quarz = round flat disc of clear glass. Kohlehaufen = heap of black coal lumps. Zange = pair of black iron pliers.
+- common name: the 1 to 3 words a child would say when it sees that picture: pliers, glass disc, pile of coal.
+- First think what the thing really is in this story and at that time, then say how it LOOKS, no rare trade names:
+  Glasmacher-Röhre = long thin iron pipe with wooden handle | metal pipe. Keep the material the item names.
+  The item decides what is drawn, the sentence only explains it.
+- Only one thing, never two combined and nothing wrapped around, lying on or stuck to something else: take the more important one.
+- Liquids, glue, resin, powder: draw their container. Harz = small clay jar of honey-coloured resin | jar.
+  Not for blood, sweat or tears: those are no object.
+- state: only visible damage, 1 to 4 words: broken in two, deep scratches, covered in rust, on fire. Otherwise write -.
+- One thing in the story = one object text. When several items are the same thing, only named differently, darker, cloudier or
+  damaged, copy object and common name word for word and change only the state.
+- A detail that is nothing by itself becomes the whole object with a state: Kratzer im Glas = round flat disc of clear glass | glass disc | deep scratches.
+- An object on or in a person becomes the object alone: Brille auf Gesicht = round glasses with wooden frame | glasses.
+- If there is no such object (light, colours, moods, ideas, views, worlds, dust, smoke, single dots, blood, places, and people,
+  faces or parts of the body without any object), write - as object and name, and as state how the main character feels about
+  the sentence, exactly one of: {", ".join(REACTIONS)}. Example: 7 | - | - | Fear"""
 
 
 def drawable(plan, texts, log=print, tick=None):
@@ -176,19 +180,28 @@ def drawable(plan, texts, log=print, tick=None):
             todo.setdefault(s["show"], texts[min(s["first_sentence"], len(texts) - 1)])
     if not todo or plan.get("drawable") == ORDERS:
         return plan
-    found, feels, names = {}, {}, list(todo)
+    found, feels, moves, called, names = {}, {}, {}, plan.setdefault("names", {}), list(todo)
     try:
         for a in range(0, len(names), 25):
             part = names[a:a + 25]
             used = list(dict.fromkeys(w.split(",")[0] for w in found.values() if w))
             text = llm.chat(DRAWABLE, f"Story: {texts[0]}\n" + ("Objects so far: " + ", ".join(used) + "\n" if used else "") + "\n"
                             + "\n".join(f"{i + 1} | {w} | {todo[w]}" for i, w in enumerate(part)),
-                            max_tokens=len(part) * 35 + 100, temperature=0.2, cancelled=tick)
-            for m in re.finditer(r"^[^\w|\n]*(\d+)[^\w|\n]*\|([^|\n]*)\|?([^|\n]*)", text, re.M):
+                            max_tokens=len(part) * 45 + 100, temperature=0.2, cancelled=tick)
+            for m in re.finditer(r"^[^\w|\n]*(\d+)[^\w|\n]*\|(.*)", text, re.M):
                 if 0 < int(m[1]) <= len(part):
-                    name, what, state = part[int(m[1]) - 1], _order(m[2]).replace(",", ""), _order(m[3]).replace(",", "")
+                    name, fields = part[int(m[1]) - 1], (m[2].split("|") + ["", ""])[:3]
+                    what, simple, state = (_order(f).replace(",", "") for f in fields)
+                    if re.search(r"\b(dust|particles?)\b", what):
+                        what = ""
+                    feels[name] = (_words(fields[2], REACTIONS) or [""])[0]
+                    # Kaputtes zeigt die Bewegung im Video, „trüb“ oder „schmelzend“ macht das Bild nur unkenntlich
+                    if re.search(r"\b(broken|snapped|shattered)\b", state):
+                        moves[name] = "break"
+                    state = state if re.search(VISIBLE, state) else ""
                     found[name] = f"{what}, {state}" if what and state else what
-                    feels[name] = (_words(m[3], REACTIONS) or [""])[0]
+                    if what:
+                        called[found[name]] = ", ".join(x for x in (simple or what, state) if x)
         plan["drawable"] = ORDERS
     except llm.LLMError as e:
         log(f"    Bildbegriffe fehlen: {e}")
@@ -206,8 +219,8 @@ def drawable(plan, texts, log=print, tick=None):
                 continue
             if last:
                 last = s["show"]
-            if re.search(r",.*\b(broken|snapped)\b", s["show"]) and s.get("show_move", "none") == "none":
-                s["show_move"] = "break"         # das Bild-Modell zeichnet lange Dinge trotzdem ganz
+            if name in moves and s.get("show_move", "none") == "none":
+                s["show_move"] = moves[name]
     gone = [w for w in names if not found.get(w)]
     if gone:
         log("    Nicht als Bild geeignet: " + ", ".join(gone))
