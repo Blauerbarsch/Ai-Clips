@@ -39,6 +39,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
   Abschalten unter Einstellungen, ComfyUI. Braucht ComfyUI und das Bild-Modell (Seite „Einrichtung“), ohne beides kommen wie früher die Figuren. Gezeichnet wird höchstens etwa 3 Minuten, das Wichtigste zuerst, die Restzeit steht in der Anzeige. Danach sieht sich das Sprachmodell die Bilder an, unkenntliche kommen nicht ins Video.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **Presets:** in „Erstellen“ anklicken, „Video erstellen“, fertig: Das lokale Sprachmodell schreibt die Story. Die Presets sind nach Themen sortiert, Stil und Länge wählst du frei dazu (jedes Preset macht einen Vorschlag). Mehrere nacheinander starten geht, sie stellen sich an. Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
+- **Skript-Planer:** Seite „Skripte“, ein Klick, und die gewählte KI schreibt viele Texte auf Vorrat, siehe [Texte auf Vorrat](#texte-auf-vorrat)
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
 - **Story-Quellen:** Presets, eigener Text, die eingebaute Story-Sammlung (58 selbst geschriebene Storys, jede auf Deutsch und Englisch, viele davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
@@ -90,6 +91,16 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).
+
+### Texte auf Vorrat
+Seite **Skripte**: Anzahl (bis 50), KI (lokal oder Claude), Sprache, Länge und Arten von Storys wählen, dann „Texte schreiben“. Die KI
+schreibt die Texte nacheinander, du kannst währenddessen weiterarbeiten.
+- **Themen** wiederholen sich nicht. Sind die Themen eines Presets aufgebraucht oder gibst du einen eigenen Wunsch ein, denkt sich die KI neue aus.
+- **Texte** lesen, ändern, löschen, einzeln oder viele auf einmal als Video starten, einplanen oder in „Erstellen“ öffnen.
+- **Lokal** ist kostenlos. Das Schreiben wartet, solange ein Video entsteht oder ein geplantes dran ist. **Claude** kostet Geld, vorher kommt eine
+  Rückfrage, danach stehen die ungefähren Kosten bei jedem Text.
+- **Anhalten** geht jederzeit. Wird AI Clips zwischendurch beendet, schreibt „Weiter schreiben“ den Rest.
+- Die Texte liegen in `stories/skripte.json` (bleibt beim Aktualisieren erhalten).
 
 ### Videos planen
 Seite **Planer**, oder „Einplanen“ neben „Video rendern“ für den Text, der gerade in „Erstellen“ steht.

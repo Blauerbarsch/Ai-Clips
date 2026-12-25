@@ -259,6 +259,15 @@ class Scheduler:
                 self._left(o) for e in self.data["entries"] if not e["paused"]
                 for o in self._occurrences(e, now, now + (8 * 86400 if e["repeat"] != "once" else 4e9 - now)))
 
+    def turn(self):
+        """Ist jetzt ein geplantes Video dran? Dann soll nichts anderes die Grafikkarte belegen."""
+        with self.lock:
+            if self.data["current"]:
+                return True
+            now = self.now()
+            due = [] if self.settings["paused"] else self._due(now)
+            return bool(due) and not self._time_reason(now, self.estimate(due[0]["entry"]["source"])[0])
+
     # ------------------------------------------------ Dauer schätzen
     def _library(self, src):
         out = [(k, s) for k, s in self.stories.items() if s.get("lang", "en") == src["language"]

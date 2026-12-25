@@ -93,6 +93,8 @@ def lang_code(language, default="en"):
 
 def hooks(job):
     """Rückfragen des Sprachmodells an den Auftrag: abgebrochen? wartet? startet? bereit?"""
+    if hasattr(job, "pause"):       # hier hält noch niemand eine Sperre, also darf gewartet werden
+        job.pause()
     before = getattr(job, "label", "")
     return {"cancelled": job.cancelled, "on_start": lambda: job.step(llm.start_label()),
             "on_ready": lambda: job.step(before if before and not before.startswith(llm.START) else "Schreibe"),

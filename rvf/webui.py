@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, storage, storygen, styles, textapi, textproc, things, thumbs, updater
+from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, skripte, storage, storygen, styles, textapi, textproc, things, thumbs, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -203,6 +203,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             ORDER.append(jid)
         _save_jobs(base)
         Q.put(jid)
+        scripts.used(params)
         return jid
 
     def rendering():
@@ -231,11 +232,20 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
         return any(langs.installed(cfg["global"]["models_dir"], v["package"]) for k, v in langs.VOICES.items()
                    if lang in v["langs"] and voice in ("", k))
 
+    scripts = skripte.Store(base, cfg, submit)
     plan = scheduler.Scheduler(os.path.join(base, "stories", "planer.json"), stories, preset_list,
                                lambda p: submit(p if p.get("make") else check_render(p)), rendering, not_now, check_own,
                                has_voice)
     threading.Thread(target=_worker, args=(base, cfg, stories, plan), daemon=True).start()
     plan.start(JOBS)
+
+    def video_first():
+        """Warum der Skript-Planer mit dem lokalen Modell gerade warten soll."""
+        if rendering():
+            return "Wartet, bis die Videos fertig sind"
+        return "Wartet, weil ein geplantes Video dran ist" if plan.turn() else ""
+
+    scripts.busy = video_first
 
     def plan_view(first, days):
         v = plan.view(first, days)
@@ -393,6 +403,14 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
             if path == "/presets.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "presets_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
+            if path == "/skripte.js":
+                return self._send(200, open(os.path.join(os.path.dirname(__file__), "skripte_ui.js"), encoding="utf-8").read(),
+                                  "text/javascript; charset=utf-8")
+            if path == "/api/skripte":
+                rev = (qs.get("rev") or [""])[0]
+                return self._send(200, scripts.view(int(rev) if rev.isdigit() else None))
+            if path == "/api/skripte/ki":
+                return self._send(200, skripte.engines())
             if path == "/api/sounds":
                 return self._send(200, {"music": [{"id": "music.wav", "name": "Lockerer Comic-Beat"}],
                                         "sfx": [{"id": f"sfx_{k}.wav", "name": v} for k, v in SFX_NAMES.items()
@@ -496,6 +514,11 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     if not self._storage_allowed():
                         return self._send(403, {"error": "nicht erlaubt"})
                     res = presets.handle(path, data, base, cfg)
+                    return self._send(200 if res else 404, res or {"error": "nicht gefunden"})
+                if path.startswith("/api/skripte/"):
+                    if not self._storage_allowed():
+                        return self._send(403, {"error": "nicht erlaubt"})
+                    res = scripts.handle(path[13:], data, check_render)
                     return self._send(200 if res else 404, res or {"error": "nicht gefunden"})
                 if path == "/api/comfy/draw":
                     if not self._storage_allowed():
@@ -628,7 +651,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 if path == "/api/quit":     # Fenster ist zu (launch.py): nur beenden, wenn nichts mehr läuft
                     with LOCK:
                         active = any(j["status"] in ("wartet", "läuft") for j in JOBS.values())
-                    if not self._storage_allowed() or active or setup.busy() or plan.upcoming():
+                    if not self._storage_allowed() or active or setup.busy() or plan.upcoming() or scripts.active():
                         return self._send(409, {"error": "Es läuft noch etwas."})
                     threading.Timer(0.3, lambda: (comfy.stop(cfg), os._exit(0))).start()
                     return self._send(200, {"ok": True})

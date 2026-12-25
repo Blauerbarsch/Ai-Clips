@@ -41,7 +41,7 @@
 
   /* Dieselben Menüs im Dialog des Planers (scheduler_ui.js) */
   Object.assign(MENUS, { "pe-lang": language, "pe-format": MENUS.format, "pe-quality": MENUS.quality, "pe-parts": MENUS.parts, "pe-prof": MENUS.profile,
-    "pe-voice": voiceMenu("pe-lang", "pe-speed"), "pe-pre": { row: (v, t) => window.planPresetRow?.(v) || { label: t } } });
+    "pe-voice": voiceMenu("pe-lang", "pe-speed"), "sk-lang": language, "pe-pre": { row: (v, t) => window.planPresetRow?.(v) || { label: t } } });
 
   const css = document.createElement("style");
   css.textContent = `
