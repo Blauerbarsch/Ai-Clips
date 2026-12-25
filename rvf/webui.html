@@ -64,11 +64,11 @@ textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover
 .screen::before,.screen::after{content:"";position:absolute;inset:0;border-radius:16px;background:var(--pan2);border:3px solid #0d0b09;opacity:0;z-index:-1;transition:transform .2s,opacity .2s}
 .screen[data-n="2"]::after,.screen[data-n="3"]::after{opacity:1;transform:rotate(3.5deg) translateX(5px)}.screen[data-n="3"]::before{opacity:1;transform:rotate(-3.5deg) translateX(-5px)}
 .step{all:unset;box-sizing:border-box;position:absolute;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(13,11,9,.85);color:var(--ink);cursor:pointer;z-index:2}.step:hover{background:var(--acc);color:#17110b}.step:focus-visible{outline:2px solid var(--ink)}#lprev{left:-27px}#lnext{right:-27px}
-.stagename{font:23px/1.1 Comic,system-ui;letter-spacing:.02em;margin-top:14px;text-align:center}.stagetext{font-size:13px;color:#ecdcc8;text-align:center;margin:2px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em;max-width:340px}
+.stagename{font:23px/1.1 Comic,system-ui;letter-spacing:.02em;margin-top:14px;text-align:center}.stagetext{font-size:13px;color:#ecdcc8;text-align:center;line-height:1.4;margin:4px 0 12px;min-height:5.6em;max-width:360px}
 .looks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:330px}
 .look{all:unset;box-sizing:border-box;cursor:pointer;border:2px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:1}.look img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;border-radius:7px}
 .look:hover{border-color:var(--hov)}.look.on{border-color:var(--acc)}.look:focus-visible{outline:2px solid var(--ink)}
-.make{display:flex;flex-direction:column;gap:10px;margin-top:auto}.make .btn{justify-content:center}.make #render{min-height:52px;font-size:17px;font-weight:650;border-radius:13px}.make .two{display:flex;gap:10px}.make .two .btn{flex:1 1 auto;white-space:nowrap;padding:6px 9px}.make .hint,.make .err{margin:0;text-align:center;min-height:0}.make .hint:empty,.make .err:empty{display:none}
+.make{display:flex;flex-direction:column;gap:10px;margin-top:auto}.make .btn{justify-content:center}.make #render{min-height:52px;font-size:17px;font-weight:650;border-radius:13px}.make .two{display:flex;flex-wrap:wrap;gap:10px}.make .two .btn{flex:1 1 auto;white-space:nowrap;padding:6px 9px}.make .hint,.make .err{margin:0;text-align:center;min-height:0}.make .hint:empty,.make .err:empty{display:none}
 .lnk{all:unset;cursor:pointer;color:var(--mut);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--hov)}.lnk:hover{color:var(--ink);text-decoration-color:var(--acc)}.lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .links{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
 /* Listen */
@@ -222,7 +222,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    </div>
    <div class="make"><div class="err" id="err" role="alert"></div>
     <button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg><span id="rendert">Video erstellen</span></button>
-    <div class="two"><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Erst Text ansehen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button></div>
+    <div class="two"><button class="btn" id="ps-write">Erst Text ansehen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button><button class="btn" id="plan">Einplanen</button></div>
     <span class="hint" id="ps-msg" role="status"></span><span class="hint" id="est" role="status"></span></div>
   </div>
  </div>
