@@ -6,7 +6,7 @@ import re
 
 from . import lang as langs
 from . import cliff, llm
-from .storygen import (IDEA_GUIDE, LANGUAGES, OUTLINE, NullJob, _need_beats, ask, ask_json, hooks, lang_code,
+from .storygen import (LANGUAGES, OUTLINE, NullJob, _need_beats, ask, ask_json, hooks, idea_guide, lang_code,
                        style_for, tidy, words_per_second, write_long)
 from .textproc import count_words, pieces, split_sentences, tail
 
@@ -165,7 +165,7 @@ def _retell(job, title, body, lang, extra, target, subreddit=""):
                        "Invent new names, a different place, different jobs or objects and at least one new scene. Keep "
                        "what makes the story work (conflict, twist, payoff). Give a new Reddit-style title, the people and "
                        f"places, and exactly {n} beat{'s' if n > 1 else ''} (one or two sentences each, the resolution "
-                       f"only in the last one). The other fields: {IDEA_GUIDE}", OUTLINE, check=_need_beats)
+                       f"only in the last one). The other fields: {idea_guide()}", OUTLINE, check=_need_beats)
     return outline["title"].strip().strip('"„“” '), write_long(job, outline, target, lang, extra, style=rules)
 
 

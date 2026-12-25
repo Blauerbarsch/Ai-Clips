@@ -14,28 +14,8 @@ RATES = {"piper": {"words": 3.4, "chars": 19.5}, "": {"words": 2.7, "chars": 15.
 SPEED = 1.05             # Tempo der meisten Profile
 LANGUAGES = langs.LLM_NAMES
 
-# „Was wäre, wenn du …“: ein Erzähler spricht die Zuschauer an, die Figuren im Bild reden nicht.
-WHATIF = ("You write funny explainer scripts of the kind 'What if you had to ...', to be read aloud by one narrator in a short video. "
-          "Always present tense, always addressing the viewer directly as 'you' (German: informal 'du', never 'Sie'), never 'I', no "
-          "dialogue lines. Short dry sentences of 5 to 14 words, a joke in every third sentence, understatement, lists of three. "
-          "Structure: the title is the what-if question itself (German: \"Was wäre, wenn du ...?\"). Then a dry joke about how "
-          "unprepared the viewer is, the place and time, three things that are missing, the one advantage the viewer has, a first "
-          "attempt that works a little, a second attempt with real materials step by step, a setback, and as the last sentence an "
-          "open question. Every technical, historical and scientific fact must be true. If you are not sure about a fact, leave it "
-          "out. Never invent numbers. No markdown, no headings, no hashtags, no emojis, no comments about your work. "
-          "The comedy comes from failing at simple things, not from action: no fires, fights, villains or danger of death at the "
-          "end. Never begin more than two sentences in a row with 'you' or 'du'; begin with the place, the thing, the time or the "
-          "other person instead. No feelings like pride or despair, only dry observation. "
-          "In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.\n"
-          "This is the tone (another topic, never reuse its content):\n"
-          "German: „Leider hast du nie richtig zugesehen, wie eine Pizza entsteht. Das Mehl hier ist braun und grob, und ein Teil davon "
-          "ist Stein aus der Mühle. Dann fällt dir ein, dass Hefe das Bier zum Schäumen bringt. Also bittest du den Brauer um den Schaum "
-          "aus seinem Fass. Er hat schon vieles verkauft, aber noch nie den Schaum. Eine Hälfte ist schwarz, die andere ist perfekt. Es "
-          "kostet dich eine Münze und deinen linken Schuh.“\n"
-          "English: \"Sadly, you have never really watched a pizza being made. The flour here is brown and coarse, and some of it is stone "
-          "from the mill. The brewer has sold many things, but never the foam. It costs you one coin and your left shoe.\"")
 def style_for(kind, wish="", language="en"):
-    return WHATIF if kind == "whatif" else ton.reddit(wish, language)
+    return ton.whatif(language) if kind == "whatif" else ton.reddit(wish, language)
 
 
 # Erst die Ideen, dann der Text: Ohne diesen Schritt erzählt ein kleines Modell nur brav nach, was im Wunsch steht.
@@ -47,7 +27,25 @@ OUTLINE = {"type": "object", "properties": {
     "title": {"type": "string"}, "people_and_places": {"type": "string"}, **{k: {"type": "string"} for k in IDEAS},
     "beats": {"type": "array", "items": {"type": "string"}}},
     "required": ["title", "people_and_places", *IDEAS, "beats"], "additionalProperties": False}
-IDEA_GUIDE = " ".join(f"{k}: {v}." for k, v in IDEAS.items())
+# „Was wäre, wenn“ hat keinen Gegner, sondern eine Aufgabe, an der alles schiefgeht.
+TASK = "what the viewer (you) has to do there, and which ordinary thing is missing for it"
+
+
+def idea_guide(kind="reddit"):
+    return " ".join(f"{k}: {TASK if kind == 'whatif' and k == 'conflict' else v}." for k, v in IDEAS.items())
+
+
+# Womit ein Entwurf besser wird, für ganze Storys und einzelne Abschnitte
+CHECKS = ("Read it like a viewer who hears it only once, then write the final version:\n"
+          "1. Where the viewer would ask 'why?' or 'who?', give the reason in a few words. Cut whatever does not belong to the "
+          "conflict.\n"
+          "2. Replace reported speech and general statements ('he complained', 'it does not work well') with what exactly was said, "
+          "done or seen.\n"
+          "3. Turn the flattest sentences into the best lines of the story, in the tone of the example.\n"
+          "4. Rhythm like the example: two or three flowing sentences linked by 'but', 'so' or 'because', then one very short one. Never "
+          "three short sentences in a row, never two in a row that begin with the same word. A new paragraph before every turn.\n")
+CLIFF = ("What happens at the cliffhanger is real and has consequences. It is never a false alarm ('it was only ...'), "
+         "and the answer makes things worse or turns them upside down. Finish the sentence before you stop.")
 
 
 def _engine(voice):
@@ -149,19 +147,24 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=""
         per = max(40, goals[i] - have if goals[i] else round((main - have) / (len(beats) - i)))   # gleicht frühere Längen aus
         end = ("Stop after this section, do not end the story yet." if not last else
                "End the post here, before anything is resolved: the author asks the readers for their judgement. Do not "
-               "write any edit or update yet." if epilogue else "Bring the story to a satisfying end.")
+               "write any edit or update yet." if epilogue else "Bring the story to its end. The last line is a punchline or an "
+               "image that picks up a detail from the beginning, never a moral, a lesson or a general question.")
         part_end = parts > 1 and not last and (i + 1) % each == 0
         if part_end:
             end = (f"This section is the end of episode {round((i + 1) / each)}. End it on a cliffhanger: the last sentence opens "
-                   "a question, a danger or a discovery, and you stop BEFORE the answer. Do not announce another part.")
+                   "a question, a danger or a discovery, and you stop BEFORE the answer. Do not announce another part. " + CLIFF)
         user = head
         if body:
             user += f"The story so far ends like this:\n...{tail(body, 130)}\n\n"
         user += (f"Now write ONLY section {i + 1} ({beat}), about {per} words. "
                  + ("Start with the hook. " if i == 0 else
-                    "Start with the answer to the cliffhanger. Tell only new things, never reuse an earlier sentence. "
+                    "Start with the answer to the cliffhanger. " + CLIFF + " Tell only new things, never reuse an earlier sentence. "
                     if parts > 1 and i % each == 0 else "Continue seamlessly, do not repeat or summarise. ") + end)
-        body = _join(body, _sized(job, user, per, body, style))
+        part = _sized(job, user, per, body, style)
+        if words <= SHARPEN_MAX:
+            job.step(f"Schärfe die Pointen {i + 1} von {total}", i + 0.5, total)
+            part = _sharpen_section(job, user, part, per, body, style)
+        body = _join(body, part)
         job.show(body)
     if epilogue:
         job.step(f"Schreibe Abschnitt {total} von {total}", total - 1, total)
@@ -177,40 +180,55 @@ def write_long(job, outline, words, language, extra="", epilogue=False, style=""
     return body
 
 
-def _ideas(job, style, idea):
-    """Der Plan für eine kurze Story: wenige Zeilen, die der Schreibschritt danach umsetzt."""
+SHARPEN_MAX = 900       # Wörter: bei längeren Storys würde das Schärfen zu lange dauern
+
+
+def _sharpen_section(job, user, draft, words, before, style):
+    new = ask(job, style, f"{user}\n\nThis is your first draft of the section:\n<text>\n{draft}\n</text>\n\n{CHECKS}"
+              f"Keep the plot. Write about {words} words. Answer only with the section.", words, prefix=before + "\n\n" if before else "")
+    new = re.sub(r"</?text>", "", new).strip()
+    return new if 0.75 * words <= count_words(new) <= 1.25 * words else draft
+
+
+def _ideas(job, style, idea, kind="reddit", steps=3):
+    """Der Plan für eine Story: wenige Zeilen, die der Schreibschritt danach umsetzt. {} ohne brauchbare Antwort."""
     job.step("Sammle Ideen")
     text, three = {"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}
     fields = {"conflict": text, "escalation": three, "endings": three, "best_ending": {"type": "integer", "enum": [1, 2, 3]},
               "opening_line": text, "last_line": text}          # in dieser Reihenfolge: erst die Handlung, dann die Sätze
+    if kind == "whatif":        # der Witz entsteht aus echtem Wissen und aus den Leuten, die zuschauen
+        fields = {"facts": three, "locals": text, **fields, "escalation": {**three, "minItems": steps, "maxItems": steps}, "title": text}
+        del fields["last_line"]                                 # die Pointe ergibt sich hier aus dem Ende
+        guide = ("facts: three true and well-known facts about the topic that you are completely sure of, among them how it really works "
+                 "with simple means. locals: two people of that place with name and job, and the one stubborn opinion each of them has. "
+                 f"conflict: {TASK}. escalation: {steps} everyday mishaps while building it, each one follows from a fact or from what one of "
+                 "the locals does with it. endings: three different ways in which the finished thing is used for something completely "
+                 "wrong or helps the wrong person. title: the what-if question.")
+    else:
+        guide = (f"conflict: {IDEAS['conflict']}. escalation: three events, each one is the logical result of the one before and turns "
+                 "the situation around. endings: three different endings that follow from the conflict.")
     schema = {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
     try:
         data = ask_json(job, style, f"{idea}\n\nDo not write the story yet. First collect the ideas that make it worth watching, one "
-                        f"short sentence each, in the language of the story. conflict: {IDEAS['conflict']}. escalation: three events, "
-                        "each one is the logical result of the one before and turns the situation around. endings: three different "
-                        "endings that follow from the conflict. best_ending: the number of the ending that is the most surprising and "
-                        f"still needs no explanation. opening_line: {IDEAS['opening_line']}. last_line: the last sentence of that ending, "
-                        "short, something from the beginning comes back in it. Stay with the topic of the wish. Everything must be easy to "
-                        "picture and could happen in real life, unless the wish says otherwise.", schema, max_tokens=900, temperature=0.7)
+                        f"short sentence each, in the language of the story. {guide} best_ending: the number of the ending that is the most "
+                        f"surprising and still needs no explanation. opening_line: {IDEAS['opening_line']}. "
+                        + ("" if kind == "whatif" else f"last_line: {IDEAS['last_line']}. ") + "Stay with the topic of the wish. Everything must "
+                        "be easy to picture and could happen in real life, unless the wish says otherwise.", schema, max_tokens=1200,
+                        temperature=0.7)
         data["ending"] = data["endings"][int(data["best_ending"]) - 1]
     except (llm.Cancelled, llm.Unavailable):
         raise
     except (llm.LLMError, IndexError, TypeError, ValueError):        # ohne Ideen geht es auch
-        return ""
-    return _plan_text(data)
+        return {}
+    return data
 
 
 def _sharpen(job, form, title, body, language, words, parts=1):
     """Zweiter Blick mit den Augen der Zuschauer: unklare Stellen klären, flache Sätze durch Szene und Pointe ersetzen."""
     job.step("Schärfe die Pointen")
     user = (f"Language: {LANGUAGES[language]}\nThis is a first draft:\n<text>\n{title}\n\n{body}\n</text>\n\n"
-            "Read it like a viewer who hears it only once, then write the final version:\n"
-            "1. Where the viewer would ask 'why?' or 'who?', give the reason in a few words. Cut whatever does not belong to the "
-            "conflict.\n"
-            "2. Replace reported speech and general statements ('he complained', 'I was rude') with what exactly was said or done.\n"
-            "3. Turn the flattest sentences into the best lines of the story, in the tone of the example.\n"
-            "4. The ending follows from the conflict, and the last line lands.\n"
-            + (f"5. The story is shown in {parts} episodes of equal length. Each one but the last stops at an open question.\n" if parts > 1
+            f"{CHECKS}5. The ending follows from the conflict. The last line is a punchline or an image, never a moral or a lesson.\n"
+            + (f"6. The story is shown in {parts} episodes of equal length. Each one but the last stops at an open question. {CLIFF}\n" if parts > 1
                else "")
             + f"Keep the plot. Write about {words} words. Same answer format.")
     try:
@@ -223,7 +241,7 @@ def _sharpen(job, form, title, body, language, words, parts=1):
 
 def _plan_text(d):
     """Die Ideen als Notiz für den Schreibschritt."""
-    keys = [("Conflict", "conflict"), ("What happens", "escalation"), ("Ending", "ending"),
+    keys = [("Facts", "facts"), ("People", "locals"), ("Conflict", "conflict"), ("What happens", "escalation"), ("Ending", "ending"),
             ("First sentence", "opening_line"), ("Last sentence", "last_line")]
     lines = [f"- {name}: {' / '.join(map(str, v)) if isinstance(v, list) else v}" for name, k in keys if (v := d.get(k))]
     return "Notes for the plot. Do not copy their wording: play them out as scenes in spoken language, with short direct "\
@@ -246,7 +264,7 @@ def _sized(job, user, words, before, style):
 
 
 PROOF = ("You are a careful proofreader and native speaker. Correct spelling, grammar, wrong or invented words, stray "
-         "letters from other alphabets and sentences that say the opposite of what is meant. If a "
+         "letters from other alphabets, wrong negations (German: 'keinen Millimeter', never 'nicht ein Millimeter') and sentences that say the opposite of what is meant. If a "
          "listener could not follow why something happens, make that sentence clear. If nobody would say a phrase "
          "that way, replace the whole phrase with what people really say. Change nothing else: same story, same order, same paragraphs, same length. "
          "Answer only with the corrected text.")
@@ -403,18 +421,17 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
             body = proofread(job, body, language)
         return latin(title, language), body
 
-    if words <= (300 if llm.is_local() else 4000) and not epilogue:
+    # „Was wäre, wenn“ wird Abschnitt für Abschnitt witziger, in einem Rutsch zählt das Modell nur auf, was passiert.
+    if words <= ((180 if kind == "whatif" else 300) if llm.is_local() else 4000) and not epilogue:
         form = (f"{style}\nAnswer format: the title on the first line (one sentence, at most {title_words} words), then an empty "
                 "line, then the story.")
         if parts > 1:
             idea += (f" Each of the {parts} episodes has about {round(words / parts)} words; the last sentence of an episode opens a "
-                     "question or a danger, and the answer comes in the next one. Do not number or announce the episodes.")
-        if kind == "reddit":
-            idea = f"{idea}\n\n{_ideas(job, style, idea)}".strip()
+                     "question or a danger, and the answer comes in the next one. Do not number or announce the episodes. " + CLIFF)
+        idea = f"{idea}\n\n{_plan_text(_ideas(job, style, idea, kind))}".strip()
         job.step("Schreibe Story")
         best = split_title(ask(job, form, idea, words))
-        if kind == "reddit":
-            best = _sharpen(job, form, *best, language, words, parts)
+        best = _sharpen(job, form, *best, language, words, parts)
         for _ in range(2):                  # höchstens zweimal nachbessern, der beste Versuch gewinnt
             r = ratio(*best)
             if 0.88 <= r <= 1.1:
@@ -430,21 +447,31 @@ def write_story(prompt, seconds_total, parts=1, language="English", channel="", 
                 again = tuple(re.sub(r"</?text>", "", t).strip() for t in again)
                 best = min(best, again, key=lambda b: abs(ratio(*b) - 1))
         return finish(*best)
-    size = 420 if llm.is_local() else 1500
+    size = (180 if kind == "whatif" else 420) if llm.is_local() else 1500
     n = max(1, round(words * (0.72 if epilogue else 1) / size))
     if parts > 1:                       # Abschnitte passend zu den Parts, damit die Cliffhanger stimmen
         n = parts * max(1, round(words / parts / size))
     n = max(n, 2)
+    if kind == "whatif":
+        job.step("Sammle Ideen", 0, n)
+        data = _ideas(job, style, idea, kind, max(3, n))
+        if data:
+            steps = data.pop("escalation")
+            beats = [" Then: ".join(steps[round(len(steps) * i / n):round(len(steps) * (i + 1) / n)]) for i in range(n)]
+            beats[-1] += f" The end: {data['ending']}"
+            return finish(data["title"].strip().strip('"„“” '),
+                          write_long(job, {**data, "people_and_places": data.pop("locals"), "beats": beats}, words, language, extra,
+                                     False, style, parts))
     job.step("Plane den Ablauf", 0, n + epilogue)
     end = ("the last beat ends unresolved with the question to the readers; the resolution comes later in an update"
            if epilogue else "the resolution only in the last beat")
     episodes = "" if parts < 2 else (f" The {n} beats form {parts} episodes of {n // parts} each. The last beat of every episode except "
                                      "the last one ends on a cliffhanger: something is discovered, goes wrong or is about to happen, "
-                                     "and the outcome comes only in the next beat.")
+                                     f"and the outcome comes only in the next beat. {CLIFF}")
     outline = ask_json(job, style, f"{idea}\n\nDo not write the story yet. Plan it: the title (one sentence, at most {title_words} words), the people "
                        f"and places (names, ages, roles), and exactly {n} beats. Each beat is one or two sentences on "
                        f"what happens. Every beat turns the situation around ('but', 'so', never 'and then'), with rising tension and {end}.{episodes}\n"
-                       f"The other fields: {IDEA_GUIDE}", OUTLINE, check=_need_beats)
+                       f"The other fields: {idea_guide(kind)}", OUTLINE, check=_need_beats)
     outline["beats"] = [b for b in outline["beats"] if b.strip()][:n]
     return finish(outline["title"].strip().strip('"„“” '), write_long(job, outline, words, language, extra, epilogue, style, parts))
 

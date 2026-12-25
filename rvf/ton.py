@@ -76,10 +76,63 @@ So that night I stood at the window myself. Just the wall, just my reflection. I
 
 She laughed. "See, Daddy?" she said. "He always starts before you do." """.strip()
 
+# „Was wäre, wenn du …“: ein Erzähler spricht die Zuschauer an, die Figuren im Bild reden nicht.
+WHATIF = ("You write funny explainer stories of the kind 'What if you had to ...', performed aloud by one cheeky narrator in a short "
+          "video. Viewers swipe away as soon as a sentence is boring, sounds like a textbook or is hard to follow.\n"
+          "Form: present tense, addressing the viewer as 'you' (German: informal 'du', never 'Sie'), never 'I'. The title is the "
+          "what-if question itself (German: \"Was wäre, wenn du ...?\"). The first sentence does not repeat it, it already names the "
+          "first problem.\n"
+          "Plot: everything is caused by what happened just before ('but', 'so'). You try to do something simple with what there is, "
+          "it goes wrong for a reason, and the solution causes the next problem. One or two local people with a name or a job watch, "
+          "misunderstand and react with perfect logic of their own.\n"
+          "Humour: cheeky and dry, at the expense of the viewer and the locals. Exact details, understatement, reactions that miss the "
+          "point, and one small detail that comes back changed in the last line. Never explain a joke, no puns, no random nonsense.\n"
+          "An episode stops right when somebody does something with the thing that nobody planned.\n"
+          "Rhythm: spoken language. Two or three flowing sentences of 8 to 18 words, linked by 'but', 'so' or 'because', then one very "
+          "short one that lands the joke. Never begin two sentences in a row with the same word, and "
+          "begin only every fourth sentence with 'you' or 'du'. A new paragraph before every turn.\n"
+          "Facts: every technical, historical and scientific fact must be true. If you are not sure, leave it out. Never invent "
+          "numbers about history or science. Objects do not vibrate, glow or move by themselves.\n"
+          "Ending: the attempt works, but only half, and somebody pays for it in a harmless way. The last line is a punchline. No moral, "
+          "no lesson, no praise for science or friendship, no question to the viewers.\n"
+          "Never an adventure: no storms, shipwrecks, fires, fights or deaths. Trouble is small, exact and embarrassing. No markdown, no headings, no hashtags, no emojis, no comments about your work. In German: "
+          "natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.\n")
+WHATIF_DE = """Im Dorf gibt es alles für deine Pizza. Außer Tomaten. Die wachsen gerade in Amerika, und von Amerika hat hier noch niemand gehört.
+
+Also Pizza ohne Tomaten. Das Mehl ist braun und grob, und ein bisschen Mühlstein ist auch drin. Gut für die Zähne, sagt der Müller. Er hat noch vier.
+
+Fehlt nur die Hefe. Kennt keiner. Aber auf dem Bier schwimmt Schaum, und der bringt Teig zum Aufgehen. Du fragst den Brauer, ob du den Schaum haben kannst. Nur den Schaum. Da holt er seine Frau, damit sie das auch hört.
+
+Der Teig geht auf, der Käse kommt drauf, und das ganze Dorf steht vor dem Ofen. Leider hat der Ofen keinen Schalter. Eine Hälfte ist schwarz.
+
+Die andere Hälfte probiert der Müller. Er kaut sehr lange, nickt und spuckt etwas in seine Hand.
+
+Jetzt hat er noch drei."""
+WHATIF_EN = """The village has everything you need for a pizza. Except tomatoes. Those are growing in America right now, and nobody here has heard of America.
+
+So, pizza without tomatoes. The flour is brown and coarse, with a bit of millstone in it. Good for your teeth, says the miller. He has four left.
+
+Only the yeast is missing. Never heard of it. But there is foam on the beer, and foam makes dough rise. You ask the brewer if you can have the foam. Just the foam. He goes and gets his wife, so that she can hear this too.
+
+The dough rises, the cheese goes on top, and the whole village is standing around the oven. Sadly, the oven has no switch. One half is black.
+
+The miller tries the other half. He chews for a very long time, nods and spits something into his hand.
+
+Now he has three."""
+
 _SERIOUS = re.compile(r"grusel|horror|unheimlich|creepy|scary|spooky|eerie|letsnotmeet|nosleep|glitch_in_the_matrix|thetruthishere|"
                       r"(?-i:\b(?:ernst|ernste[nrsm]?|Ernste[nrs]?)\b)|\bserious|traurig|\bsad\b|tragisch|tragic|\brührend|emotional|"
                       r"ohne (?:humor|witz)|nicht (?:lustig|witzig)|not funny", re.I)
 _FUNNY = re.compile(r"(?<!nicht )(?:lustig|witzig)|(?<!ohne )humor|(?<!not )\bfunny|comedy|komisch", re.I)
+
+
+def _with_example(rules, example):
+    return (f"{rules}This is the tone and the rhythm (another topic, never reuse its sentences, names, objects or jokes):\n"
+            f"<example>\n{example}\n</example>")
+
+
+def whatif(language="en"):
+    return _with_example(WHATIF, WHATIF_DE if language == "de" else WHATIF_EN)
 
 
 def reddit(wish="", language="en"):
@@ -89,5 +142,4 @@ def reddit(wish="", language="en"):
         example = FUNNY_DE if funny else SERIOUS_DE
     else:
         example = FUNNY_EN if funny else SERIOUS_EN
-    return (STYLE + (HUMOR if funny else SERIOUS) + "This is the tone and the rhythm (another topic, never reuse its sentences, "
-            f"names, objects or jokes):\n<example>\n{example}\n</example>")
+    return _with_example(STYLE + (HUMOR if funny else SERIOUS), example)

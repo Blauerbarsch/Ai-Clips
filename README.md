@@ -139,6 +139,7 @@ mit OpenAI-kompatibler Schnittstelle gehen auch, dort muss man das Modell aber s
 Das Sprachmodell sammelt erst Ideen (Streitpunkt, drei Wendungen, Überraschung, erster und letzter Satz) und schreibt dann danach.
 Ton und Beispiele stehen in `rvf/ton.py`: normalerweise trockener Humor, bei Grusel und ernsten Themen Spannung ohne Witze. Umstellen geht
 im eigenen Wunsch, zum Beispiel mit „lustig“, „ernst“, „gruselig“ oder „ohne Humor“.
+Bei „Was wäre, wenn“ kommen zuerst drei Tatsachen und zwei Leute von dort dazu, danach wird jeder Abschnitt einzeln geschrieben und geschärft.
 
 ### Presets
 Die eingebauten Presets stehen in `rvf/presets.py`, eigene in `stories/presets.json` (bleibt beim Aktualisieren erhalten). Ein eigenes Preset

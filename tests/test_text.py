@@ -545,6 +545,8 @@ class Cliffhanger(Base):
             if d.get("format"):
                 return json.dumps({"title": "Ein Titel für alle", "people_and_places": "Ich", **dict.fromkeys(storygen.IDEAS, "Kaktus"), "beats": ["a", "b", "c"]})
             u = d["messages"][1]["content"]
+            if "first draft of the section" in u:
+                return auto_reply(d)
             if "Now write ONLY" in u:
                 asked.append((("End it on a cliffhanger" in u.split("Now write ONLY")[1]), int(re.search(r"about (\d+) words", u.split("Now write ONLY")[1])[1])))
                 return "wort " * (asked[-1][1] - 1) + "Ende."
@@ -557,6 +559,25 @@ class Cliffhanger(Base):
             each = sum(w for _, w in asked) / 3
             self.assertAlmostEqual(asked[0][1], each, delta=5)       # Part und Abschnitt enden zusammen
             self.assertAlmostEqual(asked[1][1], each, delta=5)
+
+    def test_what_if_is_written_from_facts_and_people(self):
+        asked = []
+
+        def reply(d):
+            u = d["messages"][1]["content"]
+            if d.get("format"):
+                return json.dumps({"facts": ["f1", "f2", "f3"], "locals": "Björn", "conflict": "k", "escalation": ["e1", "e2", "e3"],
+                                   "endings": ["x", "Türstopper", "z"], "best_ending": 2, "opening_line": "o", "title": "Was wäre, wenn?"})
+            if "Now write ONLY" in u and "first draft" not in u:
+                asked.append(u.split("Now write ONLY")[1])
+                self.assertIn("- Facts: f1 / f2 / f3", u)
+                return "wort " * 150 + "Ende."
+            return auto_reply(d)
+        FakeOllama.reply = staticmethod(reply)
+        title, _ = storygen.write_story("Kompass", 120, 2, "de", kind="whatif")
+        self.assertEqual((title, len(asked)), ("Was wäre, wenn?", 2))
+        self.assertTrue("e1" in asked[0] and "cliffhanger" in asked[0] and "Türstopper" not in asked[0])
+        self.assertTrue("e3" in asked[1] and "Türstopper" in asked[1] and "e1" not in asked[1])
 
 
 if __name__ == "__main__":
