@@ -1,37 +1,46 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>AI Clips</title>
 <link rel="icon" href="/icon.png"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{color-scheme:dark;--bg:#0f1115;--pan:#161920;--pan2:#1c2029;--line:#262b35;--ink:#ebe8e1;--mut:#8f939c;--dim:#60656f;--acc:#e8742a;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#3a404c;--tileo:#2a1d12;--tileb:#151f3a;--off:#2b303b}
+:root{color-scheme:dark;--bg:#15120f;--pan:#1f1b17;--pan2:#2a251f;--line:#38312a;--ink:#f4ede3;--mut:#b0a596;--dim:#958a7c;--acc:#f27d2f;--ok:#3fb67a;--warn:#e0b341;--bad:#e5534b;--blue:#6b97f2;--hov:#5a4f43;--tileo:#3a2413;--tileb:#1d2740;--off:#443c33}
 *{box-sizing:border-box}[hidden]{display:none!important}html{height:100%}body{margin:0;min-height:100%}
-body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink);display:flex}
+@font-face{font-family:Comic;src:url(/media/sounds/luckiest.woff2) format("woff2");font-display:swap}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Inter,sans-serif;background:var(--bg);color:var(--ink)}
 a{color:var(--acc)}input[type=checkbox]{accent-color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-/* Seitenleiste */
-nav{width:220px;flex:none;background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:2px;height:100vh;position:sticky;top:0;overflow-y:auto}
-.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}.brand img{width:36px;height:36px;border-radius:9px}
-.brand b{font-size:18px;display:block;line-height:1.1}.brand small{font-size:12px;color:var(--mut)}
-.grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:14px 10px 6px}
-nav button{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--mut);cursor:pointer}
-nav button:hover{color:var(--ink);background:var(--pan2)}nav button.on{background:var(--pan2);color:var(--ink)}nav button.on svg{color:var(--acc)}
-nav button:focus-visible{outline:2px solid var(--acc)}
-.cnt{margin-left:auto;background:var(--acc);color:#17110b;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px}
-.navfoot{margin-top:auto;padding:10px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--dim);margin-right:7px}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+/* Kopfleiste: vier Bereiche und das Zahnrad, darunter die Unterseiten des offenen Bereichs */
+.top{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.top1{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;height:60px;padding:0 24px}
+.brand{all:unset;display:flex;gap:10px;align-items:center;cursor:pointer;justify-self:start;font:22px/1 Comic,system-ui;letter-spacing:.02em;white-space:nowrap}.brand img{width:34px;height:34px;border-radius:9px}.brand span{padding-top:5px}
+nav{display:flex;gap:4px}
+nav button,.gear{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;color:var(--mut);cursor:pointer;font-weight:550;white-space:nowrap}
+nav button:hover,.gear:hover{color:var(--ink);background:var(--pan)}nav button.on,.gear.on{background:var(--pan2);color:var(--ink)}nav button.on svg,.gear.on svg{color:var(--acc)}
+nav button:focus-visible,.gear:focus-visible,.brand:focus-visible,.sub button:focus-visible,.fh:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.topr{justify-self:end;display:flex;align-items:center;gap:8px}.gear{position:relative;padding:0 11px}.gear svg.i{width:21px;height:21px}
+.top:has(#scnt:not([hidden]),#ucnt:not([hidden])) .gear::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+.sub{display:flex;gap:22px;padding:0 24px;max-width:1228px;margin:0 auto;overflow-x:auto;scrollbar-width:none}.sub[hidden]{display:none}
+.sub button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:42px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}.sub button:hover{color:var(--ink)}.sub button.on{color:var(--ink);border-color:var(--acc)}
+.cnt{background:var(--acc);color:#17110b;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--dim);margin-right:7px;flex:none}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Hauptbereich */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 28px;background:var(--bg);border-bottom:1px solid var(--line)}
-header h1{font-size:20px;margin:0;font-weight:650}.sp{flex:1}
-.pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut);display:flex;align-items:center;background:var(--pan)}
-.content{padding:24px 28px 32px;max-width:1180px;width:100%;flex:1}
+.main{min-width:0;display:flex;flex-direction:column;min-height:100vh}.sp{flex:1}
+.pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut);display:flex;align-items:center;background:var(--pan)}#p-srv{display:none}#p-srv:has(.bad){display:flex;color:var(--ink);border-color:var(--bad)}
+.content{padding:24px 24px 32px;max-width:1228px;width:100%;margin:0 auto;flex:1}
+/* Klapp-Zeile: links der Name, rechts was gerade gilt. Klick öffnet die Felder. Markup: .fold > button.fh[aria-expanded] + .fb */
+.folds{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--pan);overflow:hidden}.fold+.fold{border-top:1px solid var(--line)}
+.fh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 16px;cursor:pointer}.fh:hover{background:var(--pan2)}.fh:focus-visible{outline-offset:-2px;border-radius:14px}
+.fh b{font-weight:600;flex:none}.fh em{flex:1;min-width:0;font-style:normal;font-size:14px;color:var(--mut);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh::after{content:"";width:7px;height:7px;flex:none;border:solid var(--mut);border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.fh[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg);border-color:var(--acc)}
+.fb{padding:2px 16px 16px}.fh[aria-expanded=false]+.fb{display:none}.fb>label:first-child,.fb>.row>div>label,.fb>.row3>div>label{margin-top:4px}
 section.page{display:none}section.page.on{display:block}
-h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:30px 0 12px}h2:first-child{margin-top:0}
+h2{font-size:17px;font-weight:650;color:var(--ink);margin:32px 0 12px}h2:first-child{margin-top:0}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px}
 .grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.row3.fit{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 textarea,select,input[type=text],input[type=number],input[type=password]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:36px}
-select{-webkit-appearance:none;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238f939c' stroke-width='1.8'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}select:disabled{opacity:.5}
+select{-webkit-appearance:none;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23b0a596' stroke-width='1.8'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}select:disabled{opacity:.5}
 textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover{border-color:var(--hov)}
 .btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:inherit;font-weight:550;cursor:pointer}
 .btn:hover{border-color:var(--hov)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#17110b}.btn:disabled{opacity:.5;cursor:default}
@@ -41,13 +50,25 @@ textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover
 .hint{font-size:13px;color:var(--mut)}.tiny{font-size:12px;color:var(--dim)}
 .err{color:var(--bad);font-size:13px;margin-top:8px;min-height:1em}
 .actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
-/* Look-Auswahl */
-.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.look{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
-.look:hover{border-color:var(--hov)}.look.on{border-color:var(--acc)}
-.look video,.look img{width:100%;aspect-ratio:9/12;object-fit:cover;display:block;background:#000}
-.look span{padding:7px 9px;font-size:13px;font-weight:600}.look.on span{color:var(--acc)}
-.look em{display:block;font-style:normal;font-size:11px;font-weight:500;color:#e0b25a;margin-top:2px}
+/* Erstellen: links die Story, in der Mitte die Bühne mit dem Stil, rechts die übrigen Einstellungen */
+.studio{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.85fr) minmax(300px,.8fr);gap:16px}
+.st-story,.st-set{display:flex;flex-direction:column;min-width:0}.st-set{gap:12px}
+.stage{display:flex;flex-direction:column;align-items:center;min-width:0;border-radius:18px;padding:16px;position:relative;isolation:isolate;overflow:hidden;background:#4f270c}
+/* Strahlen und Rasterpunkte wie in den Videos */
+.stage::before{content:"";position:absolute;inset:-40%;z-index:-1;background:radial-gradient(circle,rgba(0,0,0,.2) 1.6px,transparent 1.9px) 0 0/11px 11px,repeating-conic-gradient(from 4deg at 50% 45%,#653311 0 10deg,#4f270c 10deg 20deg)}
+.screenbox{flex:1;width:100%;min-height:150px;container-type:size;display:flex;align-items:center;justify-content:center}
+.screen{--ar:.5625;isolation:isolate;position:relative;width:min(100cqw - 56px,calc((100cqh - 14px)*var(--ar)));aspect-ratio:var(--ar);transition:width .2s}
+.screen>img,.screen>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%;border-radius:16px;border:3px solid #0d0b09;background:#000;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.screen::before,.screen::after{content:"";position:absolute;inset:0;border-radius:16px;background:var(--pan2);border:3px solid #0d0b09;opacity:0;z-index:-1;transition:transform .2s,opacity .2s}
+.screen[data-n="2"]::after,.screen[data-n="3"]::after{opacity:1;transform:rotate(3.5deg) translateX(5px)}.screen[data-n="3"]::before{opacity:1;transform:rotate(-3.5deg) translateX(-5px)}
+.step{all:unset;box-sizing:border-box;position:absolute;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(13,11,9,.85);color:var(--ink);cursor:pointer;z-index:2}.step:hover{background:var(--acc);color:#17110b}.step:focus-visible{outline:2px solid var(--ink)}#lprev{left:-27px}#lnext{right:-27px}
+.stagename{font:23px/1.1 Comic,system-ui;letter-spacing:.02em;margin-top:14px;text-align:center}.stagetext{font-size:13px;color:#ecdcc8;text-align:center;margin:2px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em;max-width:340px}
+.looks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:330px}
+.look{all:unset;box-sizing:border-box;cursor:pointer;border:2px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:1}.look img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;border-radius:7px}
+.look:hover{border-color:var(--hov)}.look.on{border-color:var(--acc)}.look:focus-visible{outline:2px solid var(--ink)}
+.make{display:flex;flex-direction:column;gap:10px;margin-top:auto}.make .btn{justify-content:center}.make #render{min-height:52px;font-size:17px;font-weight:650;border-radius:13px}.make .two{display:flex;gap:10px}.make .two .btn{flex:1 1 auto;white-space:nowrap;padding:6px 9px}.make .hint,.make .err{margin:0;text-align:center;min-height:0}.make .hint:empty,.make .err:empty{display:none}
+.lnk{all:unset;cursor:pointer;color:var(--mut);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--hov)}.lnk:hover{color:var(--ink);text-decoration-color:var(--acc)}.lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.links{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
 /* Listen */
 .list{display:flex;flex-direction:column;gap:12px}
 .li{display:flex;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -56,6 +77,8 @@ textarea{resize:vertical;line-height:1.5}textarea:hover,select:hover,input:hover
 .tag{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--pan2);color:var(--mut);border:1px solid var(--line)}
 .st-fertig{color:var(--ok)}.st-Fehler{color:var(--bad)}.st-läuft{color:var(--warn)}.st-wartet{color:var(--blue)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.chips button{all:unset;cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px;color:var(--mut)}.chips button.on{border-color:var(--acc);color:var(--ink)}
+/* in einer Klapp-Zeile keine Kästen im Kasten */
+.fb .li{background:none;border:0;padding:0}.fb .list{gap:16px}
 /* Bibliothek */
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .vid{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
@@ -82,23 +105,27 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 .ops button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;box-sizing:border-box}
 .ops button:hover{border-color:var(--hov)}.ops button.on{border-color:var(--acc)}.ops b{display:block;font-size:14px}.ops button.on b{color:var(--acc)}.ops span{font-size:12px;color:var(--mut)}
 .ops button:focus-visible{outline:2px solid var(--acc)}
-#ps-tip[hidden]{display:none!important}#ps-list h3{grid-column:1/-1;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--ink)}#ps-list h3:first-child{margin-top:0}#ps-list button{display:flex;flex-direction:column}.ops small{display:block;margin-top:auto;padding-top:5px;font-size:12px;color:var(--mut)}#ps-list{max-height:380px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent;padding:2px}
+#ps-tip[hidden]{display:none!important}#ps-list h3{grid-column:1/-1;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--mut)}#ps-list h3:first-child{margin-top:0}#ps-list button{display:flex;flex-direction:column}.ops small{display:block;margin-top:auto;padding-top:5px;font-size:12px;color:var(--mut)}#ps-list{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));max-height:380px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent;padding:2px}
 .note{border:1px solid var(--line);background:var(--pan2);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}
 .toggle{width:62px;height:34px;border-radius:20px;background:var(--off);position:relative;border:0;cursor:pointer;flex:none}.toggle::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle.on{background:var(--ok)}.toggle.on::after{left:32px}
-/* „Erstellen“ passt immer ganz ins Fenster: Presets, Text und Stile scrollen in ihrem eigenen Feld */
-@media (min-width:981px){
-.main:has(#pg-create.on){height:100vh}.main:has(#pg-create.on) .content{display:flex;min-height:0;max-width:1500px;padding:16px 28px}
-#pg-create.on{display:flex;flex:1;min-width:0}#pg-create .grid2{flex:1;min-width:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
-#pg-create .grid2>.card{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto;padding:16px 18px;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}#pg-create .grid2>.card>*{flex:none}
-#pg-create #m-preset:not([hidden]),#pg-create #textbox:not([hidden]){display:flex;flex-direction:column;flex:1 0 auto;height:0;min-height:260px}#m-preset>*,#textbox>*{flex:none}
-#pg-create #ps-list{flex:1;min-height:0;max-height:none;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}#pg-create #story{flex:1;min-height:0;resize:none}
-#pg-create #looks{flex:1 0 auto;height:0;min-height:128px;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:max-content;align-content:start;padding:2px;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}
-/* sehr kleine Fenster: „Video erstellen“ bleibt trotzdem immer sichtbar */
-#pg-create .grid2>.card>.actions:last-child{position:sticky;bottom:-16px;margin:8px 0 -16px;padding:8px 0 16px;background:var(--pan);z-index:2}
-#pg-create h2{margin:14px 0 8px}#pg-create h2:first-child{margin-top:0}#pg-create label{margin:8px 0 4px}#pg-create .hint{margin:8px 0}#pg-create .err{min-height:0}#pg-create .err:empty{margin:0}#pg-create .look video{aspect-ratio:1;object-position:50% 40%}#pg-create .look span{padding:5px 8px;font-size:12px}
+/* „Erstellen“ passt immer ganz ins Fenster: Presets und Text scrollen in ihrem eigenen Feld */
+.main:has(#pg-create.on) .content{max-width:1640px;padding:16px 24px}
+@media (min-width:761px){
+.main:has(#pg-create.on){height:100vh}.main:has(#pg-create.on) .content{display:flex;min-height:0}
+#pg-create.on{display:flex;flex:1;min-width:0}.studio{flex:1;min-width:0;grid-template-rows:minmax(0,1fr)}
+.st-story{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}.st-story>*{flex:none}
+#m-preset:not([hidden]),#textbox:not([hidden]){display:flex;flex-direction:column;flex:1 0 auto;height:0;min-height:260px}#m-preset>*,#textbox>*{flex:none}
+#pg-create #ps-list{flex:1;min-height:0;max-height:none;align-content:start}#pg-create #story{flex:1;min-height:0;resize:none}
+.st-set{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}.st-set>*{flex:none}
+.st-set .make{position:sticky;bottom:0;background:var(--bg);padding-top:10px}
 }
+/* schmales Fenster: Bühne klein über den Einstellungen */
+@media (min-width:761px) and (max-width:1099px){.studio{grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:minmax(150px,34%) minmax(0,1fr)}.st-story{grid-row:1/3}
+.stage{grid-column:2;padding:12px;display:grid;grid-template-columns:125px minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 14px}.stagetext{display:none}.stagename{font-size:19px;margin:0;align-self:end;grid-column:2;grid-row:1}.looks{grid-column:2;grid-row:2;gap:4px}.screenbox{min-height:0;height:100%;grid-row:1/3;grid-column:1}.step{width:32px;height:32px;top:calc(50% - 16px)}#lprev{left:-15px}#lnext{right:-15px}.st-set{grid-column:2}}
+@media (min-width:1100px) and (max-height:720px){.stagetext{display:none}.stagename{margin:8px 0}.screenbox{min-height:0}}
 @media (max-width:980px){.grid2,.lookbig{grid-template-columns:1fr}}
-@media (max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:8px}.brand,.grp,.navfoot{display:none}.content{padding:16px}.row,.row3,.looks{grid-template-columns:1fr}}
+@media (max-width:760px){.top1{grid-template-columns:1fr auto;height:auto;padding:8px 12px;gap:6px}nav{grid-row:2;grid-column:1/3;justify-content:space-between}nav button{padding:0 9px;font-size:14px;gap:5px}.sub{padding:0 14px}.content,.main:has(#pg-create.on) .content{padding:14px}
+.row,.row3,.studio{grid-template-columns:minmax(0,1fr)}.screenbox{flex:none;height:320px}.bar{padding:10px 14px;flex-wrap:wrap}}
 @media (max-width:760px){#rlist .li{flex-wrap:wrap}#rlist .tx{flex:1 0 calc(100% - 60px)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute">
@@ -120,73 +147,81 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 </svg>
-<nav>
- <div class="brand"><img src="/icon.png" alt=""><div><b>AI Clips</b><small>Story-Videos</small></div></div>
- <div class="grp">Videos</div>
- <button data-p="create" class="on"><svg class="i"><use href="#i-plus"/></svg>Erstellen</button>
- <button data-p="stories"><svg class="i"><use href="#i-book"/></svg>Story-Sammlung</button>
- <button data-p="reddit"><svg class="i"><use href="#i-search"/></svg>Reddit</button>
- <button data-p="text"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button>
- <button data-p="jobs"><svg class="i"><use href="#i-list"/></svg>Aufträge<span class="cnt" id="ncnt" hidden></span></button>
- <button data-p="planer"><svg class="i"><use href="#i-cal"/></svg>Planer</button>
- <button data-p="library"><svg class="i"><use href="#i-film"/></svg>Bibliothek</button>
- <div class="grp">Werkzeuge</div>
- <button data-p="looks"><svg class="i"><use href="#i-palette"/></svg>Stile &amp; Sounds</button>
- <button data-p="settings"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
- <button data-p="setup"><svg class="i"><use href="#i-zap"/></svg>Einrichtung<span class="cnt" id="scnt" hidden></span></button>
- <button data-p="update"><svg class="i"><use href="#i-refresh"/></svg>Aktualisieren<span class="cnt" id="ucnt" hidden></span></button>
- <div class="navfoot"><div><span class="dot" id="d-srv"></span>Oberfläche verbunden</div><div><span class="dot" id="d-comfy"></span>ComfyUI</div><div><span class="dot" id="d-llm"></span><span id="n-llm">Sprachmodell</span></div><div class="tiny" id="ver"></div></div>
-</nav>
 <div class="main">
-<header><h1 id="ptitle">Erstellen</h1><div class="sp"></div>
- <span class="pill" id="p-queue"><span class="dot"></span>Keine Aufträge</span>
- <span class="pill" id="p-disk">–</span></header>
+<header class="top">
+ <div class="top1">
+  <button class="brand" data-a="create" aria-label="AI Clips, Erstellen"><img src="/icon.png" alt=""><span>AI CLIPS</span></button>
+  <nav aria-label="Bereiche">
+   <button data-a="create"><svg class="i"><use href="#i-plus"/></svg>Erstellen</button>
+   <button data-a="storys"><svg class="i"><use href="#i-book"/></svg>Storys</button>
+   <button data-a="planer"><svg class="i"><use href="#i-cal"/></svg>Planer</button>
+   <button data-a="videos"><svg class="i"><use href="#i-film"/></svg>Videos</button>
+  </nav>
+  <div class="topr"><span class="pill" id="p-srv" role="status"><span class="dot" id="d-srv"></span>Keine Verbindung zum Programm</span><span class="pill" id="p-disk" hidden></span>
+   <button class="gear" data-a="mehr" aria-label="Einstellungen" title="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button></div>
+ </div>
+ <!-- Unterseiten: data-s = Bereich, data-p = Seite (<section id="pg-…">). Die erste Seite öffnet sich beim ersten Klick auf den Bereich. -->
+ <div class="sub" data-s="storys" hidden><button data-p="stories">Sammlung</button><button data-p="reddit">Reddit</button><button data-p="text">Text bearbeiten</button></div>
+ <div class="sub" data-s="videos" hidden><button data-p="library">Fertige Videos</button><button data-p="jobs">Aufträge<span class="cnt" id="ncnt" hidden></span></button></div>
+ <div class="sub" data-s="mehr" hidden><button data-p="settings">Einstellungen</button><button data-p="looks">Stile &amp; Sounds</button><button data-p="setup">Einrichtung<span class="cnt" id="scnt" hidden></span></button><button data-p="update">Aktualisieren<span class="cnt" id="ucnt" hidden></span></button></div>
+</header>
+<h1 class="vh" id="ptitle">Erstellen</h1>
 <div class="content">
 
 <!-- ERSTELLEN -->
 <section class="page on" id="pg-create">
- <div class="grid2">
-  <div class="card">
-   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">Story</h2><span class="sp"></span><label for="lang" style="margin:0">Sprache</label><select id="lang" style="width:auto"></select></div>
-   <div class="seg" id="mode"><button data-m="preset" class="on">Presets</button><button data-m="own">Eigener Text</button><button data-m="lib">Sammlung</button><button data-m="ai">KI schreibt</button></div>
+ <div class="studio">
+  <div class="card st-story">
+   <div class="seg" id="mode"><button data-m="preset" class="on">Preset</button><button data-m="own">Eigener Text</button><button data-m="ai">KI schreibt</button></div>
    <div id="m-preset">
-    <p class="hint">Preset anklicken und auf „Video erstellen“ klicken. Stil und Länge bestimmst du rechts.</p>
-    <div class="note" id="ps-off" hidden style="margin-bottom:10px"><span id="ps-offmsg"></span><div data-llm style="margin-top:10px"></div></div>
-    <div class="ops" id="ps-list"></div>
+    <div class="note" id="ps-off" hidden style="margin:12px 0 0"><span id="ps-offmsg"></span><div data-llm style="margin-top:10px"></div></div>
+    <div class="ops" id="ps-list" style="margin-top:6px"></div>
     <div id="ps-box" hidden>
      <label for="ps-topic">Thema (leer lassen für ein Zufallsthema)</label>
      <div style="display:flex;gap:6px"><input type="text" id="ps-topic" placeholder="Zufallsthema"><button class="btn" id="ps-dice"><svg class="i"><use href="#i-refresh"/></svg>Würfeln</button></div>
-     <div class="hint" id="ps-tip" style="display:flex;align-items:center;gap:10px"><span id="ps-tiptext"></span><button class="btn" id="ps-take" style="min-height:0;padding:2px 10px;font-size:13px">Übernehmen</button></div>
     </div>
-    <div class="actions" style="margin-top:10px"><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Erst Text ansehen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button><button class="btn" id="ps-edit" hidden>Preset ändern</button><button class="btn" id="ps-del" hidden>Löschen</button><button class="btn" id="ps-new"><svg class="i"><use href="#i-plus"/></svg>Eigenes Preset</button><span class="hint" id="ps-msg" role="status" style="margin:0"></span></div>
+    <div class="links" style="margin-top:12px"><span id="ps-tip"><span id="ps-tiptext"></span> <button class="lnk" id="ps-take">Übernehmen</button></span><span class="sp"></span><button class="lnk" id="ps-edit" hidden>Ändern</button><button class="lnk" id="ps-del" hidden>Löschen</button><button class="lnk" id="ps-new">Neues Preset</button></div>
    </div>
-   <div id="m-ai" hidden><div class="note" id="ai-off" hidden style="margin-bottom:10px"><span id="ai-msg"></span><div data-llm style="margin-top:10px"></div></div>
+   <div id="m-ai" hidden><div class="note" id="ai-off" hidden style="margin:12px 0 0"><span id="ai-msg"></span><div data-llm style="margin-top:10px"></div></div>
     <label for="prompt">Worum soll es gehen?</label>
     <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
     <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
    </div>
-   <div id="m-lib" hidden><p class="hint">Wähle eine Story unter <a href="#" data-go="stories">Story-Sammlung</a>. Sie hat schon einen fertigen Szenenplan.</p></div>
-   <div id="textbox" hidden><label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
+   <div id="textbox" hidden><div class="links" id="fetch" style="margin-top:12px"><span>Fertige Story holen:</span><button class="lnk" data-go="stories">Sammlung</button><button class="lnk" data-go="reddit">Reddit</button></div>
+   <label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
    <textarea id="story" rows="13" placeholder="Mein Kollege hat immer mein Essen geklaut&#10;Jeden Tag war mein Mittagessen weg …"></textarea>
-   <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="tiny" id="stinfo" style="flex:1">0 Wörter</div><button class="btn" id="toedit"><svg class="i"><use href="#i-edit"/></svg>Text bearbeiten</button></div>
-   <div class="tiny" id="srcinfo" hidden><span id="srctext"></span> · <button class="btn" id="srcdel" style="min-height:0;padding:1px 8px;font-size:12px">Quelle entfernen</button></div></div>
-   <div class="err" id="err"></div>
+   <div class="links" style="margin-top:8px"><span id="stinfo">0 Wörter</span><span class="sp"></span><button class="lnk" id="toedit">Kürzen, übersetzen, umschreiben</button></div>
+   <div class="links" id="srcinfo" hidden style="margin-top:6px"><span id="srctext"></span><button class="lnk" id="srcdel">Quelle entfernen</button></div></div>
   </div>
-  <div class="card">
-   <h2>Stil</h2>
-   <div class="looks" id="looks"></div>
-   <h2>Einstellungen</h2>
-   <div class="row"><div><label>Kanal / Profil</label><select id="profile"></select></div><div><label>Format</label><select id="format"></select></div></div>
-   <div class="row3 fit"><div><label>Auflösung</label><select id="quality"></select></div>
-    <div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
-    <div><label>Sek. pro Part</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div></div>
-   <div class="row"><div><label>Stimme</label><div style="display:flex;gap:6px;align-items:center"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div></div>
-    <div><label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05"></div></div>
-   <div class="card" id="vpkg" hidden style="margin-top:12px;padding:12px 14px"></div>
-   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div>
-   <div class="actions"><button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg><span id="rendert">Video erstellen</span></button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button><span class="hint" id="est" style="flex:1;min-width:160px;margin:0"></span></div>
+  <div class="stage">
+   <div class="screenbox"><div class="screen" id="screen" data-n="1"><button class="step" id="lprev" aria-label="Voriger Stil"><svg class="i"><use href="#i-left"/></svg></button><img id="simg" alt=""><video id="svid" muted loop playsinline hidden></video><button class="step" id="lnext" aria-label="Nächster Stil"><svg class="i"><use href="#i-right"/></svg></button></div></div>
+   <div class="stagename" id="lname" aria-live="polite"></div><div class="stagetext" id="ltext"></div>
+   <div class="looks" id="looks" role="group" aria-label="Stil"></div>
+  </div>
+  <div class="st-set">
+   <div class="folds" data-one>
+    <div class="fold"><button class="fh" aria-expanded="true"><b>Länge</b><em id="s-len"></em></button><div class="fb">
+     <div class="row"><div><label>Parts</label><select id="parts"><option>auto</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
+     <div><label>Sekunden pro Part</label><input id="secs" type="number" min="15" max="180" step="5" value="60"></div></div></div></div>
+    <div class="fold"><button class="fh" aria-expanded="false"><b>Stimme</b><em id="s-voice"></em></button><div class="fb">
+     <label for="lang">Sprache</label><select id="lang"></select>
+     <label>Stimme</label><div style="display:flex;gap:6px;align-items:center"><select id="voice"></select><button class="ib" id="vplay" title="Hörprobe"><svg class="i"><use href="#i-play"/></svg></button></div>
+     <label>Tempo</label><input id="speed" type="number" min="0.6" max="2" step="0.05">
+     <div class="note" id="vpkg" hidden style="margin:12px 0 0"></div></div></div>
+    <div class="fold"><button class="fh" aria-expanded="false"><b>Bild</b><em id="s-pic"></em></button><div class="fb">
+     <div class="row"><div><label>Format</label><select id="format"></select></div><div><label>Auflösung</label><select id="quality"></select></div></div>
+     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div></div></div>
+    <div class="fold"><button class="fh" aria-expanded="false"><b>Kanal</b><em id="s-prof"></em></button><div class="fb">
+     <label>Kanal / Profil</label><select id="profile"></select><p class="hint" style="margin-bottom:0">Bestimmt den Ordner, die Hashtags und die übliche Stimme.</p></div></div>
+   </div>
+   <div class="make"><div class="err" id="err" role="alert"></div>
+    <button class="btn pri" id="render"><svg class="i"><use href="#i-film"/></svg><span id="rendert">Video erstellen</span></button>
+    <div class="two"><button class="btn" id="ps-write"><svg class="i"><use href="#i-edit"/></svg>Erst Text ansehen</button><button class="btn" id="ps-stop" hidden>Abbrechen</button><button class="btn" id="plan"><svg class="i"><use href="#i-cal"/></svg>Einplanen</button></div>
+    <span class="hint" id="ps-msg" role="status"></span><span class="hint" id="est" role="status"></span></div>
   </div>
  </div>
 </section>
@@ -203,7 +238,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 <section class="page" id="pg-reddit">
  <h2>Bei Reddit lesen</h2>
  <div class="card">
-  <div class="chips" id="rsubs" style="margin-bottom:0"></div>
+  <div class="chips" id="rsubs" style="margin-bottom:0"></div><button class="lnk" id="rmore" aria-expanded="false" style="margin-top:4px"></button>
   <div class="row3">
    <div><label for="rsub">Subreddit</label><div style="display:flex;gap:6px"><input id="rsub" type="text" placeholder="z. B. tifu" autocomplete="off" spellcheck="false"><button class="btn" id="rsubadd">Merken</button></div></div>
    <div><label for="rsort">Sortieren</label><select id="rsort"><option value="top">Beste</option><option value="hot">Beliebt</option><option value="new">Neu</option><option value="rising">Im Kommen</option></select></div>
@@ -287,29 +322,29 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
 
 <!-- EINSTELLUNGEN -->
 <section class="page" id="pg-settings">
- <h2>Speicherort</h2>
- <div id="storage"></div>
- <h2>Sprachmodell</h2>
- <div class="card">
+<div class="folds">
+ <div class="fold"><button class="fh" aria-expanded="true"><b>Speicherort</b><em>Wohin fertige Videos kommen</em></button><div class="fb">
+  <div id="storage"></div></div></div>
+ <div class="fold"><button class="fh" aria-expanded="false"><b>Sprachmodell</b><em><span class="dot" id="d-llm"></span><span id="n-llm">Sprachmodell</span></em></button><div class="fb">
   <p class="hint" style="margin-top:0">Schreibt Storys, bearbeitet Texte und plant Szenen. Das lokale Modell läuft auf deinem Rechner und kostet nichts. Vor dem Rendern wird es aus dem Grafikspeicher entladen.</p>
   <div class="seg" id="lm-prov" style="max-width:420px"><button data-v="local">Lokal (Standard)</button><button data-v="claude">Claude (kostet Geld)</button></div>
   <div class="row" id="lm-local"><div><label for="lm-url">Adresse</label><input type="text" id="lm-url"></div><div><label for="lm-model">Modell</label><input type="text" id="lm-model" list="lm-list"><datalist id="lm-list"></datalist></div></div>
   <div class="actions"><button class="btn pri" id="lm-save">Speichern und prüfen</button><button class="btn" id="lm-unload">Modell entladen</button></div>
-  <p class="hint" id="lm-msg" style="margin-bottom:0"></p>
- </div>
- <h2>Claude (freiwillig)</h2>
- <div class="li"><div class="tile"><svg class="i"><use href="#i-key"/></svg></div><div class="tx"><b>Claude-Schlüssel</b><span class="hint">Nur nötig, wenn du oben Claude statt des lokalen Modells auswählst. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</span>
-  <div style="display:flex;gap:8px;margin-top:10px"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div><span id="keyst" class="tag"></span></div>
- <h2>Reddit</h2>
- <div class="li"><div class="tile"><svg class="i"><use href="#i-search"/></svg></div><div class="tx"><b>Kein Zugang nötig</b><span class="hint" style="display:block">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips sammelt deshalb nichts automatisch. Du liest auf der <a href="#" data-go="reddit">Reddit-Seite</a> selbst und übernimmst einzelne Beiträge per Klick.</span></div></div>
- <h2>ComfyUI</h2>
- <div class="li"><div class="tile b"><svg class="i"><use href="#i-zap"/></svg></div><div class="tx"><b id="cfst">–</b><span class="hint" id="cfinfo" style="display:block">Bleibt aus, solange es niemand braucht. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</span><span class="hint" id="cfgpu" style="display:block"></span><div class="err" id="cferr"></div></div><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
- <label class="li"><input type="checkbox" id="cfdraw"><div class="tx"><b>Eigene Bilder zeichnen (ComfyUI)</b><span class="hint" style="display:block">Erzählt die Story von einem Fahrrad aus Schlamm, siehst du es auch. Braucht vor dem Rendern kurz die Grafikkarte (etwa 12 GB). Ist das aus, kommen dort die Figuren.</span><span class="hint" id="cfmodel" style="display:block"></span></div></label>
- <h2>System</h2>
- <div class="actions" style="margin:0 0 12px"><button class="btn" data-go="setup"><svg class="i"><use href="#i-zap"/></svg>Alles prüfen und einrichten</button></div>
- <div class="list" id="syslist"></div>
- <h2>Eigene Einstellungen</h2>
- <p class="hint">Profile, Stimmen und Hashtags trägst du in <code>config.local.yaml</code> im Programmordner ein. Diese Datei bleibt beim Aktualisieren erhalten.</p>
+  <p class="hint" id="lm-msg" style="margin-bottom:0"></p></div></div>
+ <div class="fold"><button class="fh" aria-expanded="false"><b>Claude-Schlüssel</b><em id="keyst"></em></button><div class="fb">
+  <p class="hint" style="margin-top:0">Nur nötig, wenn du beim Sprachmodell Claude statt des lokalen Modells auswählst. Kostet wenige Cent pro Video. Schlüssel gibt es unter console.anthropic.com.</p>
+  <div style="display:flex;gap:8px"><input type="password" id="apikey" aria-label="Claude-Schlüssel" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="savekey">Speichern</button><button class="btn" id="delkey">Entfernen</button></div><div class="err" id="keyerr"></div></div></div>
+ <div class="fold"><button class="fh" aria-expanded="false"><b>ComfyUI</b><em><span class="dot" id="d-comfy"></span><span id="cfst">–</span></em></button><div class="fb">
+  <p class="hint" id="cfinfo" style="margin-top:0">Bleibt aus, solange es niemand braucht. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.</p><p class="hint" id="cfgpu"></p><div class="err" id="cferr"></div>
+  <div class="actions" style="margin:0 0 16px"><button class="btn" id="cfstart">Starten</button><button class="btn" id="cfstop">Stoppen</button></div>
+  <label style="display:flex;gap:12px;align-items:flex-start;margin:0;color:var(--ink)"><input type="checkbox" id="cfdraw"><div class="tx"><b>Eigene Bilder zeichnen (ComfyUI)</b><span class="hint" style="display:block">Erzählt die Story von einem Fahrrad aus Schlamm, siehst du es auch. Braucht vor dem Rendern kurz die Grafikkarte (etwa 12 GB). Ist das aus, kommen dort die Figuren.</span><span class="hint" id="cfmodel" style="display:block"></span></div></label></div></div>
+ <div class="fold"><button class="fh" aria-expanded="false"><b>Reddit</b><em>Kein Zugang nötig</em></button><div class="fb">
+  <p class="hint" style="margin:0">Reddit vergibt seit dem 31.10.2026 keine neuen Zugänge für Programme mehr und beendet im März 2027 auch die alten. AI Clips sammelt deshalb nichts automatisch. Du liest auf der <a href="#" data-go="reddit">Reddit-Seite</a> selbst und übernimmst einzelne Beiträge per Klick.</p></div></div>
+ <div class="fold"><button class="fh" aria-expanded="false"><b>System</b><em id="ver"></em></button><div class="fb">
+  <div class="list" id="syslist"></div>
+  <div class="actions"><button class="btn" data-go="setup"><svg class="i"><use href="#i-zap"/></svg>Alles prüfen und einrichten</button></div>
+  <p class="hint">Profile, Stimmen und Hashtags trägst du in <code>config.local.yaml</code> im Programmordner ein. Diese Datei bleibt beim Aktualisieren erhalten.</p></div></div>
+</div>
 </section>
 
 <!-- EINRICHTUNG (Inhalt: rvf/setup_ui.js) -->
@@ -342,9 +377,17 @@ const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="preset",STORY_ID=null,STORIES=[],JOBS=[];
 const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",planer:"Planer",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
-function go(p){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];location.hash=p;
+/* Vier Bereiche und das Zahnrad. Die Zuordnung steht im HTML: .sub[data-s] enthält die Seiten eines Bereichs. Ein Bereich merkt sich seine zuletzt offene Seite. */
+const areaOf=p=>document.querySelector(`.sub [data-p="${p}"]`)?.closest(".sub").dataset.s||p,LASTP={};
+function go(p){const a=areaOf(p);LASTP[a]=p;document.querySelectorAll("nav button,.gear").forEach(b=>{b.classList.toggle("on",b.dataset.a===a);b.dataset.a===a?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});
+ document.querySelectorAll(".sub").forEach(s=>s.hidden=s.dataset.s!==a);document.querySelectorAll(".sub button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];if(location.hash!=="#"+p){location.hash=p;scrollTo(0,0)}
  if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="setup")window.loadSetup?.()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.p));
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;go(LASTP[a]||document.querySelector(`.sub[data-s="${a}"] [data-p]`)?.dataset.p||a)});
+document.querySelectorAll(".sub button").forEach(b=>b.onclick=()=>go(b.dataset.p));
+addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(TITLES[p]&&!$("pg-"+p).classList.contains("on"))go(p)});   // Zurück-Taste
+/* Klapp-Zeilen; in einer Gruppe mit data-one ist immer nur eine offen */
+document.addEventListener("click",e=>{const h=e.target.closest(".fh");if(!h)return;const on=h.getAttribute("aria-expanded")!=="true",one=h.closest("[data-one]");
+ if(on&&one)one.querySelectorAll(".fh").forEach(x=>x.setAttribute("aria-expanded","false"));h.setAttribute("aria-expanded",on)});
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
 function fill(sel,items,val){sel.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(val)sel.value=val}
 /* Meldungen im Stil des Programms statt grauer Browser-Fenster */
@@ -375,10 +418,10 @@ async function play(src,btn){const a=$("aud");if(LOADING===src)return;   // läd
 /* Optionen */
 api("/api/options").then(o=>{OPT=o;setTimeout(restoreDraft,0);
  fill($("profile"),Object.entries(o.profiles).map(([k,v])=>[k,v.name+" ("+k+")"]));fill($("format"),o.formats.map(f=>[f,f.replace(/ \((.*?)[,)].*$/," $1")]));fill($("quality"),o.quality.map(q=>[q,q]),"1080p");fill($("lang"),langItems(),localStorage.lang in o.languages?localStorage.lang:"de");fillVoices();syncProfile();
- $("looks").innerHTML=o.looks.map(l=>`<button class="look ${l.id===LOOK?"on":""}" data-l="${l.id}" title="${esc(l.text+(l.new?" (Neu, noch nicht getestet: Bewegung und Ton wurden noch in keinem Testvideo geprüft.)":""))}"><video muted loop playsinline preload="none" poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><span>${esc(l.name)}${l.new?`<em>Neu, noch nicht getestet</em>`:""}</span></button>`).join("");
- document.querySelectorAll(".look").forEach(b=>{const v=b.querySelector("video");b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>{v.pause();v.currentTime=0};b.onclick=()=>{LOOK=b.dataset.l;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x===b));est()}});
+ $("looks").innerHTML=o.looks.map(l=>`<button class="look" data-l="${l.id}" title="${esc(l.name)}" aria-label="${esc(l.name)}"><img src="${l.poster}" alt="" loading="lazy"></button>`).join("");
+ document.querySelectorAll(".look").forEach(b=>b.onclick=()=>setLook(b.dataset.l));setLook(LOOK);
  $("lookbig").innerHTML=o.looks.map(l=>`<div class="card"><video muted loop playsinline autoplay poster="${l.poster}"${l.clip?` src="${l.clip}"`:""}></video><div><b>${esc(l.name)}</b><p class="hint" style="margin:6px 0 10px">${esc(l.text)}</p><button class="btn" data-uselook="${l.id}">Diesen Stil nehmen</button></div></div>`).join("");
- document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{LOOK=b.dataset.uselook;document.querySelectorAll(".look").forEach(x=>x.classList.toggle("on",x.dataset.l===LOOK));go("create");showLook()});
+ document.querySelectorAll("[data-uselook]").forEach(b=>b.onclick=()=>{setLook(b.dataset.uselook);go("create")});
  $("vlang").onchange=drawVoices;fill($("vlang"),langItems(),$("lang").value);drawVoices();
  fill($("tx-lang"),[["","wie der Text"],...langItems()]);
  est();
@@ -398,7 +441,7 @@ function autoLang(t){if(!OPT||t===LTEXT||MODE==="preset")return;LTEXT=t;clearTim
 function countWords(t){const cjk=t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[];return t.replace(/[\u3040-\u30ff\u3400-\u9fff]/g," ").split(/\s+/).filter(w=>cjk.length?/[\p{L}\p{N}]/u.test(w):w).length+Math.round(cjk.length/(/[\u3040-\u30ff]/.test(t)?2.6:1.7))}
 $("profile").onchange=syncProfile;
 $("vplay").onclick=()=>play(`/api/voice_sample?voice=${$("voice").value}&lang=${$("lang").value}&speed=${(+$("speed").value||1).toFixed(2)}`,$("vplay"));
-$("captions").onclick=e=>e.currentTarget.classList.toggle("on");
+$("captions").onclick=e=>{e.currentTarget.classList.toggle("on");drawSum()};
 api("/api/sounds").then(s=>{
  const row=(x,ic)=>`<div class="li"><div class="tile">${ICON(ic)}</div><div class="tx"><b>${esc(x.name)}</b></div><button class="ib" data-snd="${x.id}" title="Anhören">${ICON("play")}</button></div>`;
  $("mlist").innerHTML=s.music.map(x=>row(x,"music")).join("");$("xlist").innerHTML=s.sfx.map(x=>row(x,"zap")).join("");
@@ -406,14 +449,26 @@ api("/api/sounds").then(s=>{
 
 /* Modus und Text */
 /* Presets brauchen keinen Text: dort ist das Textfeld weg. Wer einen Text übernimmt, landet in „Eigener Text“. */
-/* Gewählten Stil in seinem Feld sichtbar machen, ohne die Seite zu bewegen */
-function showLook(){const b=document.querySelector(".look.on"),l=$("looks");if(b&&(b.offsetTop<l.offsetTop+l.scrollTop||b.offsetTop+b.offsetHeight>l.offsetTop+l.scrollTop+l.clientHeight))l.scrollTop=b.offsetTop-l.offsetTop-8}
-function setMode(m){MODE=m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));for(const k of ["preset","ai","lib"])$("m-"+k).hidden=m!==k;
- $("textbox").hidden=m==="preset";$("rendert").textContent=m==="preset"?"Video erstellen":"Video rendern";$("err").textContent="";est()}
-document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{const from=MODE;setMode(b.dataset.m);if(MODE==="preset"&&from!=="preset")window.enterPresets?.();if(MODE==="lib")go("stories")});
+/* Stil wählen und groß auf der Bühne zeigen */
+function setLook(id){const l=OPT.looks.find(x=>x.id===id);if(!l)return;LOOK=id;document.querySelectorAll(".look").forEach(x=>{const on=x.dataset.l===id;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
+ const v=$("svid");$("simg").src=l.poster;$("simg").hidden=!!l.clip;v.hidden=!l.clip;if(l.clip){v.poster=l.poster;v.src=l.clip;v.play().catch(()=>{})}else{v.pause();v.removeAttribute("src")}
+ $("lname").textContent=l.name;$("ltext").textContent=(l.new?"Neu, noch nicht getestet. ":"")+l.text;$("ltext").title=l.text;est()}
+const stepLook=n=>{const a=OPT.looks,i=a.findIndex(l=>l.id===LOOK);setLook(a[(i+n+a.length)%a.length].id)};
+$("lprev").onclick=()=>stepLook(-1);$("lnext").onclick=()=>stepLook(1);
+/* Rechts in jeder zugeklappten Zeile steht, was gerade gilt. Die Bühne zeigt Format und Anzahl der Parts. */
+function drawSum(){if(!OPT)return;const v=$("voice").value,x=OPT.voice_info[v],n=$("parts").value,f=$("format").value.split(" ")[0],[w,h]=f.split(":").map(Number);
+ $("s-len").textContent=n==="auto"?`Automatisch, je ${$("secs").value} s`:`${n} ${n==="1"?"Part":"Parts"} zu ${$("secs").value} s`;
+ $("s-voice").textContent=`${OPT.languages[$("lang").value]||""}, ${x?x.name:v}${x&&!packageOf(v).installed?" (nicht geladen)":""}`;
+ $("s-pic").textContent=`${f}, ${$("quality").value}${$("captions").classList.contains("on")?", Untertitel":", ohne Untertitel"}`;
+ $("s-prof").textContent=OPT.profiles[$("profile").value]?.name||"";
+ if(w&&h)$("screen").style.setProperty("--ar",w/h);$("screen").dataset.n=n==="auto"?1:Math.min(3,+n)}
+for(const ev of ["input","change"])document.querySelector(".st-set").addEventListener(ev,()=>setTimeout(drawSum));
+function setMode(m){MODE=m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));for(const k of ["preset","ai"])$("m-"+k).hidden=m!==k;
+ $("textbox").hidden=m==="preset";$("ps-write").hidden=$("ps-msg").hidden=m!=="preset";$("fetch").hidden=m!=="own";$("rendert").textContent="Video erstellen";$("err").textContent="";est()}
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{const from=MODE;setMode(b.dataset.m);if(MODE==="preset"&&from!=="preset")window.enterPresets?.()});
 /* Wörter pro Sekunde, dieselbe Rechnung wie words_per_second() in rvf/storygen.py */
 function wps(lang,speed,voice){const v=voice||"",p=/^de_/.test(v),s=/^(st|qw)_/.test(v);return lang==="de"||p||s?(p?3.4:2.7)*(speed||1.05):2.7}
-function est(){autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value,$("voice").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
+function est(){drawSum();autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value,$("voice").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
  $("est").textContent=MODE==="preset"?window.presetLength?.()||"":w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
@@ -455,8 +510,11 @@ async function loadReddit(){try{RD=await api("/api/reddit")}catch(e){$("rerr1").
  $("redit").hidden=typeof window.editText!=="function";$("ruse").classList.toggle("pri",$("redit").hidden);
  if(window.aiclipsShell){$("ropent").textContent="Reddit-Fenster öffnen";$("ropenh").textContent="Dort liest du ganz normal auf Reddit. Gefällt dir ein Beitrag, klick oben rechts auf „Beitrag übernehmen“."}
  drawSubs();drawPosts()}
+let RMORE=false;$("rmore").onclick=()=>{RMORE=!RMORE;drawSubs()};
 function drawSubs(){const all=[...new Set([...RD.subs,...Object.values(RD.profiles).flat()])],cur=rname().toLowerCase();
- $("rsubs").innerHTML=all.map(s=>`<button data-rs="${esc(s)}" class="${s.toLowerCase()===cur?"on":""}">r/${esc(s)}</button>`).join("");
+ const few=RMORE?all:all.filter((s,i)=>RD.subs.includes(s)||s.toLowerCase()===cur||(!RD.subs.length&&i<6)),rest=all.length-few.length;
+ $("rmore").hidden=!RMORE&&!rest;$("rmore").textContent=RMORE?"Weniger zeigen":`${rest} weitere Vorschläge`;$("rmore").setAttribute("aria-expanded",RMORE);
+ $("rsubs").innerHTML=few.map(s=>`<button data-rs="${esc(s)}" class="${s.toLowerCase()===cur?"on":""}">r/${esc(s)}</button>`).join("");
  document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{$("rsub").value=b.dataset.rs;drawSubs()});
  $("rsubadd").textContent=RD.subs.some(s=>s.toLowerCase()===cur)?"Entfernen":"Merken"}
 $("rsub").oninput=drawSubs;
@@ -496,8 +554,7 @@ loadReddit();
 /* Aufträge */
 async function poll(){JOBS=await api("/api/jobs").catch(()=>JOBS);
  const act=JOBS.filter(j=>j.status==="läuft"||j.status==="wartet");
- $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;
- $("p-queue").innerHTML=`<span class="dot ${act.length?"warn":""}"></span>${act.length?act.length+(act.length>1?" Aufträge":" Auftrag")+" aktiv":"Keine Aufträge"}`;
+ $("ncnt").hidden=!act.length;$("ncnt").textContent=act.length;$("clearjobs").hidden=!JOBS.some(j=>!act.includes(j));
  const run=JOBS.find(j=>j.status==="läuft");$("bar").classList.toggle("on",!!run);
  if(run){$("bart").textContent=run.title;$("barl").textContent=run.step||"startet …";$("barp").style.width=(run.pct||0)+"%";$("barpct").textContent=Math.round(run.pct||0)+" %";$("barlog").onclick=()=>showLog(run);$("barcancel").onclick=()=>cancelJob(run)}
  if(!JOBS.length){$("jlist").innerHTML='<p class="hint">Noch keine Aufträge.</p>';return}
@@ -551,7 +608,7 @@ async function loadStatus(){try{ST=await api("/api/status");$("d-srv").className
  if(VER0===null)VER0=ST.version;else if(ST.version&&ST.version!==VER0&&!document.querySelector("dialog[open]")){saveDraft();location.reload();return}
  if(ST.active&&!JOBS.some(j=>j.status==="läuft"||j.status==="wartet"))poll();   // vom Planer gestartet
  $("d-comfy").className="dot "+(ST.comfy?"ok":"");window.showLlm?.(ST.llm);
- $("ver").textContent="Version "+ST.version;$("p-disk").textContent=ST.free_gb+" GB frei";
+ $("ver").textContent="Version "+ST.version;$("p-disk").hidden=ST.free_gb>20;$("p-disk").innerHTML=`<span class="dot warn"></span>Nur noch ${ST.free_gb} GB frei`;
  $("ucnt").hidden=!ST.behind;$("ucnt").textContent=ST.behind;
  $("keyst").textContent=ST.claude?"gespeichert":"nicht gesetzt";$("keyst").style.color=ST.claude?"var(--ok)":"var(--mut)";
  const row=(ok,t,d)=>`<div class="li"><span class="dot ${ok===true?"ok":ok===false?"bad":"warn"}"></span><div class="tx"><b>${t}</b><span class="hint">${d}</span></div></div>`;
@@ -573,5 +630,5 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
   if(r.restart)setTimeout(function w(){fetch("/api/status").then(()=>location.reload()).catch(()=>setTimeout(w,1500))},2500);else $("upd").disabled=false}
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
-if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));
+if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));else go("create");
 </script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/presets.js"></script><script src="/setup.js"></script><script src="/planer.js"></script></body></html>

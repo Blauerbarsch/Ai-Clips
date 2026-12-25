@@ -54,7 +54,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **ComfyUI-Workflow** „AI Clips Story“ mit drei Nodes (Story-Prompt, Einstellungen, Rendern)
 
 ## Einrichtung prüfen und reparieren
-Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie in der Seitenleiste.
+Beim ersten Start öffnet sich die Seite **Einrichtung**, später findest du sie oben rechts beim Zahnrad.
 - **Ein Klick reicht:** Was auf deinen Rechner passt, ist schon ausgewählt. **Installieren** lädt alles nacheinander.
 - **Alles** ganz oben wählt alles an oder ab. Darunter hat jedes Teil einen eigenen Haken, Stimmen auch je Sprache. Die Gesamtgröße rechnet mit.
 - Der **Pfeil** zeigt, wofür ein Teil ist, was geladen wird, Größe, Lizenz und den Knopf zum Reparieren.
@@ -85,8 +85,8 @@ Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf d
 
 ## Benutzen
 - **Symbol „AI Clips“** anklicken: AI Clips öffnet sich im eigenen Fenster. Klappt das nicht, öffnet sich der Browser (http://127.0.0.1:8765). Immer im Browser: `./start.sh --browser`.
-- **Erstellen:** Preset anklicken und „Video erstellen“, Text brauchst du keinen. Oder unter „Eigener Text“ selbst eine Story eingeben oder aus der Sammlung wählen, Stil und Einstellungen wählen, „Video rendern“.
-- **Aktualisieren** in der Seitenleiste zeigt mit einer Zahl an, wenn es eine neue Version gibt.
+- **Erstellen:** Preset anklicken und „Video erstellen“, Text brauchst du keinen. Oder unter „Eigener Text“ selbst eine Story eingeben oder aus der Sammlung wählen, Stil in der Mitte wählen, „Video erstellen“. Rechts stehen Länge, Stimme, Bild und Kanal, ein Klick auf die Zeile öffnet die Felder.
+- **Aktualisieren** (oben rechts beim Zahnrad) zeigt mit einer Zahl an, wenn es eine neue Version gibt.
 - **ComfyUI:** nach dem Neustart von ComfyUI den Workflow **AI Clips Story** öffnen. Gerendert wird im Python von AI Clips,
   fertige Videos landen in `ComfyUI/output/story_videos/`.
 - **Eigene Einstellungen** gehören in `config.local.yaml` (überschreibt `config.yaml` und bleibt beim Aktualisieren erhalten).

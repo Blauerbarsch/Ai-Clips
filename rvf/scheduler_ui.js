@@ -49,9 +49,9 @@
     <div class="seg" id="pl-mode" style="width:150px"><button data-n="1">Tag</button><button data-n="7">Woche</button></div><button class="btn pri" id="pl-new">${ICON("plus")}Neu planen</button></div>
    <div class="pl-cal" id="pl-cal" tabindex="-1"></div>
    <p class="hint">Freie Stelle anklicken: neu planen. Termin anklicken: ändern. Termin ziehen: verschieben.</p>
-   <h2>Wann darf gerendert werden?</h2><div class="card" id="pl-wins"></div>
-   <h2>Vor jedem Video prüfen</h2><div class="card" id="pl-gpu"></div>
-   <h2>Wenn der PC aus ist</h2><div class="card" id="pl-off"></div>`;
+   <div class="folds" style="margin-top:20px"><div class="fold"><button class="fh" aria-expanded="false"><b>Wann darf gerendert werden?</b><em id="pl-s-win"></em></button><div class="fb" id="pl-wins"></div></div>
+   <div class="fold"><button class="fh" aria-expanded="false"><b>Vor jedem Video prüfen</b><em id="pl-s-gpu"></em></button><div class="fb" id="pl-gpu"></div></div>
+   <div class="fold"><button class="fh" aria-expanded="false"><b>Wenn der PC aus ist</b><em id="pl-s-off"></em></button><div class="fb" id="pl-off"></div></div></div>`;
   const dlg = document.createElement("dialog"); dlg.className = "pl-dlg"; document.body.append(dlg);
   const head = t => `<div style="display:flex;align-items:center;margin-bottom:10px"><b style="font-size:17px">${esc(t)}</b><span class="sp"></span><button type="button" class="ib" data-x aria-label="Schließen">${ICON("x")}</button></div>`;
   const show = (t, html) => { dlg.setAttribute("aria-label", t); dlg.innerHTML = head(t) + html; dlg.classList.toggle("wide", !!dlg.querySelector(".pl-form")); dlg.querySelector("[data-x]").onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); window.dressFields?.(dlg); };
@@ -355,6 +355,9 @@
       timeField(f("ws"), w.start, v => save(k, { start: v }), "Von"); timeField(f("we"), w.end, v => save(k, { end: v }), "Bis"); f("wx").onclick = () => set({ windows: wins.filter((_, j) => j !== k) }); });
     $("pl-addwin").onclick = () => set({ windows: [...wins, { days: EVERY, start: "01:00", end: "07:00" }] });
 
+    $("pl-s-win").textContent = !wins.length ? "Jederzeit" : wins.length === 1 ? `${wins[0].start} bis ${wins[0].end}` : `${wins.length} Zeitfenster`;
+    $("pl-s-gpu").textContent = [s.gpu && "Grafikkarte", s.game && "Spielmodus"].filter(Boolean).join(", ") || "Nichts";
+    $("pl-s-off").textContent = { ask: "Bei verpassten Terminen fragen", run: "Verpasste Termine nachholen", skip: "Verpasste Termine überspringen" }[s.missed] || "";
     const row = (t, h, x) => `<div class="pl-opt"><div class="tx"><b style="font-weight:600">${t}</b><span class="hint">${h}</span></div>${x}</div>`;
     $("pl-gpu").innerHTML = row("Ist die Grafikkarte frei?", "Sonst wartet das Video. Andere Programme werden nie beendet.", toggle("pl-g", s.gpu, "Grafikkarte prüfen"))
       + `<div class="row" ${s.gpu ? "" : "hidden"} style="max-width:460px"><div><label for="pl-util">Höchstens ausgelastet (%)</label><input type="number" id="pl-util" min="5" max="100" step="5" value="${s.max_util}"></div><div><label for="pl-free">Mindestens frei (GB)</label><input type="number" id="pl-free" min="0" max="64" value="${s.min_free}"></div></div>`

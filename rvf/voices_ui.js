@@ -24,6 +24,7 @@ function drawVoices() {
 
 /* Hinweis unter der Stimmenauswahl in „Erstellen“ */
 function voiceHint() {
+  drawSum();
   const p = packageOf($("voice").value), note = OPT.quality_notes[$("lang").value], show = p && !p.installed;
   $("vplay").disabled = show; $("vplay").title = show ? "Erst laden" : "Hörprobe";
   $("vpkg").hidden = !show && !note;

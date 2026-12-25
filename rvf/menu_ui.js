@@ -57,7 +57,7 @@
 .menu .l{overflow-y:auto;overscroll-behavior:contain;padding:5px;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--hov) transparent}
 .menu .g{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:9px 9px 4px;position:sticky;top:-5px;background:var(--pan2);z-index:1}
 .menu .o{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 9px;border-radius:8px;cursor:pointer}
-.menu .o.at{background:#2a303c}.menu .o[aria-selected=true]{color:var(--acc)}
+.menu .o.at{background:var(--line)}.menu .o[aria-selected=true]{color:var(--acc)}
 .menu .o .n{white-space:nowrap}.menu .o .s{flex:1;min-width:0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu .o .k{font-size:12px;color:var(--mut);white-space:nowrap}.menu .o .k.ok{color:var(--ok)}
 .menu .o .h{width:16px;height:16px;visibility:hidden}.menu .o[aria-selected=true] .h{visibility:visible}

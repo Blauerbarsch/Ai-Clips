@@ -19,7 +19,6 @@
     if (CUR) $("ps-tiptext").textContent = `Vorschlag: ${styleName(CUR.visual)}, ${length(CUR)}`;
   }
 
-  function setLook(id) { LOOK = id; document.querySelectorAll(".look").forEach(x => x.classList.toggle("on", x.dataset.l === id)); showLook(); }
   function setLength(parts, secs) {
     if (![...$("parts").options].some(o => o.value === String(parts))) $("parts").add(new Option(parts, parts));
     $("parts").value = String(parts); $("secs").value = secs; est();
@@ -83,7 +82,7 @@
     say(`Lade zuerst die Stimme, etwa ${pkg().mb} MB …`);
     await loadPackage(pkg().id);
     say("");
-    if (!pkg().installed) fail("Die Stimme wurde nicht geladen. Versuch es noch einmal oder nimm rechts eine andere.");
+    if (!pkg().installed) fail("Die Stimme wurde nicht geladen. Versuch es noch einmal oder nimm unter „Stimme“ eine andere.");
     return pkg().installed;
   }
 

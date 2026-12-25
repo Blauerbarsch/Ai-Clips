@@ -51,7 +51,7 @@ class Shell:
         small = os.name == "nt" and (ctypes.windll.user32.GetSystemMetrics(0) < 1400 or
                                      ctypes.windll.user32.GetSystemMetrics(1) < 960)
         self.main = webview.create_window("AI Clips", self.url + "/", js_api=Api(self), width=1000 if small else 1320,
-                                          height=640 if small else 880, maximized=small, background_color="#0f1115")
+                                          height=640 if small else 880, maximized=small, background_color="#15120f")
         self.main.events.loaded += self.add_bridge
         self.main.events.closed += self.close_reddit
 
