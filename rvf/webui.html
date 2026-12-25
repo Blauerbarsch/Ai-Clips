@@ -23,6 +23,8 @@ nav button:focus-visible,.gear:focus-visible,.brand:focus-visible,.sub button:fo
 .cnt{background:var(--acc);color:#17110b;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--dim);margin-right:7px;flex:none}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Punkt am Bereich, wenn dort gerade etwas läuft (die Zahl steht an der Unterseite) */
+nav button{position:relative}.top:has(#ncnt:not([hidden])) nav [data-a=videos]::after,.top:has(#skcnt:not([hidden])) nav [data-a=storys]::after{content:"";position:absolute;right:6px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 /* Hauptbereich */
 .main{min-width:0;display:flex;flex-direction:column;min-height:100vh}.sp{flex:1}
 .pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut);display:flex;align-items:center;background:var(--pan)}#p-srv{display:none}#p-srv:has(.bad){display:flex;color:var(--ink);border-color:var(--bad)}
@@ -165,7 +167,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
    <button class="gear" data-a="mehr" aria-label="Einstellungen" title="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button></div>
  </div>
  <!-- Unterseiten: data-s = Bereich, data-p = Seite (<section id="pg-…">). Die erste Seite öffnet sich beim ersten Klick auf den Bereich. -->
- <div class="sub" data-s="storys" hidden><button data-p="stories">Sammlung</button><button data-p="reddit">Reddit</button><button data-p="text">Text bearbeiten</button></div>
+ <div class="sub" data-s="storys" hidden><button data-p="skripte">Skripte<span class="cnt" id="skcnt" hidden></span></button><button data-p="stories">Sammlung</button><button data-p="reddit">Reddit</button><button data-p="text">Text bearbeiten</button></div>
  <div class="sub" data-s="videos" hidden><button data-p="library">Fertige Videos</button><button data-p="jobs">Aufträge<span class="cnt" id="ncnt" hidden></span></button></div>
  <div class="sub" data-s="mehr" hidden><button data-p="settings">Einstellungen</button><button data-p="looks">Stile &amp; Sounds</button><button data-p="setup">Einrichtung<span class="cnt" id="scnt" hidden></span></button><button data-p="update">Aktualisieren<span class="cnt" id="ucnt" hidden></span></button></div>
 </header>
@@ -191,7 +193,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <textarea id="prompt" rows="3" placeholder="z. B. Ein Kunde will im Baumarkt Rabatt, weil sein Hund die Tür angeknabbert hat"></textarea>
     <div class="actions" style="margin-top:8px"><button class="btn" id="gen"><svg class="i"><use href="#i-zap"/></svg>Story schreiben lassen</button><span class="hint" id="aihint"></span></div>
    </div>
-   <div id="textbox" hidden><div class="links" id="fetch" style="margin-top:12px"><span>Fertige Story holen:</span><button class="lnk" data-go="stories">Sammlung</button><button class="lnk" data-go="reddit">Reddit</button></div>
+   <div id="textbox" hidden><div class="links" id="fetch" style="margin-top:12px"><span>Fertige Story holen:</span><button class="lnk" data-go="skripte">Skripte</button><button class="lnk" data-go="stories">Sammlung</button><button class="lnk" data-go="reddit">Reddit</button></div>
    <label for="story">Titel in der ersten Zeile, darunter der Text, der vorgelesen wird</label>
    <textarea id="story" rows="13" placeholder="Mein Kollege hat immer mein Essen geklaut&#10;Jeden Tag war mein Mittagessen weg …"></textarea>
    <div class="links" style="margin-top:8px"><span id="stinfo">0 Wörter</span><span class="sp"></span><button class="lnk" id="toedit">Kürzen, übersetzen, umschreiben</button></div>
@@ -225,6 +227,9 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
   </div>
  </div>
 </section>
+
+<!-- SKRIPTE (Inhalt: rvf/skripte_ui.js) -->
+<section class="page" id="pg-skripte"></section>
 
 <!-- STORY-SAMMLUNG -->
 <section class="page" id="pg-stories">
@@ -376,12 +381,12 @@ const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,
 const ICON=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 async function api(p,b){const r=await fetch(p,b!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 let OPT,LOOK="cartoon",MODE="preset",STORY_ID=null,STORIES=[],JOBS=[];
-const TITLES={create:"Erstellen",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",planer:"Planer",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
+const TITLES={create:"Erstellen",skripte:"Skripte",stories:"Story-Sammlung",reddit:"Reddit",text:"Text bearbeiten",jobs:"Aufträge",planer:"Planer",library:"Bibliothek",looks:"Stile & Sounds",settings:"Einstellungen",setup:"Einrichtung",update:"Aktualisieren"};
 /* Vier Bereiche und das Zahnrad. Die Zuordnung steht im HTML: .sub[data-s] enthält die Seiten eines Bereichs. Ein Bereich merkt sich seine zuletzt offene Seite. */
 const areaOf=p=>document.querySelector(`.sub [data-p="${p}"]`)?.closest(".sub").dataset.s||p,LASTP={};
 function go(p){const a=areaOf(p);LASTP[a]=p;document.querySelectorAll("nav button,.gear").forEach(b=>{b.classList.toggle("on",b.dataset.a===a);b.dataset.a===a?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});
  document.querySelectorAll(".sub").forEach(s=>s.hidden=s.dataset.s!==a);document.querySelectorAll(".sub button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];if(location.hash!=="#"+p){location.hash=p;scrollTo(0,0)}
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="setup")window.loadSetup?.()}
+ if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="skripte")window.loadSkripte?.();if(p==="setup")window.loadSetup?.()}
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;go(LASTP[a]||document.querySelector(`.sub[data-s="${a}"] [data-p]`)?.dataset.p||a)});
 document.querySelectorAll(".sub button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(TITLES[p]&&!$("pg-"+p).classList.contains("on"))go(p)});   // Zurück-Taste
@@ -631,4 +636,4 @@ $("upd").onclick=async()=>{$("upd").disabled=true;$("uinfo").textContent="Lade n
  catch(e){$("uinfo").textContent="Fehler: "+e.message;$("upd").disabled=false}};
 loadStatus();setInterval(loadStatus,30000);
 if(location.hash&&TITLES[location.hash.slice(1)])go(location.hash.slice(1));else go("create");
-</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/presets.js"></script><script src="/setup.js"></script><script src="/planer.js"></script></body></html>
+</script><script src="/menu.js"></script><script src="/storage.js"></script><script src="/text.js"></script><script src="/presets.js"></script><script src="/setup.js"></script><script src="/planer.js"></script><script src="/skripte.js"></script></body></html>

@@ -50,6 +50,29 @@ class Cancelled(LLMError):
 
 
 # ---------------------------------------------------------------- Einstellungen
+_HERE = threading.local()        # gilt nur im eigenen Thread, siehe use()
+# Dollar je Million Token (Eingabe, Ausgabe), Stand Dezember 2026. Unbekannte Modelle: keine Kostenangabe.
+PRICES = {"claude-opus-5-5": (4, 20), "claude-opus-5-6": (4, 20), "claude-sonnet-5-5": (2, 10), "claude-sonnet-5-6": (2, 10),
+          "claude-haiku-5-5": (0.1, 0.5)}
+
+
+@contextlib.contextmanager
+def use(provider):
+    """In diesem Thread gilt diese KI statt der aus den Einstellungen. Liefert eine Liste, in der sich der Verbrauch von
+    Claude als (Modell, Eingabe, Ausgabe) sammelt, siehe cost()."""
+    before = getattr(_HERE, "provider", None), getattr(_HERE, "spent", None)
+    _HERE.provider, _HERE.spent = provider, []
+    try:
+        yield _HERE.spent
+    finally:
+        _HERE.provider, _HERE.spent = before
+
+
+def cost(spent):
+    """Ungefähre Kosten in Dollar."""
+    return sum((PRICES[m][0] * i + PRICES[m][1] * o) / 1e6 for m, i, o in spent if m in PRICES)
+
+
 def settings():
     s = dict(DEFAULTS)
     with contextlib.suppress(OSError, ValueError):
@@ -59,6 +82,7 @@ def settings():
         s["url"] = os.environ["AICLIPS_LLM_URL"]
     if os.environ.get("AICLIPS_LLM_MODEL"):
         s["model"] = os.environ["AICLIPS_LLM_MODEL"]
+    s["provider"] = getattr(_HERE, "provider", None) or s["provider"]
     s["url"] = s["url"].rstrip("/").removesuffix("/v1")
     return s
 
@@ -456,6 +480,8 @@ def _claude(s, system, user, schema, max_tokens, images=()):
             resp = stream.get_final_message()
     except anthropic.APIError as e:
         raise LLMError(f"Claude antwortet nicht: {e}") from e
+    if getattr(_HERE, "spent", None) is not None:
+        _HERE.spent.append((s["claude_model"], resp.usage.input_tokens, resp.usage.output_tokens))
     if resp.stop_reason == "refusal":
         raise LLMError("Claude hat diesen Text abgelehnt.")
     return "".join(b.text for b in resp.content if b.type == "text").strip()
