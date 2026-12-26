@@ -1,6 +1,6 @@
 # Bilder für die 3D-Stile
 
-Hier entstehen die fertigen Bildteile für die Stile Handpuppen, Sprechende Sachen, Comic in 3D, Ballonfiguren und In dieser Stadt.
+Hier entstehen die fertigen Bildteile für die Stile Handpuppen, Sprechende Sachen, Comic in 3D, Ballonfiguren, In dieser Stadt und Kinofilm.
 Zum Benutzen von AI Clips braucht man diesen Ordner **nicht**: Die Bilder liegen fertig in `cartoon/public/`.
 Nur wer Figuren ändern oder neue bauen will, braucht Blender als Python-Modul (kostenlos, GPL; die Bilder daraus sind frei nutzbar):
 
@@ -14,6 +14,9 @@ Nur wer Figuren ändern oder neue bauen will, braucht Blender als Python-Modul (
     python leute.py --stil comic3d --out ../cartoon/public/comic3d --scale .9    # rechnet mit EEVEE, braucht libEGL
     python leute.py --stil ballon --out ../cartoon/public/ballon --scale .85
     python stadt.py --out ../cartoon/public/stadt --scale .9                     # Leute, Zuschauer, Riesen, Stadt
+    python kino.py --out /tmp/kino --scale .95                                   # Leute mit Haaren, etwa 8 Minuten je Figur
+    python kino.py --out /tmp/kino --nur ort --scale .5                          # Räume und Straße mit Unschärfe
+    python kino.py --out /tmp/kino --nach ../cartoon/public/kino                 # übernehmen, Farben etwas kräftiger
 
 - `form.py`: weiche Körper aus Distanzfeldern (zusammendrücken, eindrücken, bemalen), aus dem Knete-Stil
 - `bau.py`: Materialien, Augen, Lider, Fell, Licht
@@ -21,8 +24,8 @@ Nur wer Figuren ändern oder neue bauen will, braucht Blender als Python-Modul (
 - `teile.py`: rechnet ein Teil freigestellt und schreibt Größe und Drehpunkt in `kit.json`
 - `raeume.py`, `dinge.py`, `weltraum.py`: Kulissen und Gegenstände, die sich die Stile teilen; `comic3d.py` zeichnet sie mit Tuschelinie
 - `leute.py`: Leute und Alien für Comic in 3D und Ballonfiguren, `sachen.py`: die sprechenden Sachen
-- `stadt.py`: Klötzchen-Leute, ganze Stadt mit Fluchtpunkt, Riesentiere, Regel-Schild.
-  Offene Münder werden nur im Mundbereich gerechnet und in das fertige Gesicht gesetzt, das spart etwa die Hälfte der Zeit
+- `stadt.py`: Klötzchen-Leute, ganze Stadt mit Fluchtpunkt, Riesentiere, Regel-Schild; `kino.py`: Kopf aus einem Guss mit einzelnen Haaren.
+  Beide rechnen offene Münder nur im Mundbereich und setzen sie in das fertige Gesicht ein, das spart etwa die Hälfte der Zeit
 - `luckiest.ttf`: Luckiest Guy (Apache-Lizenz 2.0)
 
 Zusammengesetzt und bewegt wird alles in `cartoon/src/sprite3d.tsx`.

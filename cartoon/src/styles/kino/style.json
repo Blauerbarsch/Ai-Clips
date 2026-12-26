@@ -1,0 +1,7 @@
+{
+  "name": "Kinofilm",
+  "text": "Wie aus einem 3D-Trickfilm im Kino: große Augen, echte Haare, weiche Haut, Stoff und warmes Filmlicht. Fertige 3D-Bilder, rendert ohne Grafikkarte.",
+  "order": 96,
+  "thing": "3D animated movie still, soft subsurface materials, warm cinematic key light, detailed textures",
+  "thing_border": false
+}

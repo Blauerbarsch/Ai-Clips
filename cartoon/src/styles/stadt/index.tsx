@@ -132,7 +132,7 @@ export default makeStyle3D({
   build: { shoulder: [0.51, 0.19], arm: 0.43, fore: 0.37, neck: 0, legs: { hip: [0.2, 0.93], thigh: 0.46, shin: 0.46 } },
   figures: [
     { name: "tim", hair: ["short", "bald"] }, { name: "bert", hair: ["spiky", "short"] }, { name: "lotte", hair: ["long", "bob"] }, { name: "mira", hair: ["buns", "bob", "long"] },
-    { name: "bea", hair: ["bun"] }, { name: "locke", hair: ["curly"] }, { name: "kalle", hair: ["cap", "beanie", "short"] }, { name: "iro", hair: ["mohawk"] },
+    { name: "bea", hair: ["bun"], gray: ["bun", "buns", "bob", "long", "curly"] }, { name: "locke", hair: ["curly"] }, { name: "kalle", hair: ["cap", "beanie", "short"] }, { name: "iro", hair: ["mohawk"] },
     { name: "opa", hair: ["rim", "bald"] }, { name: "amina", hair: ["hijab"] }, { name: "zorp", hair: [], species: ALIENS },
   ],
 }, { expand: (scenes) => expandRooms(makeRoom(scenes)) });

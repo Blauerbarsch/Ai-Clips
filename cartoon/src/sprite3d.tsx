@@ -122,14 +122,14 @@ export const Glass: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }
 );
 
 /** Verteilt die Besetzung einer Story auf die festen Figuren eines Stils: erst passend zur Frisur, keine doppelt, solange welche frei sind. */
-export type Figure3D = { name: string; hair: HairKind[]; species?: string[] }; // species = spielt diese Arten, ohne hair nur diese
+export type Figure3D = { name: string; hair: HairKind[]; gray?: HairKind[]; species?: string[] }; // gray = spielt graue Haare in diesen Frisuren, species = spielt diese Arten, ohne hair nur diese
 export const castFigures = (cast: SceneProps["cast"], figs: Figure3D[]): Record<string, string> => {
   const out: Record<string, string> = {}, used = new Set<string>();
   for (const id of Object.keys(cast)) {
     const h = hairKind(cast[id].hair), gray = /Gray/.test(cast[id].hair);
     const sp = cast[id].species ?? "", alien = figs.filter((f) => f.species?.includes(sp)), all = alien.length ? alien : figs.filter((f) => f.hair.length);
     const free = all.filter((f) => !used.has(f.name)), pool = free.length ? free : all;
-    const fit = pool.filter((f) => f.hair.includes(gray ? "rim" : h)), both = gray ? fit.filter((f) => f.hair.includes(h)) : [], list = both.length ? both : fit.length ? fit : pool;
+    const old = gray ? pool.filter((f) => f.gray?.includes(h)) : [], fit = old.length ? old : pool.filter((f) => f.hair.includes(gray ? "rim" : h)), both = gray ? fit.filter((f) => f.hair.includes(h)) : [], list = both.length ? both : fit.length ? fit : pool;
     const f = list[Math.floor(random(`fig${id}${cast[id].hair}${cast[id].color}`) * list.length)];
     out[id] = f.name;
     used.add(f.name);
