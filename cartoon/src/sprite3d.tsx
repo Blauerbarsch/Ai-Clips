@@ -90,13 +90,16 @@ export const Jointed: React.FC<FigureProps> = ({ kit, fig, st, x, y, unit, t, bu
     const hx = cx * 0.5 + s * g.hip[0] * unit, hy = cy + g.hip[1] * unit, a = h + s * q.crouch * 0.6, kx = hx + Math.sin(a * RAD) * g.thigh * unit, ky = hy + Math.cos(a * RAD) * g.thigh * unit;
     return <React.Fragment key={`b${s}`}><Sprite p={kit.limb(fig, "schenkel")} x={hx} y={hy} unit={unit} rot={-a} flip={s < 0} /><Sprite p={kit.limb(fig, "wade")} x={kx} y={ky} unit={unit} rot={-(a + kn)} /></React.Fragment>;
   };
+  // „hinten“ = langes Haar, das hinter den Schultern hängt und sich mit dem Kopf bewegt
+  const headAt = { x: cx + Math.sin(L * RAD) * b.neck * unit, y: cy - (b.neck - (q.shrug / 100) * 0.1) * unit, unit, rot: q.head * 0.8 + L * 0.6 - st.open * 3 };
   return (
     <div style={{ position: "absolute", left: x, top: y, width: 0, height: 0, transform: st.flip ? "scaleX(-1)" : undefined }}>
+      <Sprite p={kit.limb(fig, "hinten")} {...headAt} />
       {leg(1, q.hR, q.kR)}{leg(-1, q.hL, q.kL)}
       {r.upper}
       <Sprite p={kit.limb(fig, "koerper")} x={cx} y={cy} unit={unit} rot={L} sy={1 + Math.sin(t * 3 + st.x) * 0.006} />
       {l.upper}
-      <Head kit={kit} fig={fig} st={st} talk={b.talk} x={cx + Math.sin(L * RAD) * b.neck * unit} y={cy - (b.neck - (q.shrug / 100) * 0.1) * unit} unit={unit} rot={q.head * 0.8 + L * 0.6 - st.open * 3} />
+      <Head kit={kit} fig={fig} st={st} talk={b.talk} {...headAt} />
       {r.lower}{l.lower}
     </div>
   );

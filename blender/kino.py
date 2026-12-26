@@ -45,7 +45,7 @@ def haarmat(r=.32):
     return m
 
 
-def stoff(skala=90, b=.25, sheen=.25):
+def stoff(skala=90, b=.25, sheen=.06):
     return mat("stoff", None, .85, sheen=sheen, noise=(skala, 2), bump=b)
 
 
@@ -424,7 +424,7 @@ def koerper(f, e):
     c.add(ball((0, .02, -.34), (.40, .27, .34))).add(ball((0, 0, -.72), (f.get("bauch", .35), f.get("bauch", .35) * .82, .34)), k=.2)
     c.add(roll((-.27, .02, -.17), (.27, .02, -.17), .145), k=.10)
     streifen(c, f, -1.0, -.2)
-    c.add(ball((0, 0, -.98), (.345, .27, .17)), f["hose"], k=.03)
+    c.add(ball((0, 0, -.96), (.335, .26, .17)), f["hose"], k=.03)
     if f.get("einsatz"):
         c.paint(ball((0, -.3, -.42), (.17, .4, .52)), f["einsatz"], .012)
     c.carve(ball((0, -.10, .02), (.22, .25, .20)), k=.03)
@@ -481,13 +481,13 @@ def hand(f, art, e):
 
 def schenkel(f, e):
     c = Clay((-.3, -.3, -.8), (.3, .3, .3), .009, f["hose"])
-    c.add(roll((0, 0, 0), (0, 0, -BEIN), .165, .135))
+    c.add(roll((0, 0, 0), (0, 0, -BEIN), .172, .138))
     c.object("bein", stoff(70, .3), .010, .005, .2, parent=e)
 
 
 def wade(f, e):
     c = Clay((-.35, -.5, -.85), (.35, .35, .3), .009, f["hose"])
-    c.add(roll((0, 0, 0), (0, 0, -BEIN + .10), .135, .125)).add(roll((0, 0, -BEIN + .09), (0, 0, -BEIN + .07), .138), mix2(f["hose"], "#ffffff", .15), k=.01)
+    c.add(roll((0, 0, 0), (0, 0, -BEIN + .10), .138, .125)).add(roll((0, 0, -BEIN + .09), (0, 0, -BEIN + .07), .138), mix2(f["hose"], "#ffffff", .15), k=.01)
     c.object("bein", stoff(70, .3), .010, .005, .2, parent=e)
     c = Clay((-.35, -.6, -.85), (.35, .35, -.2), .009, f["schuh"])
     c.add(ball((.02, -.10, -BEIN - .03), (.135, .235, .11))).add(ball((0, .04, -BEIN + .03), (.12, .13, .11)), k=.06)
@@ -547,15 +547,34 @@ def weicher_rand(datei, r):
     b.save(datei, quality=86, method=6)
 
 
+GELENK = {"unterarm": (.11, -.07), "wade": (.13, -.08), "hand_offen": (-.385, -.415), "hand_faust": (-.385, -.415), "hand_zeigen": (-.385, -.415),
+          "koerper": (-1.14, -1.03)}   # von hier (durchsichtig) bis hier (deckend): so geht ein Teil weich in das darunter ueber
+
+
+def weiches_gelenk(A, n, teil):
+    datei, (leer, voll) = os.path.join(A.out, n, teil + ".webp"), GELENK[teil]
+    b = np.array(Image.open(datei).convert("RGBA"))
+    z = (A.m[f"{n}/{teil}"][3] * A.scale - np.arange(len(b))) / (PPU * A.scale)
+    t = np.clip((z - leer) / (voll - leer), 0, 1)
+    b[..., 3] = (b[..., 3] * (t * t * (3 - 2 * t))[:, None]).astype(np.uint8)
+    Image.fromarray(b).save(datei, quality=90, method=6)
+
+
 def ruecken_frei(A, n):
-    """Lange Haare haengen hinter dem Koerper: unter dem Hals nur die Straehnen links und rechts stehen lassen."""
+    """Lange Haare fallen hinter die Schultern: Im Kopfbild enden sie am Hals, der Rest liegt als eigenes Teil
+    „hinten“ hinter dem Koerper und bewegt sich mit dem Kopf."""
     k = PPU * A.scale
+    g, m = Image.open(os.path.join(A.out, n, "kopf.webp")).convert("RGBA"), A.m[f"{n}/kopf"]
+    oben = round((m[3] - .30 * PPU) * A.scale)
+    g.crop((0, oben, g.width, g.height)).save(os.path.join(A.out, n, "hinten.webp"), quality=86, method=6)
+    A.m[f"{n}/hinten"] = [m[0], round((g.height - oben) / A.scale, 1), m[2], round(m[3] - oben / A.scale, 1)]
+    A.save()
     for name in [x for x in A.m if x.startswith(n + "/") and x[-1] in "012"]:
         datei = os.path.join(A.out, name + ".webp")
         b = Image.open(datei).convert("RGBA")
-        px, py = A.m[name][2] * A.scale, A.m[name][3] * A.scale
+        py = A.m[name][3] * A.scale
         m = Image.new("L", b.size, 255)
-        m.paste(0, (round(px - .47 * k), round(py - .02 * k), round(px + .47 * k), b.height))
+        m.paste(0, (0, round(py - .02 * k), b.width, b.height))
         b.putalpha(ImageChops.darker(b.getchannel("A"), m.filter(ImageFilter.GaussianBlur(.018 * k))))
         b.save(datei, quality=90, method=6)
 
@@ -701,6 +720,7 @@ def main():
         def dreh():
             return empty((0, 0, 0), (0, 0, TURN))
         if "koerper" in a.nur:
+            neu = [t for t in GELENK if A.todo(f"{n}/{t}")]
             mach(f"{n}/koerper", (-.7, -1.25, .7, .2), lambda: koerper(f, dreh()))
             mach(f"{n}/oberarm", (-.3, -.7, .3, .25), lambda: oberarm(f, dreh()))
             mach(f"{n}/unterarm", (-.3, -.6, .3, .25), lambda: unterarm(f, dreh()))
@@ -708,6 +728,8 @@ def main():
             mach(f"{n}/wade", (-.4, -.75, .4, .25), lambda: wade(f, dreh()))
             for k in ("offen", "faust", "zeigen"):
                 mach(f"{n}/hand_{k}", (-.3, -.9, .3, -.2), lambda: hand(f, k, dreh()))
+            for t in neu:
+                weiches_gelenk(A, n, t)
         if "kopf" in a.nur:
             rand = (-.95, -1.35 if f["frisur"] == "lang" else -1.08, .95, 1.25 if f["frisur"] in ("dutt", "fuehler") else 1.0)
             mach(f"{n}/kopf", rand, lambda: kopf(f, "ruhig", 0))
