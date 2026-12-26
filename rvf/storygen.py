@@ -15,7 +15,7 @@ SPEED = 1.05             # Tempo der meisten Profile
 LANGUAGES = langs.LLM_NAMES
 
 def style_for(kind, wish="", language="en"):
-    return ton.whatif(language) if kind == "whatif" else ton.reddit(wish, language)
+    return ton.whatif(language) if kind == "whatif" else ton.stadt(language) if kind == "stadt" else ton.reddit(wish, language)
 
 
 # Erst die Ideen, dann der Text: Ohne diesen Schritt erzählt ein kleines Modell nur brav nach, was im Wunsch steht.

@@ -120,6 +120,45 @@ The miller tries the other half. He chews for a very long time, nods and spits s
 
 Now he has three."""
 
+# „In dieser Stadt“: eine einzige verrückte Regel, die alle ernst nehmen. Vorbild ist nur der Aufbau des Trends, alle Texte sind eigene.
+STADT = ("You write very short, funny stories of the kind 'In this town, everybody ...', performed aloud by a narrator in a cartoon video. "
+         "Viewers swipe away as soon as a sentence is boring or hard to follow.\n"
+         "Form: first person. The narrator lives in the town and is the only one who does not fit in. The title is the rule of the town and "
+         "begins with \"In this town\" (German: \"In dieser Stadt\"), at most 9 words. The first sentence does not repeat it, it shows how "
+         "far the rule goes in everyday life.\n"
+         "Plot, in this order: how everybody follows the rule, with three exact examples, each one more absurd; why the narrator is "
+         "different, in one short sentence; how the town reacts to that, very politely and with perfect logic; something big happens and "
+         "the rule makes it worse; exactly the thing that is wrong with the narrator helps; a twist that changes the rule.\n"
+         "Only ONE thing is odd: the rule. Everything else is ordinary life that takes it completely seriously. If a giant animal is "
+         "mentioned, call it by its full name (German: Riesenente, English: giant duck) and say clearly when it sleeps and when it wakes up.\n"
+         "Every sentence is something you can see in a picture: people, things, places in the town. No thoughts, no explanations.\n"
+         "Rhythm: spoken language, 5 to 16 words per sentence. After two longer sentences comes a very short one that lands the joke.\n"
+         "Ending: the last line is a punchline in which a detail from the beginning comes back changed. No moral, no lesson.\n"
+         "Harmless: nobody gets hurt or dies. No brands, no names of games. No markdown, no headings, no hashtags, no emojis, no comments about your "
+         "work. In German: natural everyday German as people really speak it, correct grammar, never word-for-word English phrasing.\n")
+STADT_DE = """In dieser Stadt laufen alle rückwärts
+
+Keiner sieht, wohin er geht, aber alle wissen ganz genau, wo sie waren. Das wichtigste Wort hier ist Entschuldigung.
+
+Ich laufe vorwärts. Das finden die Leute unheimlich. „Du starrst die Zukunft an“, sagte mein Nachbar. Sehr freundlich, zu meinem Hinterkopf.
+
+Dann war am Freitag ein Loch in der Hauptstraße. Und am Freitag war natürlich auch der große Umzug. Zweihundert Leute mit Trompeten marschierten auf das Loch zu, alle rückwärts.
+
+Also rannte ich nach vorn und breitete die Arme aus. Sie stießen gegen mich, einer nach dem anderen. Alle zweihundert.
+
+Dafür gab es einen Orden. Die Bürgermeisterin hat ihn mir auf den Rücken gesteckt. Da sehen ihn alle."""
+STADT_EN = """In this town, everybody walks backwards
+
+Nobody sees where they are going, but everybody knows exactly where they have been. The most important word here is sorry.
+
+I walk forwards. People find that creepy. "You are staring at the future," my neighbour said. Very politely, to the back of my head.
+
+Then on Friday there was a hole in the main street. And of course on Friday there was also the big parade. Two hundred people with trumpets marched towards the hole, all of them backwards.
+
+So I ran to the front and spread my arms. They bumped into me one after another. All two hundred.
+
+I got a medal for it. The mayor pinned it to my back. That's where everybody can see it."""
+
 _SERIOUS = re.compile(r"grusel|horror|unheimlich|creepy|scary|spooky|eerie|letsnotmeet|nosleep|glitch_in_the_matrix|thetruthishere|"
                       r"(?-i:\b(?:ernst|ernste[nrsm]?|Ernste[nrs]?)\b)|\bserious|traurig|\bsad\b|tragisch|tragic|\brührend|emotional|"
                       r"ohne (?:humor|witz)|nicht (?:lustig|witzig)|not funny", re.I)
@@ -133,6 +172,10 @@ def _with_example(rules, example):
 
 def whatif(language="en"):
     return _with_example(WHATIF, WHATIF_DE if language == "de" else WHATIF_EN)
+
+
+def stadt(language="en"):
+    return _with_example(STADT, STADT_DE if language == "de" else STADT_EN)
 
 
 def reddit(wish="", language="en"):

@@ -33,6 +33,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Stil Sprechende Sachen:** Toaster, Milch, Teekanne, Wecker, Kaktus und Senf spielen die Story auf dem Küchentisch nach, mit großen Augen, Gummi-Armen und Handschuhen. Auch hier sind die Figuren fertig gerechnete Bilder, der Stil braucht weder Grafikkarte noch Blender.
 - **Stil Comic in 3D:** räumliche Figuren mit dicken Tuschelinien, harten Schatten, Rasterpunkten und verrückten Frisuren, dazu eigene gezeichnete Räume. Fertig gerechnete Bilder, braucht weder Grafikkarte noch Blender.
 - **Stil Ballonfiguren:** Leute aus glänzenden Luftballons. Wer wütend wird, bläht sich auf und läuft rot an, wer traurig ist, wird schlaff. Fertig gerechnete Bilder, braucht weder Grafikkarte noch Blender.
+- **Stil In dieser Stadt:** Klötzchen-Leute in einer bunten 3D-Stadt mit einer verrückten Regel, wie im Trend „In this town“. Hinten tanzen, staunen oder erschrecken die Leute, und wenn in der Story ein Riesentier vorkommt (Ente, Katze, Baby, Hamster), schläft oder wacht es über den Häusern. Dazu gehören zwei Presets und eigene Storys in der Sammlung.
 - **Sci-Fi in allen Stilen:** Brücke, Gang, Maschinenraum, fremder Planet, Weltall und Raumstation, vier Alien-Völker, Roboter, Raumanzüge mit Glashelm, Gegenstände wie Schiff, Konsole und Laser, dazu eigene Geräusche. Spielt eine Story im Weltraum, nimmt der Szenenplan das von selbst. In den Knete-Stilen gibt es eigene Knet-Aliens und einen Knet-Roboter. Beim Früchte-Drama sind die Aliens exotische Früchte und die Roboter Konservendosen.
 - **Man sieht, was erzählt wird:** Für Dinge ohne fertige Zeichnung (Fahrrad aus Schlamm, Triebwerk) zeichnet das lokale Bild-Modell
   Flux.1 schnell ein eigenes Bild im Look des Stils, das sich im Video bewegt. Erklärvideos zeigen die Sache selbst statt Figuren.
@@ -44,7 +45,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **Story-Quellen:** Presets, eigener Text, die eingebaute Story-Sammlung (58 selbst geschriebene Storys, jede auf Deutsch und Englisch, viele davon lang genug für mehrere Parts, alle mit fertigem Szenenplan) oder „KI schreibt“ aus einer kurzen Idee
 - **Reddit-Seite:** Subreddit, Sortierung und Suche wählen, bei Reddit öffnen, Beitrag einfügen, merken und samt Quelle übernehmen (auch lange Texte)
 - **Sprachen:** 50 Sprachen für Story, Stimme, Untertitel (auch kyrillisch, arabisch, indische Schriften, Chinesisch, Japanisch, Koreanisch), „Teil 2“-Hinweis, Hörproben und „Text bearbeiten“. Die Sprache deines Textes wird erkannt. Außer Englisch und einer deutschen Stimme lädst du Stimmen erst per Klick, siehe [Stimmen und Lizenzen](#stimmen-und-lizenzen)
-- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, whatif (Was wäre, wenn), jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
+- **Profile/Kanäle:** hfy, revenge, drama (AITA), creepy, worklife, tifu, whatif (Was wäre, wenn), stadt (In dieser Stadt), jeweils mit eigener Stimme, eigenem Tempo und eigenen Hashtags
 - **Formate:** 9:16, 4:5, 1:1, 16:9 in 720p, 1080p oder 1440p
 - **Text bearbeiten:** frei nacherzählen, umformulieren, kürzen, verlängern, übersetzen, eigener Wunsch, in Parts teilen und von Hand ändern, auch bei Texten mit mehreren tausend Wörtern
 - **Hörproben** für alle Stimmen, Musik und Soundeffekte, **Stil-Vorschau** mit kurzen Clips

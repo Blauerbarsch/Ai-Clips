@@ -202,8 +202,34 @@ profiles:
     hashtags: "#whatif #history #science #learnontiktok #storytime #funfacts"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
       subreddit_label: "Was wäre, wenn"
-      voice: {voice: st_M1, speed: 1.15}
+      voice: {voice: st_M1, speed: 1.05}
       hashtags: "#waswärewenn #wissen #geschichte #wissenschaft #storytime #funfacts"
+
+  # Kein Reddit: eine Stadt mit einer verrückten Regel, erzählt von dem Einen, der sich nicht daran hält.
+  stadt:
+    display_name: "In This Town"
+    handle_hint: "@in.this.town.stories"
+    subreddits: []
+    subreddit_label: "In this town"  # steht im Video oben statt r/…
+    sort: top
+    time_filter: week
+    min_score: 0
+    min_words: 60
+    max_words: 600
+    max_parts: 4
+    voice: {engine: kokoro, voice: am_puck, speed: 1.12, lang: en-us}
+    accent_color: "#2F8FF0"
+    visual: stadt
+    visual_mode: ai_video
+    image_provider: comfy
+    scene_light: "bright sunny daylight"
+    theme: sunny
+    music: assets/music/chill
+    hashtags: "#inthistown #storytime #animation #funnystories #townrules #fyp"
+    de:                        # gilt, wenn die Sprache Deutsch gewählt ist
+      subreddit_label: "In dieser Stadt"
+      voice: {voice: st_M1, speed: 1.05}
+      hashtags: "#inthistown #indieserstadt #storytime #animation #lustig #fyp"
 
   # Deutscher Account: deutschsprachige Story-Subreddits sind klein, daher Storys
   # per "factory.py add" als Textdatei importieren (z. B. eigene Übersetzungen).

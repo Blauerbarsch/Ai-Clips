@@ -16,7 +16,7 @@ from . import lang as langs
 from . import jobs, llm, storygen, styles
 
 _LOCK = threading.RLock()
-KINDS = {"reddit": "Reddit-Story (Ich-Erzähler)", "whatif": "Was wäre, wenn (du-Erzähler)"}
+KINDS = {"reddit": "Reddit-Story (Ich-Erzähler)", "whatif": "Was wäre, wenn (du-Erzähler)", "stadt": "In dieser Stadt (verrückte Regel)"}
 
 AITA = """Erfundener Beitrag aus r/AmItheAsshole mit Edit und Update. Ein Alltagsstreit in Familie, Freundeskreis oder Arbeit.
 1. Der Beitrag: wer beteiligt ist, der Streit wächst in konkreten Szenen, was die Hauptperson getan hat, die Frage an die Leser.
@@ -84,6 +84,18 @@ BUILTIN = [
      "shape": "Die Lage der Reihe nach durchspielen: erste Minute, erster Tag, erste Woche, viel später. Zu jedem Schritt eine echte Tatsache und ein Witz.",
      "topics": ["Die Sonne geht für eine Woche aus", "Du bist einen Tag lang nur zehn Zentimeter groß", "Die Schwerkraft ist plötzlich halb so stark", "Du musst eine Nacht allein im Dschungel verbringen", "Alle Menschen schlafen ein, nur du nicht",
                 "Das Internet fällt für einen Monat aus", "Du sitzt allein auf einer Insel mit einem Huhn", "Du könntest mit Tieren sprechen, aber sie sind unhöflich", "Es regnet ein Jahr lang ohne Pause", "Du wachst auf dem Mond auf"]},
+    {"id": "stadt-regel", "group": "In dieser Stadt", "name": "In dieser Stadt: verrückte Regel", "text": "In dieser Stadt machen alle dasselbe. Nur einer nicht. Der Trend aus TikTok, mit eigenen Figuren.",
+     "kind": "stadt", "profile": "stadt", "subreddit": "In this town/In dieser Stadt", "visual": "stadt", "parts": 1, "part_seconds": 45,
+     "shape": "Die Regel gilt für alle in der Stadt, nur die Hauptfigur hält sich nicht daran. Die Stadt drängt sie, mitzumachen. Am Ende rettet genau das, was sie anders macht, allen den Tag, oder die ganze Stadt macht es ihr nach und übertreibt es.",
+     "topics": ["In dieser Stadt laufen alle rückwärts", "In dieser Stadt darf niemand niesen", "In dieser Stadt tanzen alle, sobald es klingelt", "In dieser Stadt flüstern alle", "In dieser Stadt trägt jeder einen Kochtopf auf dem Kopf",
+                "In dieser Stadt hat jeder einen Zwilling", "In dieser Stadt schlafen alle um sechs Uhr abends ein", "In dieser Stadt bezahlt man mit Komplimenten", "In dieser Stadt sagt niemand die Wahrheit über Omas Suppe",
+                "In dieser Stadt wächst bei jeder Lüge der Hut", "In dieser Stadt darf niemand als Erster gehen", "In dieser Stadt klatschen alle, wenn jemand etwas fallen lässt"]},
+    {"id": "stadt-riese", "group": "In dieser Stadt", "name": "In dieser Stadt: der Riese", "text": "Über den Häusern schläft ein Riesentier, und niemand darf es wecken.",
+     "kind": "stadt", "profile": "stadt", "subreddit": "In this town/In dieser Stadt", "visual": "stadt", "parts": 2, "part_seconds": 45,
+     "shape": "Mitten in der Stadt schläft ein haushohes Tier, das im Thema genannt ist. Es ist immer nur dieses eine. Alle leben nach strengen Regeln, damit es nicht aufwacht. Eine Kleinigkeit weckt es. Was das Riesentier dann wirklich will, ist harmlos und komisch.",
+     "topics": ["In dieser Stadt schläft eine Riesenente, und niemand darf quaken", "In dieser Stadt schläft eine Riesenkatze, und niemand darf eine Dose öffnen", "In dieser Stadt schläft ein Riesenbaby, und alle gehen auf Zehenspitzen",
+                "In dieser Stadt schläft ein Riesenhamster, und niemand darf knuspern", "In dieser Stadt bewacht eine Riesenente das Schwimmbad", "In dieser Stadt sucht eine Riesenkatze einen Schlafplatz",
+                "In dieser Stadt hat ein Riesenbaby seinen Schnuller verloren", "In dieser Stadt sammelt ein Riesenhamster alle Autos"]},
     {"id": "fruechte", "group": "Peinlich und dramatisch", "name": "Früchte-Drama", "text": "Liebe, Verrat und Eifersucht unter Früchten.",
      "profile": "drama", "subreddit": "relationships", "visual": "fruit", "parts": 2, "part_seconds": 45,
      "shape": "Eine Seifenoper, erzählt von einer Person: Liebe, Verrat, ein Geheimnis, eine dramatische Enthüllung vor allen. Stark übertrieben, kurze Sätze, am Ende von jedem Part ein Schock. Alle haben normale Namen, Früchte werden nicht erwähnt.",
@@ -265,7 +277,7 @@ def job(base, cfg, preset_id, *, language=None, topic="", settings=None, log=pri
                                        job=task, speed=float(speed), voice=voice, kind=p["kind"], shape=p["shape"])
     _remember(base, p, topic)
     sub = (p["subreddit"].split("/") * 2)[lang == "de"] if p["subreddit"] else ""
-    return {"story": title + "\n" + body, "language": lang, "source": {"kind": "preset", "subreddit": sub, "fiction": p["kind"] == "reddit"},
+    return {"story": title + "\n" + body, "language": lang, "source": {"kind": "preset", "subreddit": sub, "fiction": p["kind"] != "whatif"},
             "profile": p["profile"], "visual": p["visual"], "format": p["format"], "quality": p["quality"], "parts": str(p["parts"]),
             "part_seconds": p["part_seconds"], "captions": p["captions"], "voice": voice, "speed": speed,
             "preset": p["id"], "topic": topic}

@@ -5,7 +5,7 @@ import random
 import re
 
 from . import lang as langs
-from . import llm, planner, stock
+from . import llm, planner, stadt, stock
 from .scenes import normalize
 
 HAIR = ["Afro", "Bald", "BaldSides", "Bangs", "Bun", "BunCurly", "Buns", "CornRows", "FlatTop", "GrayBun", "GrayMedium",
@@ -153,6 +153,7 @@ def plan(title, sentences, prof, log=print, tick=None, progress=None):
     res = planner.plan(title, sentences, prof, system, HEAD, SCENE, _fix_scene, simple, log, tick, progress,
                        lines=(LINES, lambda i, fields, cast: _moving(_scene_from_line(i, fields, cast, you), ([title] + sentences)[i])))
     _long_ago(res, [title] + sentences)
+    stadt.giants(res, [title] + sentences)
     # „Was wäre, wenn du …“ handelt von dir, auch wenn das Modell es für ein Erklärvideo hält
     told = len(re.findall(r"\b(you|du|dich|dir|i|me|ich|mich|mir)\b", text.lower())) > len(sentences) / 3
     return res if told or res.get("kind") != "explainer" else only_things(res)

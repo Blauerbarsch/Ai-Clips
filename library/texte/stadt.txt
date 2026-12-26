@@ -1,0 +1,84 @@
+# Format: siehe library/build.py. „In dieser Stadt“: Eine verrückte Regel gilt für alle, nur für die Hauptfigur nicht.
+# Aufbau: Regel, Ausnahme, Druck der Stadt, es eskaliert, die Ausnahme rettet den Tag oder wird zur neuen Regel.
+
+== In this town/In dieser Stadt
+@me ShortMessy #90caf9
+@them GrayShort #aed581
+@x Buns #ffd54f
+hot: duck, wake, quiet, burp, awake, bath, rule, nobody, mayor | riesenente, wecken, leise, rülpser, wach, badewanne, regel, niemand, bürgermeister
+me Awe - outside | In this town, nobody may wake the giant duck | In dieser Stadt darf niemand die Riesenente wecken | PSST!
+x Fear - outside | She has been asleep behind the bakery for eleven years. | Sie schläft seit elf Jahren hinter der Bäckerei. | ZZZ!
+them Suspicious - outside | So nobody honks, nobody sneezes, and the church bell is made of felt. | Deshalb hupt keiner, niemand niest, und die Kirchenglocke ist aus Filz. | FLOP! / FLUPP!
+x ConcernedFear - outside none sweat | Even the dogs here only nod. | Sogar die Hunde nicken hier nur. | NOD! / NICK!
+me Cheeky coffee outside | I had only lived here for three days, and I had just finished a cola. | Ich wohnte erst seit drei Tagen hier und hatte gerade eine Cola getrunken. | GULP! / GLUCK!
+me ConcernedFear - outside sweat | You can probably guess what happened next. | Ihr ahnt vielleicht, was dann kam. | OH OH
+me Awe - outside | It was the longest burp of my life. | Es war der längste Rülpser meines Lebens. | BÖÖÖRP! / RÜÜÜLPS!
+both Fear - outside | The whole street froze, and an old man slowly took off his hat. | Die ganze Straße erstarrte, und ein alter Mann nahm langsam seinen Hut ab. | GASP! / HUCH!
+x ConcernedFear - outside sweat | Then the giant duck woke up. | Dann wachte die Riesenente auf. | QUACK?! / QUAK?!
+them Hectic - outside tears | The mayor threw himself on the ground and offered her the town hall. | Der Bürgermeister warf sich auf den Boden und bot ihr das Rathaus an. | PLEASE! / BITTE! | Take it all! / Nimm alles!
+me Concerned - outside | She did not want the town hall. | Das Rathaus wollte sie nicht. | HUH? / HÄ?
+me Suspicious - outside | She looked at me for a very long time, and then she burped back. | Sie sah mich sehr lange an, und dann rülpste sie zurück. | BÖÖÖRP! / RÜÜÜLPS!
+x Awe - outside | It turns out she had been bored for eleven years, because nobody ever talked to her. | Ihr war seit elf Jahren einfach nur langweilig, weil nie jemand mit ihr geredet hat. | WHAT?! / WAS?!
+them Tired - outside | Now we have a new rule. | Jetzt haben wir eine neue Regel. | HMM...
+me SmileLol coffee party confetti | Every day at noon, the whole town drinks cola. | Jeden Tag um zwölf trinkt die ganze Stadt Cola. | CHEERS! / PROST!
+
+== In this town/In dieser Stadt
+@me Short #90caf9
+@them GrayShort #ffab40
+@x LongCurly #f48fb1
+hot: dance, dances, stand, soup, wedding, stood, standing, bread, course | tanzen, tanzt, stehen, suppe, hochzeit, stand, brot, stehkurs
+me Serious - party | In this town, everybody dances | In dieser Stadt tanzen alle | YEAH! / JUHU!
+x SmileLol - party confetti | They dance to the bus, they dance at the dentist, and they dance to buy bread. | Sie tanzen zum Bus, sie tanzen beim Zahnarzt, und sie tanzen zum Brotholen. | BOOM! / WUMM!
+me Tired - outside | I just walk. | Ich gehe einfach. | TAP. / TAPP.
+x Awe - outside | A child pointed at me and asked its mother if I was broken. | Ein Kind zeigte auf mich und fragte seine Mama, ob ich kaputt bin. | HUH?! / HÄ?!
+them Angry letter outside | On Monday I got a letter from the mayor. | Am Montag bekam ich einen Brief vom Bürgermeister. | ZACK!
+them VeryAngry - outside steam | It said that I had been standing still in public. | Darin stand, ich hätte öffentlich stillgestanden. | GRRR! | Twice! / Zweimal!
+x SmileBig cake party confetti | Then came the biggest wedding of the year, with soup for four hundred guests. | Dann kam die größte Hochzeit des Jahres, mit Suppe für vierhundert Gäste. | WOW!
+them Hectic - party sweat | The first waiter danced in with two plates. | Der erste Kellner tanzte mit zwei Tellern herein. | SPLASH! / PLATSCH!
+x Rage - party steam | The bride was wearing noodles now. | Die Braut trug jetzt Nudeln. | GRRR!
+them ConcernedFear - party sweat | The second waiter brought the soup with a spin. | Der zweite Kellner brachte die Suppe mit einer Drehung. | SPLASH! / PLATSCH!
+x Suspicious - party | Suddenly it was very quiet, and four hundred people looked at me. | Plötzlich war es ganz still, und vierhundert Leute sahen mich an. | HMM...
+me Driven food party | I picked up a plate and walked across the hall. | Ich nahm einen Teller und ging damit durch den Saal. | TAP. / TAPP.
+x Awe - party | Not a single drop fell, and somebody in the back started to cry. | Kein einziger Tropfen fiel, und ganz hinten fing jemand an zu weinen. | WOW!
+me Cheeky money outside | Today I teach a course called standing, and it is full until spring. | Heute gebe ich einen Stehkurs, und der ist bis zum Frühling ausgebucht. | YES! / JA!
+them SmileLol - outside confetti | Only the mayor still wiggles a little. | Nur der Bürgermeister wackelt noch ein bisschen. | WIGGLE! / WACKEL!
+
+== In this town/In dieser Stadt
+@me MediumShort #90caf9
+@them Bun #69f0ae
+@x HatHip #ff8a80
+hot: backwards, forwards, hole, medal, sorry, back, mayor, sees | rückwärts, vorwärts, loch, orden, entschuldigung, rücken, bürgermeisterin, sieht
+me Awe - outside | In this town, everybody walks backwards | In dieser Stadt laufen alle rückwärts | HUH?! / HÄ?!
+x Smile - outside | Nobody sees where they are going, but everybody knows exactly where they have been. | Keiner sieht, wohin er geht, aber alle wissen ganz genau, wo sie waren. | BUMP! / RUMS!
+them Cute - outside | The most important word here is sorry. | Das wichtigste Wort hier ist Entschuldigung. | SORRY! / UPS!
+me Cheeky - outside | I walk forwards, because I like to know what is coming. | Ich laufe vorwärts, weil ich gern weiß, was kommt. | TAP. / TAPP.
+x Contempt - outside | People here find that creepy. | Das finden die Leute hier unheimlich. | EEK! / IIIH!
+x Suspicious - outside | You are staring at the future, my neighbour said, and that is rude. | Du starrst die Zukunft an, sagte mein Nachbar, und das ist unhöflich. | RUDE! / FRECH!
+me Tired phone outside | He told me that very politely, to the back of my head. | Das sagte er sehr freundlich zu meinem Hinterkopf. | HMM...
+me ConcernedFear - outside sweat | Then on Friday there was a hole in the main street. | Dann war am Freitag ein Loch in der Hauptstraße. | OH OH
+them SmileBig - party confetti | And of course on Friday there was also the big parade. | Und am Freitag war natürlich auch der große Umzug. | TATA!
+me Hectic - outside sweat | Two hundred people with trumpets marched towards the hole, all of them backwards. | Zweihundert Leute mit Trompeten marschierten auf das Loch zu, alle rückwärts. | TÖRÖÖ!
+me Rage - outside | I ran to the front, spread my arms and shouted stop. | Ich rannte nach vorn, breitete die Arme aus und rief Stopp. | STOP! / STOPP! | Stop! / Stopp!
+x Awe - outside | They bumped into me one after another, all two hundred. | Sie stießen gegen mich, einer nach dem anderen, alle zweihundert. | BUMP! / RUMS!
+them LoveGrin trophy party confetti | The mayor gave me a medal for it. | Dafür gab mir die Bürgermeisterin einen Orden. | TADA!
+me SmileLol - outside | She pinned it to my back, so that everybody can see it. | Sie hat ihn mir auf den Rücken gesteckt, damit ihn auch alle sehen. | HA HA!
+
+== In this town/In dieser Stadt
+@me GrayBun #b39ddb
+@them ShortMessy #ffab40
+@x HatHip #80deea
+hot: hamster, cars, cheeks, bus, pepper, parking, sneeze, colour, awake | riesenhamster, autos, backen, bus, pfeffer, parkplatz, niesen, farbe, regel
+me Suspicious car outside | In this town, a giant hamster collects all the cars | In dieser Stadt sammelt ein Riesenhamster alle Autos | YOINK! / SCHWUPP!
+them Awe - outside | You park in the evening, and in the morning your car is in his cheek. | Abends parkst du, und morgens ist dein Auto in seiner Backe. | WHAT?! / WAS?!
+x Tired - outside | On Tuesday he took the bus, and it was the one with the driver in it. | Am Dienstag nahm er den Bus, und zwar den mit dem Fahrer drin. | HELP! / HILFE!
+x Calm phone outside | The driver called and said it was warm in there, and that he was still on time. | Der Fahrer rief an und sagte, es sei warm da drin, und er sei noch pünktlich. | RING! / KLINGEL!
+them Angry - outside steam | The town hall put up a sign that said no hamsters. | Das Rathaus stellte ein Schild auf, Hamster verboten. | GRRR!
+me Contempt - outside | He took the sign as well. | Das Schild nahm er auch mit. | YOINK! / SCHWUPP!
+me Rage car outside steam | But then he took my car, and my knitting was in it. | Aber dann nahm er mein Auto, und da lag mein Strickzeug drin. | NOPE! / ES REICHT!
+me Driven - kitchen | So I went home and got the big pepper mill. | Also ging ich nach Hause und holte die große Pfeffermühle. | CRUNCH! / KNIRSCH!
+them ConcernedFear - outside sweat | The whole street was watching when I started to grind. | Die ganze Straße sah zu, als ich anfing zu mahlen. | OH OH
+x Awe - outside | It was the loudest sneeze this town has ever heard. | Es war das lauteste Niesen, das diese Stadt je gehört hat. | HATSCHI!
+them SmileBig car outside confetti | It rained cars for four minutes. | Vier Minuten lang regnete es Autos. | BOOM! / RUMS!
+x Suspicious car outside | They were all parked perfectly, sorted by colour. | Sie standen alle perfekt geparkt, sortiert nach Farbe. | HUH? / HÄ?
+them Cheeky money outside | Now he works for the town, and we have never had better parking. | Jetzt arbeitet er für die Stadt, und wir hatten noch nie so gute Parkplätze. | DEAL!
+me SmileLol gift outside | He gave me back my knitting, and he has finished the scarf. | Mein Strickzeug hat er mir zurückgegeben, und der Schal ist fertig. | AWW! / OOOH!

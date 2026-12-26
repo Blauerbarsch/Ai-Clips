@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from rvf import cartoon_plan as cp, lang as langs, textproc  # noqa: E402
+from rvf import cartoon_plan as cp, lang as langs, stadt, textproc  # noqa: E402
 
 ANIM = {"SmileLol": "laugh", "Rage": "shake", "VeryAngry": "shake", "Angry": "shake", "Hectic": "sob",
         "ConcernedFear": "shake", "Fear": "shake", "SmileBig": "jump", "Cheeky": "idle", "LoveGrin": "jump"}
@@ -81,8 +81,10 @@ def story(profile, sub, title, cast, lines, hot, night=False, space=False, lang=
     if len(got) != len(lines) - 1:
         bad = next((l[0] for l in lines[1:] if len(textproc.sentences(textproc.clean(l[0], True, lang))) != 1), "?")
         raise SystemExit(f"„{title}“: {len(got)} Sätze statt {len(lines) - 1}, Problem bei: {bad}")
-    return {"profile": profile, "subreddit": sub, "lang": lang, "title": title, "body": body,
-            "plan": {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night, space, silent) for i, l in enumerate(lines)]}}
+    plan = {"cast": cast, "hot_words": hot, "scenes": [scene(i, l, night, space, silent) for i, l in enumerate(lines)]}
+    if profile == "stadt":
+        stadt.giants(plan, [l[0] for l in lines])
+    return {"profile": profile, "subreddit": sub, "lang": lang, "title": title, "body": body, "plan": plan}
 
 
 def _check(cond, what, title):
@@ -410,7 +412,7 @@ def build():
     texts = os.path.join(HERE, "texte")
     base = [story(*x) for x in S]
     pairs = list(zip(base, german_base(os.path.join(texts, "deutsch_basis.txt"), S)))
-    for profile in ("hfy", "revenge", "drama", "creepy", "worklife", "tifu", "whatif"):
+    for profile in ("hfy", "revenge", "drama", "creepy", "worklife", "tifu", "whatif", "stadt"):
         pairs += read_texts(os.path.join(texts, f"{profile}.txt"), profile)
     out, count = [], {}
     for pair in pairs:

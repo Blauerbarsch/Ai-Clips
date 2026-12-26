@@ -197,7 +197,7 @@ export const Words: React.FC<SceneProps & { SW: number; at?: number; beat: numbe
   );
 };
 
-export type RoomProps = { sc: SceneProps["sc"]; lang: string; SW: number; t: number; floorY: number; solo: boolean };
+export type RoomProps = { sc: SceneProps["sc"]; lang: string; SW: number; t: number; floorY: number; solo: boolean; idx: number; figures: string[] }; // figures = Figuren, die in der Story mitspielen
 /** Kompletter Stil: Figuren spielen hinter einer Theke (Handpuppen) oder stehen frei auf dem Boden. */
 export type Stage3D = {
   kit: Kit; figures: Figure3D[]; build: Build3D;
@@ -228,7 +228,7 @@ export const makeStyle3D = (cfg: Stage3D, extra: Partial<Style> = {}): Style => 
     return (
       <>
         <div style={{ position: "absolute", inset: 0, scale: `${zoom}`, transformOrigin: "50% 45%" }}>
-          {cfg.Room ? <cfg.Room sc={sc} lang={p.lang} SW={SW} t={t} floorY={base} solo={solo} /> : <Room kit={kit} bg={sc.bg} setting={sc.setting} SW={SW} t={t} floorY={table ? 1330 : solo ? 1690 : 1440} zoom={solo ? 1.25 : 1} burst={sc.burst} floor={!cfg.ledge} />}
+          {cfg.Room ? <cfg.Room sc={sc} lang={p.lang} SW={SW} t={t} floorY={base} solo={solo} idx={idx} figures={Object.values(names)} /> : <Room kit={kit} bg={sc.bg} setting={sc.setting} SW={SW} t={t} floorY={table ? 1330 : solo ? 1690 : 1440} zoom={solo ? 1.25 : 1} burst={sc.burst} floor={!cfg.ledge} />}
           {table && <Sprite p={kit.ledge(sc.setting)} x={cx} y={base} unit={Math.max(284, SW / 12) * (solo ? 1.25 : 1)} />}
           {!front && pos.map(({ a, x }) => <Shadow key={a.a.id} x={x} y={base} r={unit * 0.62} k={1 - Math.min(0.6, a.pose.lift / 260)} />)}
           {front && pos.map(({ a, x, y }) => <WallShadow key={a.a.id} x={x + a.pose.dx * (unit / 340) - 0.1 * unit} y={y + 0.1 * unit} unit={unit} />)}

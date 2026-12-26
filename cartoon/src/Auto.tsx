@@ -26,6 +26,7 @@ export type Scene = {
   actors: Actor[]; word?: string; item?: string; item_label?: string; item_x?: number;
   bubble_actor?: string; bubble?: string; particles?: string; particles_actor?: string;
   punch?: boolean; beat?: number; beat_sfx?: string;
+  giant?: string; // Riese über der Stadt: ente, katze, baby, hamster, dahinter _schlaf oder _wach (rvf/stadt.py, Stil „In dieser Stadt“)
   shown?: Shown; // eigens gezeichnetes Ding (rvf/things.py)
 };
 // Titel in Inter, wo es die Buchstaben kann
