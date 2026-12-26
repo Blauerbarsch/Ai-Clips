@@ -202,7 +202,7 @@ profiles:
     hashtags: "#whatif #history #science #learnontiktok #storytime #funfacts"
     de:                        # gilt, wenn die Sprache Deutsch gewählt ist
       subreddit_label: "Was wäre, wenn"
-      voice: {voice: st_M1, speed: 1.05}
+      voice: {voice: st_M1, speed: 1.15}
       hashtags: "#waswärewenn #wissen #geschichte #wissenschaft #storytime #funfacts"
 
   # Kein Reddit: eine Stadt mit einer verrückten Regel, erzählt von dem Einen, der sich nicht daran hält.
