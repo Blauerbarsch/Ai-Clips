@@ -1,7 +1,8 @@
 // Rendert die Komposition AutoStory mit Fortschrittsmeldungen (eine JSON-Zeile pro Schritt).
 // Aufruf: node render.mjs <props.json> <out.mp4> [concurrency]
+// Steht in den props "stills": [{at, out}], entstehen statt des Videos nur diese Bilder (Startbilder für KI-Clips, rvf/clips.py).
 import { bundle } from "@remotion/bundler";
-import { ensureBrowser, renderMedia, selectComposition } from "@remotion/renderer";
+import { ensureBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +43,16 @@ try {
   bundleDir = serveUrl;
   say({ step: "bundled", dir: serveUrl });   // factory.py räumt den Ordner auch dann weg, wenn dieser Prozess hart beendet wird
   const composition = await selectComposition({ serveUrl, id: "AutoStory", inputProps, browserExecutable });
+  if (inputProps.stills) {
+    for (const [i, s] of inputProps.stills.entries()) {
+      say({ step: "render", pct: Math.floor((100 * i) / inputProps.stills.length) });
+      const frame = Math.min(composition.durationInFrames - 1, Math.round(s.at * composition.fps));
+      await renderStill({ composition, serveUrl, frame, output: s.out, inputProps, browserExecutable });
+    }
+    cleanup();
+    say({ step: "done", pct: 100 });
+    process.exit(0);
+  }
   say({ step: "render", pct: 0, frames: composition.durationInFrames });
   let last = -1;
   await renderMedia({

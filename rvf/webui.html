@@ -217,6 +217,11 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
     <div class="fold"><button class="fh" aria-expanded="false"><b>Bild</b><em id="s-pic"></em></button><div class="fb">
      <div class="row"><div><label>Format</label><select id="format"></select></div><div><label>Auflösung</label><select id="quality"></select></div></div>
      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Untertitel</span><button class="toggle on" id="captions" aria-label="Untertitel"></button></div></div></div>
+    <div class="fold"><button class="fh" aria-expanded="false"><b>Bewegung</b><em id="s-motion"></em></button><div class="fb">
+     <div class="seg" id="motion" role="group" aria-label="Bewegung"><button data-v="figures">Figuren</button><button data-v="mixed">Gemischt</button><button data-v="clips">KI-Clips</button></div>
+     <p class="hint" id="mo-text" style="margin:10px 0 0"></p>
+     <div id="mo-count"><label for="mo-n">KI-Clips pro Part</label><input id="mo-n" type="number" min="1" max="10" step="1" value="3"></div>
+     <div class="note" id="mo-miss" hidden style="margin:12px 0 0"><span id="mo-misst"></span> <a href="#" data-go="setup">Einrichtung öffnen</a></div></div></div>
     <div class="fold"><button class="fh" aria-expanded="false"><b>Kanal</b><em id="s-prof"></em></button><div class="fb">
      <label>Kanal / Profil</label><select id="profile"></select><p class="hint" style="margin-bottom:0">Bestimmt den Ordner, die Hashtags und die übliche Stimme.</p></div></div>
    </div>
@@ -386,7 +391,7 @@ const TITLES={create:"Erstellen",skripte:"Skripte",stories:"Story-Sammlung",redd
 const areaOf=p=>document.querySelector(`.sub [data-p="${p}"]`)?.closest(".sub").dataset.s||p,LASTP={};
 function go(p){const a=areaOf(p);LASTP[a]=p;document.querySelectorAll("nav button,.gear").forEach(b=>{b.classList.toggle("on",b.dataset.a===a);b.dataset.a===a?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});
  document.querySelectorAll(".sub").forEach(s=>s.hidden=s.dataset.s!==a);document.querySelectorAll(".sub button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));$("ptitle").textContent=TITLES[p];if(location.hash!=="#"+p){location.hash=p;scrollTo(0,0)}
- if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="skripte")window.loadSkripte?.();if(p==="setup")window.loadSetup?.()}
+ if(p==="create"&&typeof MOTION!=="undefined"&&MOTION!=="figures")loadClips();if(p==="library")loadLib();if(p==="jobs")poll();if(p==="update")loadUpd();if(p==="settings"){loadStatus();loadComfy()}if(p==="reddit")loadReddit();if(p==="planer")window.loadPlan?.();if(p==="skripte")window.loadSkripte?.();if(p==="setup")window.loadSetup?.()}
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;go(LASTP[a]||document.querySelector(`.sub[data-s="${a}"] [data-p]`)?.dataset.p||a)});
 document.querySelectorAll(".sub button").forEach(b=>b.onclick=()=>go(b.dataset.p));
 addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(TITLES[p]&&!$("pg-"+p).classList.contains("on"))go(p)});   // Zurück-Taste
@@ -465,8 +470,24 @@ function drawSum(){if(!OPT)return;const v=$("voice").value,x=OPT.voice_info[v],n
  $("s-len").textContent=n==="auto"?`Automatisch, je ${$("secs").value} s`:`${n} ${n==="1"?"Part":"Parts"} zu ${$("secs").value} s`;
  $("s-voice").textContent=`${OPT.languages[$("lang").value]||""}, ${x?x.name:v}${x&&!packageOf(v).installed?" (nicht geladen)":""}`;
  $("s-pic").textContent=`${f}, ${$("quality").value}${$("captions").classList.contains("on")?", Untertitel":", ohne Untertitel"}`;
+ drawMotion();
  $("s-prof").textContent=OPT.profiles[$("profile").value]?.name||"";
  if(w&&h)$("screen").style.setProperty("--ar",w/h);$("screen").dataset.n=n==="auto"?1:Math.min(3,+n)}
+/* Bewegung: nur Figuren, die großen Momente als KI-Clip oder alles (rvf/clips.py). Die Dauer steht da, bevor man startet. */
+let MOTION="figures",CLIPS=null;
+const MOTEXT={figures:"Der gewählte Stil bewegt die Figuren. Schnell, ohne Grafikkarte.",mixed:"Der Anfang und die stärksten Momente werden echte KI-Clips, der Rest bleibt mit Figuren.",clips:"Jede Szene wird ein KI-Clip. Dauert am längsten."};
+const loadClips=()=>api("/api/clips").then(c=>{CLIPS=c;est()}).catch(()=>{});
+function setMotion(m,n){MOTION=MOTEXT[m]?m:"figures";if(n)$("mo-n").value=n;if(MOTION!=="figures")loadClips();est()}
+/* Dieselbe Rechnung wie extra_seconds() in rvf/clips.py */
+function clipTime(){if(MOTION==="figures"||!CLIPS)return"";const secs=+$("secs").value||60,n=$("parts").value;
+ const own=countWords($("story").value)/wps($("lang").value,+$("speed").value,$("voice").value),all=MODE==="preset"?window.presetSeconds?.()||secs:own||secs*(+n||1);
+ const parts=n==="auto"?Math.max(1,Math.ceil(all/secs)):+n,sec=(MOTION==="clips"?all:Math.min(all,parts*4*Math.min(10,Math.max(1,+$("mo-n").value||3))))*CLIPS.rate+parts*CLIPS.start;
+ const m=sec/60;return(m<90?`etwa ${Math.max(1,Math.round(m))} Min.`:`etwa ${(m/60).toLocaleString("de-DE",{maximumFractionDigits:1})} Std.`)+(CLIPS.measured?"":" (grob geschätzt)")}
+function drawMotion(){document.querySelectorAll("#motion button").forEach(b=>{const on=b.dataset.v===MOTION;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+ const t=clipTime(),n=$("mo-n").value;$("mo-count").hidden=MOTION!=="mixed";$("mo-text").textContent=MOTEXT[MOTION]+(t?` Rechnet zusätzlich ${t} auf der Grafikkarte.`:"");
+ $("s-motion").textContent=MOTION==="figures"?"Figuren, schnell":(MOTION==="mixed"?`Gemischt, ${n} ${n==="1"?"Clip":"Clips"} pro Part`:"Alles KI-Clips");
+ const miss=MOTION!=="figures"&&CLIPS&&!CLIPS.ready;$("mo-miss").hidden=!miss;if(miss)$("mo-misst").textContent=`Dafür ${CLIPS.comfy?"fehlt noch das Modell Wan 2.2 14B":"fehlen noch ComfyUI und das Modell Wan 2.2 14B"} (etwa ${CLIPS.gb} GB).`}
+document.querySelectorAll("#motion button").forEach(b=>b.onclick=()=>setMotion(b.dataset.v));$("mo-n").addEventListener("input",()=>est());
 for(const ev of ["input","change"])document.querySelector(".st-set").addEventListener(ev,()=>setTimeout(drawSum));
 function setMode(m){MODE=m;document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));for(const k of ["preset","ai"])$("m-"+k).hidden=m!==k;
  $("textbox").hidden=m==="preset";$("ps-write").hidden=$("ps-msg").hidden=m!=="preset";$("fetch").hidden=m!=="own";$("rendert").textContent="Video erstellen";$("err").textContent="";est()}
@@ -474,14 +495,15 @@ document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{const from=M
 /* Wörter pro Sekunde, dieselbe Rechnung wie words_per_second() in rvf/storygen.py */
 function wps(lang,speed,voice){const v=voice||"",p=/^de_/.test(v),s=/^(st|qw)_/.test(v);return lang==="de"||p||s?(p?3.4:2.7)*(speed||1.05):2.7}
 function est(){drawSum();autoLang($("story").value);const w=countWords($("story").value);const s=Math.round(w/wps($("lang").value,+$("speed").value,$("voice").value));$("stinfo").textContent=`${w} Wörter, etwa ${s} Sekunden gesprochen`;
- $("est").textContent=MODE==="preset"?window.presetLength?.()||"":w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:""}
+ $("est").textContent=MODE==="preset"?window.presetLength?.()||"":w?`Rendern dauert etwa ${Math.max(1,Math.round(s*4/60))} Min.`:"";
+ const ct=clipTime();if(ct&&$("est").textContent)$("est").textContent+=`, die KI-Clips dazu ${ct}`}
 $("story").oninput=()=>{STORY_ID=null;est()};
 $("gen").onclick=async()=>{let said="";$("err").textContent="";$("gen").disabled=true;$("aihint").textContent="Schreibe …";
  try{const s=await textTask({op:"write",prompt:$("prompt").value,profile:$("profile").value,part_seconds:$("secs").value,parts:$("parts").value,language:$("lang")?.value||"",speed:$("speed").value,voice:$("voice").value},t=>{$("aihint").textContent=t.label+" …";if(t.text)$("story").value=t.text});if(s){$("story").value=s.title+"\n"+s.body;STORY_ID=null;SOURCE=null;showSource();
    if(s.parts){const o=$("parts");if(![...o.options].some(x=>x.value===String(s.parts)))o.add(new Option(s.parts,s.parts));o.value=String(s.parts);$("secs").value=s.part_seconds;said=`Aus deinem Wunsch übernommen: ${s.parts} ${s.parts>1?"Parts":"Part"} zu je ${s.part_seconds} Sekunden.`}est()}}
  catch(e){$("err").textContent=e.message}$("gen").disabled=false;$("aihint").textContent=said};
 /* Alle Felder eines Auftrags, für „Video rendern“ und „Einplanen“ */
-const renderParams=()=>({story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),voice:$("voice").value,speed:$("speed").value});
+const renderParams=()=>({story:$("story").value,story_id:STORY_ID,language:$("lang").value,source:SOURCE,profile:$("profile").value,visual:LOOK,format:$("format").value,quality:$("quality").value,part_seconds:$("secs").value,parts:$("parts").value,captions:$("captions").classList.contains("on"),motion:MOTION,clips:+$("mo-n").value||3,voice:$("voice").value,speed:$("speed").value});
 $("render").onclick=async()=>{$("err").textContent="";if(MODE==="preset")return window.makePreset();
  try{await api("/api/render",renderParams());poll();go("jobs")}
  catch(e){$("err").textContent=e.message}};

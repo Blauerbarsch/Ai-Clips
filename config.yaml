@@ -31,6 +31,7 @@ global:
   draw_things: false   # ab Werk aus, bis die Bilder zuverlässig passen
   comfy_image_workflow: workflows/flux_schnell_image.json
   comfy_checkpoint: flux1-schnell-fp8.safetensors
+  clip_workflow: workflows/wan22_14b_i2v.json   # KI-Clips in „Erstellen“ (Wan 2.2 14B). Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH%
   comfy_video_workflow: workflows/wan22_ti2v_5b_i2v.json   # Wan 2.2 Bild-zu-Video (eigene Workflows: Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH% %STEPS%)
   video_width: 544
   video_height: 960

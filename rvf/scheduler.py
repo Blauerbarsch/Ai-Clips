@@ -22,7 +22,7 @@ import time
 import traceback
 import uuid
 
-from . import jobs, lang as langs, pcstate, storygen, styles, textproc
+from . import clips, jobs, lang as langs, pcstate, storygen, styles, textproc
 
 DEFAULTS = {"paused": False, "windows": [], "gpu": True, "max_util": 30, "min_free": 4, "game": True,
             "missed": "ask", "wake": False}
@@ -301,7 +301,15 @@ class Scheduler:
         return p.get("visual") or "", p.get("quality") or "1080p"
 
     def estimate(self, src):
-        """-> (Sekunden je Video, Zahl der Videos, auf denen die Schätzung beruht)"""
+        """-> (Sekunden je Video, Zahl der Videos, auf denen die Schätzung beruht). KI-Clips kommen obendrauf."""
+        sec, known = self._estimate(src)
+        p = src["params"] if src["kind"] == "own" else src["settings"]
+        if clips.choice(p)[0] == "figures":
+            return sec, known
+        speech, parts = self._speech(src), str(p.get("parts") or "")
+        return sec + clips.extra_seconds(p, int(parts) if parts.isdigit() else max(1, round(speech / float(p.get("part_seconds") or 60))), speech), known
+
+    def _estimate(self, src):
         look, writes, speech = self._look(src), src["kind"] == "preset", self._speech(src)
         same = [h for h in self.data["history"] if h["writes"] == writes]
         for pool in ([h for h in same if (h["visual"], h["quality"]) == look],
@@ -438,6 +446,8 @@ class Scheduler:
             raise PlanError("Tempo: erlaubt sind 0,6 bis 2.")
         if "captions" in d:
             out["captions"] = bool(d["captions"])
+        if d.get("motion"):
+            out["motion"], out["clips"] = clips.choice(d)
         if d.get("profile"):
             out["profile"] = str(d["profile"])
         if out["voice"] and lang not in langs.VOICES[out["voice"]]["langs"]:
@@ -786,7 +796,7 @@ class Scheduler:
             status, p = job.get("status"), job.get("params") or {}
             if status == "fertig":
                 words = textproc.count_words(p.get("body") or "")
-                if words >= 15 and job.get("started") and job.get("finished"):
+                if words >= 15 and clips.choice(p)[0] == "figures" and job.get("started") and job.get("finished"):
                     self.data["history"] = (self.data["history"] + [{
                         "visual": p.get("visual") or "cartoon", "quality": p.get("quality") or "1080p", "writes": bool(p.get("make")),
                         "speech": round(_spoken(words, p), 1), "took": round(job["finished"] - job["started"], 1)}])[-80:]

@@ -10,6 +10,7 @@ Bewegungsmodus:
 """
 import base64
 import hashlib
+import http.client
 import json
 import os
 import time
@@ -119,12 +120,13 @@ def _comfy_json(path, payload=None, timeout=60):
         return json.load(r)
 
 
-def _comfy_upload(image_path):
+def _comfy_upload(image_path, name=None):
+    """name = eigener Dateiname in ComfyUI, sonst der des Bildes"""
     import uuid
     boundary = uuid.uuid4().hex
     with open(image_path, "rb") as f:
         img = f.read()
-    name = os.path.basename(image_path)
+    name = name or os.path.basename(image_path)
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\n"
             f"Content-Type: image/png\r\n\r\n").encode() + img + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(COMFY_URL + "/upload/image", data=body,
@@ -138,6 +140,20 @@ def comfy_run(workflow_path, values, out_path, timeout=1800, tick=None):
     with open(workflow_path, encoding="utf-8") as f:
         wf = _fill(json.load(f), values)
     pid = _comfy_json("/prompt", {"prompt": wf})["prompt_id"]
+    try:
+        return _comfy_wait(pid, out_path, timeout, tick)
+    except RuntimeError:        # schon fertig, nur ohne Ergebnis
+        raise
+    except BaseException:       # abgebrochen: Ein ComfyUI, das weiterläuft, soll nicht umsonst zu Ende rechnen
+        for path, data in (("/queue", {"delete": [pid]}), ("/interrupt", {"prompt_id": pid})):
+            try:
+                _comfy_json(path, data, timeout=5)
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+        raise
+
+
+def _comfy_wait(pid, out_path, timeout, tick):
     t0 = time.time()
     while time.time() - t0 < timeout:
         hist = _comfy_json(f"/history/{pid}")

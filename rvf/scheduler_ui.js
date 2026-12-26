@@ -213,12 +213,12 @@
   function videoFields(source, kind, changed) {
     const own = source?.kind === "own" ? source.params : null, given = own || source?.settings || {}, preset = id => P.presets.find(p => p.id === id);
     const first = preset(source?.preset) || P.presets[0];
-    const S = { visual: "cartoon", parts: "auto", part_seconds: 60, format: OPT.formats[0], quality: "1080p", captions: true, voice: "", speed: "",
+    const S = { visual: "cartoon", parts: "auto", part_seconds: 60, format: OPT.formats[0], quality: "1080p", captions: true, motion: "figures", clips: 3, voice: "", speed: "",
       language: source?.language || own?.language || first?.lang || localStorage.lang || "de", preset: first?.id, topic: source?.topic || "", story: own?.story || "",
       profile: given.profile || source?.profile || (source?.kind === "library" ? "" : first?.profile || Object.keys(OPT.profiles)[0]) };
     /* Stil und Länge folgen dem Vorschlag des Presets, bis man selbst etwas wählt. Eine selbst gewählte Stimme bleibt beim Wechsel. */
     let look = !!(given.visual || given.parts), mine = !!given.voice;
-    const suggest = p => { for (const k of ["visual", "parts", "part_seconds", "format", "quality", "captions"]) if (p[k] !== undefined && p[k] !== "") S[k] = p[k]; };
+    const suggest = p => { for (const k of ["visual", "parts", "part_seconds", "format", "quality", "captions", "motion", "clips"]) if (p[k] !== undefined && p[k] !== "") S[k] = p[k]; };
     const voice = p => { const v = OPT.profiles[S.profile]?.voices[S.language], fits = p?.voice && voicesFor(S.language).includes(p.voice);
       S.voice = fits ? p.voice : v?.voice || ""; S.speed = (fits && p.speed) || v?.speed || ""; };
     if (first && kind() === "preset") suggest(first);
@@ -244,11 +244,12 @@
        <div class="row"><div><label for="pe-voice">Stimme</label><div style="display:flex;gap:6px;align-items:center"><select id="pe-voice">${options([...(auto ? [["", "Passend zum Thema"]] : []), ...voices], S.voice)}</select><button type="button" class="ib" id="pe-play" title="Hörprobe" aria-label="Hörprobe">${ICON("play")}</button></div></div>${num("pe-speed", "Tempo", 'min="0.6" max="2" step="0.05"', S.speed)}</div>
        <div id="pe-pkg" class="hint" style="margin:8px 0 0" hidden></div>
        <div class="row">${pick("pe-format", "Format", OPT.formats.map(f => [f, f.replace(/ \((.*?)[,)].*$/, " $1")]), S.format)}${pick("pe-quality", "Auflösung", OPT.quality.map(q => [q, q]), S.quality)}</div>
+       <div class="row">${pick("pe-motion", "Bewegung", [["figures", "Figuren (schnell)"], ["mixed", "Gemischt mit KI-Clips"], ["clips", "Alles KI-Clips"]], S.motion)}${S.motion === "mixed" ? num("pe-clips", "KI-Clips pro Part", 'min="1" max="10" step="1"', S.clips) : ""}</div>
        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span>Untertitel</span>${toggle("pe-cap", S.captions, "Untertitel")}</div>`;
       window.dressFields?.(box);
       const on = (id, key, after) => { $(id).onchange = () => { S[key] = $(id).value; after?.(); changed(); }; };
       const chosen = () => { look = true; }, again = () => { mine = false; voice(k === "preset" ? preset(S.preset) : null); if (k === "library" && !S.profile) S.voice = S.speed = ""; draw(); };
-      on("pe-look", "visual", chosen); on("pe-parts", "parts", chosen); on("pe-secs", "part_seconds", chosen); on("pe-format", "format"); on("pe-quality", "quality"); on("pe-speed", "speed");
+      on("pe-look", "visual", chosen); on("pe-parts", "parts", chosen); on("pe-secs", "part_seconds", chosen); on("pe-format", "format"); on("pe-quality", "quality"); on("pe-motion", "motion", draw); if (S.motion === "mixed") on("pe-clips", "clips"); on("pe-speed", "speed");
       on("pe-lang", "language", again); on("pe-prof", "profile", () => { if (!mine) again(); });
       on("pe-voice", "voice", () => { mine = !!S.voice; if (!S.voice) S.speed = ""; else if (!S.speed) S.speed = 1.1; $("pe-speed").value = S.speed; pkg(); });
       $("pe-cap").onclick = () => { S.captions = !S.captions; $("pe-cap").classList.toggle("on", S.captions); $("pe-cap").setAttribute("aria-checked", S.captions); };
@@ -270,7 +271,7 @@
       box.innerHTML = `Diese Stimme ist noch nicht geladen. <button type="button" class="btn" id="pe-load">Laden, etwa ${p.mb} MB</button>`;
       $("pe-load").onclick = async () => { $("pe-load").disabled = true; $("pe-load").textContent = "Lädt …"; await loadPackage(p.id); if (dlg.open && $("pe-pkg")) { pkg(); changed(); } };
     }
-    const settings = () => ({ visual: S.visual, parts: String(S.parts), part_seconds: S.part_seconds, format: S.format, quality: S.quality, captions: S.captions, voice: S.voice, speed: S.speed });
+    const settings = () => ({ visual: S.visual, parts: String(S.parts), part_seconds: S.part_seconds, format: S.format, quality: S.quality, captions: S.captions, motion: S.motion, clips: S.clips, voice: S.voice, speed: S.speed });
     /* Andere Quelle: die Länge eines Presets passt nicht zu einer fertigen Story, dort teilt „Automatisch“ richtig auf */
     const change = () => { if (!look) suggest(kind() === "preset" ? preset(S.preset) : { parts: "auto", part_seconds: 60 }); draw(); };
     return { draw, change, empty: () => kind() === "own" && !S.story.trim(),

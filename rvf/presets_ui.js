@@ -36,7 +36,7 @@
     const use = (v, s) => { if (v && [...$("voice").options].some(o => o.value === v)) { $("voice").value = v; if (s) $("speed").value = s; voiceHint(); } };
     if (p.own) {
       setLang(p.lang); use(p.voice, p.speed); setLook(p.visual); setLength(p.parts, p.part_seconds);
-      $("format").value = p.format; $("quality").value = p.quality; $("captions").classList.toggle("on", p.captions);
+      $("format").value = p.format; $("quality").value = p.quality; $("captions").classList.toggle("on", p.captions); setMotion(p.motion, p.clips);
     } else { syncProfile(); if (VOICE) use(voice, speed); }
     draw(); est();
   }
@@ -44,7 +44,7 @@
   $("ps-take").onclick = () => { setLook(CUR.visual); setLength(CUR.parts, CUR.part_seconds); };
 
   /* Die zuletzt benutzten Einstellungen gelten auch nach einem Neustart. */
-  function remember(s) { localStorage.look = JSON.stringify({ visual: s.visual, parts: s.parts, part_seconds: s.part_seconds, format: s.format, quality: s.quality, captions: s.captions }); }
+  function remember(s) { localStorage.look = JSON.stringify({ visual: s.visual, parts: s.parts, part_seconds: s.part_seconds, format: s.format, quality: s.quality, captions: s.captions, motion: s.motion, clips: s.clips }); }
   function recall() {
     let s; try { s = JSON.parse(localStorage.look); } catch (e) { return; }
     if (OPT.looks.some(l => l.id === s.visual)) setLook(s.visual);
@@ -52,9 +52,11 @@
     if (OPT.formats.includes(s.format)) $("format").value = s.format;
     if (OPT.quality.includes(s.quality)) $("quality").value = s.quality;
     $("captions").classList.toggle("on", s.captions !== false);
+    setMotion(s.motion, s.clips);
   }
 
   /* Angabe neben „Video erstellen“ */
+  window.presetSeconds = () => { const s = +$("secs").value, n = $("parts").value; return CUR && s ? (n === "auto" ? CUR.parts * CUR.part_seconds : n * s) : 0; };
   window.presetLength = () => { const s = +$("secs").value, n = $("parts").value; if (!CUR || !s) return "";
     const all = n === "auto" ? CUR.parts * CUR.part_seconds : n * s; return `Länge etwa ${minutes({ parts: 1, part_seconds: all })}`; };
   for (const id of ["parts", "secs"]) for (const ev of ["change", "input"]) $(id).addEventListener(ev, () => est());
@@ -70,8 +72,8 @@
 
   /* Was gerade eingestellt ist. Rechts geänderte Werte gelten vor denen des Presets. */
   function chosen() {
-    const { profile, visual, format, quality, parts, part_seconds, captions, voice, speed } = renderParams();
-    return { preset: CUR.id, topic: $("ps-topic").value.trim(), language: $("lang").value, settings: { profile, visual, format, quality, parts, part_seconds, captions, voice, speed } };
+    const { profile, visual, format, quality, parts, part_seconds, captions, motion, clips, voice, speed } = renderParams();
+    return { preset: CUR.id, topic: $("ps-topic").value.trim(), language: $("lang").value, settings: { profile, visual, format, quality, parts, part_seconds, captions, motion, clips, voice, speed } };
   }
 
   /* Fehlt die gewählte Stimme noch, wird sie gleich mitgeladen: ein Klick soll reichen. */
@@ -131,7 +133,7 @@
     $("psd-name").value = p ? p.name + (p.own ? "" : " (eigene)") : ""; $("psd-text").value = p ? p.text : "";
     $("psd-topics").value = p ? p.topics.join("\n") : $("prompt").value.trim(); $("psd-shape").value = p ? p.shape : ""; kind(p ? p.kind : "reddit");
     const parts = $("parts").value === "auto" ? 1 : +$("parts").value;
-    $("psd-sum").textContent = `Dazu merkt sich das Preset, was gerade rechts eingestellt ist: ${OPT.profiles[$("profile").value].name}, ${styleName(LOOK)}, ${langName($("lang").value)}, ${parts} Part${parts > 1 ? "s" : ""} zu ${$("secs").value} Sekunden, ${(OPT.voice_info[$("voice").value] || {}).name || "Stimme des Profils"}, Format und Untertitel.`;
+    $("psd-sum").textContent = `Dazu merkt sich das Preset, was gerade rechts eingestellt ist: ${OPT.profiles[$("profile").value].name}, ${styleName(LOOK)}, ${langName($("lang").value)}, ${parts} Part${parts > 1 ? "s" : ""} zu ${$("secs").value} Sekunden, ${(OPT.voice_info[$("voice").value] || {}).name || "Stimme des Profils"}, Format, Untertitel und Bewegung.`;
     $("psd").showModal();
   }
   $("ps-new").onclick = () => open(null);
@@ -142,7 +144,7 @@
     try {
       const p = await api("/api/presets/save", { id: EDIT ? EDIT.id : null, name: $("psd-name").value, text: $("psd-text").value, topics: $("psd-topics").value, shape: $("psd-shape").value, kind: KIND,
         subreddit: EDIT ? EDIT.subreddit : "", profile: r.profile, visual: r.visual, lang: r.language, format: r.format, quality: r.quality,
-        parts: r.parts === "auto" ? 1 : r.parts, part_seconds: r.part_seconds, captions: r.captions, voice: r.voice, speed: r.speed });
+        parts: r.parts === "auto" ? 1 : r.parts, part_seconds: r.part_seconds, captions: r.captions, motion: r.motion, clips: r.clips, voice: r.voice, speed: r.speed });
       $("psd").close(); await load(p.id); toast("Preset gespeichert", p.name, "ok");
     } catch (e) { $("psd-err").textContent = e.message; }
   };

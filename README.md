@@ -40,6 +40,9 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
   Flux.1 schnell ein eigenes Bild im Look des Stils, das sich im Video bewegt. Erklärvideos zeigen die Sache selbst statt Figuren.
   Abschalten unter Einstellungen, ComfyUI. Braucht ComfyUI und das Bild-Modell (Seite „Einrichtung“), ohne beides kommen wie früher die Figuren. Gezeichnet wird höchstens etwa 3 Minuten, das Wichtigste zuerst, die Restzeit steht in der Anzeige. Danach sieht sich das Sprachmodell die Bilder an, unkenntliche kommen nicht ins Video.
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
+- **KI-Clips (freiwillig):** Unter „Erstellen → Bewegung“ wählst du **Figuren** (schnell, ohne Grafikkarte), **Gemischt** (der Anfang und die stärksten
+  Momente als KI-Clip, 1 bis 10 pro Part) oder **KI-Clips** (jede Szene). Wan 2.2 14B bewegt dafür das Bild der Szene, die Figuren bleiben also die des Stils.
+  Die ungefähre Dauer steht vor dem Start da, nach dem ersten Video auf deinem Rechner gemessen. Braucht ComfyUI, eine Nvidia-Karte mit 16 GB und das Modell (etwa 38 GB, Seite „Einrichtung“).
 - **Presets:** in „Erstellen“ anklicken, „Video erstellen“, fertig: Das lokale Sprachmodell schreibt die Story. Die Presets sind nach Themen sortiert, Stil und Länge wählst du frei dazu (jedes Preset macht einen Vorschlag). Mehrere nacheinander starten geht, sie stellen sich an. Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
 - **Skript-Planer:** Seite „Skripte“, ein Klick, und die gewählte KI schreibt viele Texte auf Vorrat, siehe [Texte auf Vorrat](#texte-auf-vorrat)
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
@@ -81,7 +84,7 @@ Der Browser-Teil des Programms muss dafür starten. Tut er das nicht, das Setup 
 | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Englisch) | Apache 2.0 | ja |
 | [Thorsten](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD) „medium“ (Deutsch) | CC0 | ja |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) | OpenRAIL-M | ja, als KI-Stimme kennzeichnen |
-| [Flux.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell), [Wan 2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache 2.0 | ja |
+| [Flux.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell), Wan 2.2 [5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) und [14B](https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B) | Apache 2.0 | ja |
 
 Die Piper-Stimme „thorsten-high“ ist absichtlich nicht dabei: Sie baut auf der Stimme „lessac“ auf, deren
 [Lizenz](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html) nur Forschung erlaubt. Alle weiteren Stimmen und Lizenzen stehen unter [Stimmen und Lizenzen](#stimmen-und-lizenzen).
@@ -209,7 +212,7 @@ Reddits Regeln erlauben eine gewerbliche Nutzung nur mit schriftlicher Erlaubnis
 Gemerkte Beiträge liegen nur auf deinem Rechner (`stories/reddit.json`).
 
 ## ComfyUI
-ComfyUI zeichnet nur Dinge, für die es keine fertige Zeichnung gibt. Sonst bleibt es aus, damit der Grafikspeicher frei ist.
+ComfyUI rechnet KI-Clips und zeichnet Dinge, für die es keine fertige Zeichnung gibt. Sonst bleibt es aus, damit der Grafikspeicher frei ist.
 - **Einstellungen → ComfyUI:** „Starten“ und „Stoppen“, dazu der freie Grafikspeicher und wer ihn gerade belegt
   (z. B. ein geladenes Ollama-Modell). Ist zu wenig frei, fragt AI Clips vor dem Start nach.
 - Braucht eine Funktion ComfyUI, startet AI Clips es selbst, wartet, bis es bereit ist, und beendet es danach wieder.

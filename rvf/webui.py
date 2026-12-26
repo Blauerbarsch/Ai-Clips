@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import lang as langs
-from . import comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, skripte, storage, storygen, styles, textapi, textproc, things, thumbs, updater
+from . import clips, comfy, jobs, llm, pcstate, presets, reddit, scheduler, setup, skripte, storage, storygen, styles, textapi, textproc, things, thumbs, updater
 
 JOBS, ORDER, Q = {}, [], queue.Queue()
 LOCK = threading.RLock()
@@ -140,7 +140,7 @@ def _run_job(base, cfg, stories, jid, factory):
         outs = jobs.make_video(base, cfg, p["title"], p["body"], p["profile"], p["format"], p["quality"],
                                p["parts"], float(p["part_seconds"]) + 5, p.get("voice") or None,
                                float(p["speed"]) if p.get("speed") else None, bool(p.get("captions", True)),
-                               p.get("visual", "cartoon"), author=src.get("author"),
+                               p.get("visual", "cartoon"), motion=p.get("motion"), clips=p.get("clips"), author=src.get("author"),
                                subreddit=src.get("subreddit") or (st or {}).get("subreddit"), plan=plan,
                                log=log, progress=progress, language=p.get("language"),
                                fiction=bool(src.get("fiction") or p.get("fiction") or plan and st["profile"] != "whatif"))
@@ -469,6 +469,8 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                 return self._send(200, {**comfy.status(cfg), "draw_things": bool(cfg["global"].get("draw_things")),
                                         "draw_model": things.model_on_disk(cfg), "error": comfy_msg.get("error", ""),
                                         "busy_action": comfy_msg.get("busy", "")})
+            if path == "/api/clips":
+                return self._send(200, clips.state(cfg))
             if path == "/planer.js":
                 return self._send(200, open(os.path.join(os.path.dirname(__file__), "scheduler_ui.js"), encoding="utf-8").read(),
                                   "text/javascript; charset=utf-8")
@@ -568,6 +570,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                     raise RuntimeError("Die Einrichtung lädt gerade noch nötige Teile. Bitte kurz warten." if path == "/api/render"
                                        else "Die Einrichtung läuft gerade. Bitte warten, bis sie fertig ist.")
                 if path == "/api/render":
+                    clips.check(cfg, data["make"].get("settings") if data.get("make") else data)
                     if data.get("make"):        # Preset: Story und Video in einem Auftrag
                         return self._send(200, {"id": submit(presets.order(base, cfg, data["make"]))})
                     return self._send(200, {"id": submit(check_render(data))})

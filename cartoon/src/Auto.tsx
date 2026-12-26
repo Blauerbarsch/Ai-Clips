@@ -15,6 +15,7 @@ import { getStyle, StyleContext } from "./styles";
 import { StoryContext } from "./stage";
 import { cutToThing } from "./cut";
 import { Shown, ShownThing } from "./shown";
+import { Clip, Clips } from "./clips";
 
 export type Actor = {
   id: string; x: number; size: "full" | "close" | "medium"; // medium = ganze Figur, näher dran
@@ -37,6 +38,8 @@ export type AutoProps = {
   cast: Record<string, { hair: string; color: string; accessory?: string; facialHair?: string; species?: string; outfit?: string }>;
   scenes: Scene[]; words: { s: number; e: number; w: string }[]; captions: boolean; hot?: string[]; lang?: string;
   choice?: { q: string; a: string; b: string }; choiceStart?: number; // Abstimmung am Ende (Stile mit "choice": true)
+  clips?: Clip[]; // KI-Clips liegen über ihrer Szene (rvf/clips.py)
+  plain?: boolean; // nur Figuren und Ort, ohne Titelkarte und Leiste: Startbild für einen KI-Clip
 };
 
 export const calcAuto: CalculateMetadataFunction<AutoProps> = ({ props }) => ({
@@ -342,10 +345,11 @@ export const AutoStory: React.FC<AutoProps> = (raw) => {
               </Sequence>
             );
           })}
-          {style.Overlay && <style.Overlay />}
-          {style.flash !== false && <CutFlash cuts={p.scenes.slice(1).map((s) => s.start)} />}
-          <Bar sub={p.subreddit} hideUntil={p.titleEnd} />
-          <Card title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} lang={lang} />
+          {p.clips && <Clips clips={p.clips} scenes={raw.scenes} lang={lang} until={p.outroText ? p.outroStart : undefined} />}
+          {style.Overlay && !p.plain && <style.Overlay />}
+          {style.flash !== false && !p.plain && <CutFlash cuts={p.scenes.slice(1).map((s) => s.start).filter((at) => !p.clips?.some((c) => at > c.start + 0.05 && at < c.end - 0.05))} />}
+          {!p.plain && <Bar sub={p.subreddit} hideUntil={p.titleEnd} />}
+          {!p.plain && <Card title={p.title} sub={p.subreddit} part={p.partLabel} end={p.titleEnd} lang={lang} />}
           {p.captions && <Caps words={p.words} from={p.titleEnd - 0.05} hot={hot} lang={lang} />}
           {p.outroText && p.outroStart != null && (
             <Sequence from={Math.round(p.outroStart * fps)} layout="none">

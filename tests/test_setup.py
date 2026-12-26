@@ -165,12 +165,14 @@ def test_windows_portable_and_start_script(env, tmp_path, monkeypatch):
 def test_models_from_other_folders_count(env, tmp_path):
     home, cfg = env
     d = fake_comfy(home / "ComfyUI", "start.sh")
-    assert setup.check_comfy(BASE, cfg)["actions"][-2]["download_mb"] == 17236
+    def flux():
+        return next(a for a in setup.check_comfy(BASE, cfg)["actions"] if a["id"] == "model:flux")
+    assert flux()["download_mb"] == 17236
     ext = tmp_path / "platte" / "ckpt"
     ext.mkdir(parents=True)
     (ext / "flux1-schnell-fp8.safetensors").write_text("x")
     (d / "extra_model_paths.yaml").write_text(f"meins:\n  base_path: {tmp_path}/platte\n  checkpoints: ckpt\n")
-    assert not setup.check_comfy(BASE, cfg)["actions"][-2]["missing"]
+    assert not flux()["missing"]
 
 
 @pytest.fixture

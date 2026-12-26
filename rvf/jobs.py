@@ -28,8 +28,10 @@ def size_for(fmt, quality):
 
 def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Shorts)", quality="1080p",
                parts="auto", part_seconds=85, voice=None, speed=None, captions=True, visual="cartoon",
-               author=None, subreddit=None, plan=None, log=print, progress=None, language=None, fiction=False):
-    """language: "de", "en" oder None/"auto" (am Text erkannt). fiction: Hinweis „frei erfunden“ in die Beschreibung."""
+               author=None, subreddit=None, plan=None, log=print, progress=None, language=None, fiction=False,
+               motion="figures", clips=None):
+    """motion, clips: Bewegung und Zahl der KI-Clips je Part, siehe rvf/clips.py.
+    language: "de", "en" oder None/"auto" (am Text erkannt). fiction: Hinweis „frei erfunden“ in die Beschreibung."""
     import factory  # lazy: factory importiert diese Datei nicht
     prof = cfg["profiles"][profile]
     w, h = size_for(fmt, quality)
@@ -46,7 +48,7 @@ def make_video(base_dir, cfg, title, body, profile, fmt="9:16 (Reels, TikTok, Sh
     outdir = os.path.join(cfg["global"]["output_dir"], "eigene", dt.date.today().isoformat())
     opts = {"width": w, "height": h, "parts": parts, "part_seconds": part_seconds, "voice": voice, "speed": speed,
             "captions": captions, "visual": visual_or_default(visual), "outdir": outdir, "max_parts": 10,
-            "fiction": fiction, "language": langs.pick(language, title + "\n" + body)}
+            "fiction": fiction, "motion": motion, "clips": clips, "language": langs.pick(language, title + "\n" + body)}
     outputs, reason = factory.produce_story(row, profile, prof, cfg, opts=opts, log=log, progress=progress)
     if not outputs:
         raise RuntimeError(reason or "Kein Video erzeugt")

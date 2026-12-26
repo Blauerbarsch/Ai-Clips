@@ -24,7 +24,7 @@ import numpy as np
 import soundfile as sf
 import yaml
 
-from rvf import things, textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
+from rvf import clips as ai_clips, things, textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
 from rvf import lang as langs
 from rvf import llm, planner, setup, storage, storygen, updater
 from rvf.db import DB
@@ -193,8 +193,9 @@ def _explain(msg):
 
 
 def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, part_label, outro, captions, tmp,
-                        progress=None, lang="en", images=None):
-    """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik."""
+                        progress=None, lang="en", images=None, moving=None):
+    """2D-Comic (Remotion, Ordner cartoon/): Szenenplan + Stimme -> fertiges MP4 inkl. Untertitel, SFX, Musik.
+    moving(props, Ordner, Adresse, Standbild-Renderer) rechnet KI-Clips, siehe rvf/clips.py."""
     import shutil
     import uuid
     starts = {sid: tl[k][0] for k, sid in enumerate(sent_ids)}
@@ -220,15 +221,21 @@ def build_cartoon_video(mp4, plan, tl, sent_ids, duration, audio, prof, g, row, 
         props["scenes"][-1]["end"] = props["duration"]   # sonst wären die letzten Bilder schwarz
         pp = os.path.join(tmp, "props.json")
         styles.add_choice(props, langs.choice(lang), last_part=not outro)
-        with open(pp, "w", encoding="utf-8") as f:
-            json.dump(props, f)
         node = shutil.which("node", path=os.environ.get("RVF_NODE_PATH", "") + os.pathsep + os.environ.get("PATH", ""))
         if not node:
             raise RuntimeError("Node.js wurde nicht gefunden. Bitte die Installation erneut ausführen.")
-        cmd = [node, os.path.join(cdir, "render.mjs"), pp, os.path.abspath(mp4)]
-        if g.get("render_concurrency"):
-            cmd.append(str(g["render_concurrency"]))
-        _run_node(cmd, cdir, progress)
+
+        def run(data, tell):
+            with open(pp, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            cmd = [node, os.path.join(cdir, "render.mjs"), pp, os.path.abspath(mp4)]
+            if g.get("render_concurrency"):
+                cmd.append(str(g["render_concurrency"]))
+            _run_node(cmd, cdir, tell)
+
+        if moving:
+            props["clips"] = moving(props, jdir, job, run)
+        run(props, progress)
     finally:
         shutil.rmtree(jdir, ignore_errors=True)
 
@@ -326,6 +333,8 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     prof["visual"] = styles.or_default(prof.get("visual"))  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
+    ai_clips.check(cfg, opts)
+    motion, clip_count = ai_clips.choice(opts)
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)
 
@@ -390,6 +399,10 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         cartoon_plan.drawable(plan, [title] + body_sents, log, tick)
         if plan.get("drawable") == cartoon_plan.ORDERS:
             planner.save(plan, plan_path)
+    if plan and motion != "figures":
+        planning("Bewegungen werden geplant", 1)
+        if ai_clips.describe(plan, [title] + body_sents, log, tick):
+            planner.save(plan, plan_path)
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
     images = things.draw(plan, prof["visual"], cfg, BASE, log, lambda label, part: step(label, 15 + 5 * part)) \
         if plan and prof["visual"] in styles.STYLES else {}
@@ -447,6 +460,18 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             names = {"browser": "Render-Browser wird vorbereitet", "bundle": "Video wird vorbereitet",
                      "render": "Bilder werden gerendert", "done": "Video wird gespeichert"}
 
+            moving = None
+            if motion != "figures":     # die Clips dauern viel länger als das Rendern: 70 % der Anzeige
+                def moving(props, folder, url, run, lo=lo, span=span * 0.7, label=label):
+                    say = lambda text, part: step(label + text, lo + span * part)      # noqa: E731
+                    picked = ai_clips.pick([s for s in props["scenes"] if s["start"] < duration], motion, clip_count)
+                    if not picked:
+                        return []
+                    log(f"    {len(picked)} von {len(props['scenes'])} Szenen werden KI-Clips")
+                    return ai_clips.make(props, picked, prof["visual"], cfg, BASE, folder, url,
+                                      lambda data: run(data, lambda st, pct: say("Standbilder für die KI-Clips", 0)), log, say)
+                lo, span = lo + span * 0.7, span * 0.3
+
             def part_progress(st, pct, lo=lo, span=span, label=label):
                 inner = {"browser": 0, "bundle": 2 + pct * 0.05, "render": 7 + pct * 0.93, "done": 100}.get(st, 0)
                 step(label + names.get(st, st or ""), lo + span * inner / 100)
@@ -455,7 +480,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             with tempfile.TemporaryDirectory() as tmp:
                 build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
                                     g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
-                                    progress=part_progress, lang=lang, images=images)
+                                    progress=part_progress, lang=lang, images=images, moving=moving)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,

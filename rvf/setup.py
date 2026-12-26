@@ -74,6 +74,21 @@ MODELS = {
                    "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"),
                   ("vae", "split_files/vae/wan2.2_vae.safetensors", 1409400960,
                    "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156")]},
+    "wan14": {      # rvf/clips.py, workflows/wan22_14b_i2v.json
+        "name": "Wan 2.2 14B (KI-Clips in „Erstellen“)", "license": "Apache 2.0", "url": f"{HF}/Wan-AI/Wan2.2-I2V-A14B",
+        "repo": "Comfy-Org/Wan-2.2", "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+        "files": [("diffusion_models", "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", 14294742832,
+                   "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42"),
+                  ("diffusion_models", "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", 14294742832,
+                   "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e"),
+                  ("loras", "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", 1226977424,
+                   "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"),
+                  ("loras", "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", 1226977424,
+                   "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9"),
+                  ("text_encoders", "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", 6735906897,
+                   "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"),
+                  ("vae", "split_files/vae/wan_2.1_vae.safetensors", 253815318,
+                   "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b")]},
 }
 
 

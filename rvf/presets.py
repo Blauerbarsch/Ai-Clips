@@ -13,7 +13,7 @@ import threading
 import uuid
 
 from . import lang as langs
-from . import jobs, llm, storygen, styles
+from . import clips, jobs, llm, storygen, styles
 
 _LOCK = threading.RLock()
 KINDS = {"reddit": "Reddit-Story (Ich-Erzähler)", "whatif": "Was wäre, wenn (du-Erzähler)", "stadt": "In dieser Stadt (verrückte Regel)"}
@@ -137,7 +137,7 @@ def _write(path, data):
 
 def _full(p, own):
     out = {"kind": "reddit", "lang": "de", "format": "9:16 (Reels, TikTok, Shorts)", "quality": "1080p", "voice": "", "speed": "",
-           "captions": True, "subreddit": "", "shape": "", "topics": [], **p, "own": own}
+           "captions": True, "motion": "figures", "clips": clips.DEFAULT_CLIPS, "subreddit": "", "shape": "", "topics": [], **p, "own": own}
     out["group"] = "Eigene Presets" if own else p["group"]
     out["visual"] = styles.or_default(out["visual"])
     return out
@@ -185,7 +185,7 @@ def save(base, cfg, d):
              "text": str(d.get("text") or "").strip()[:200], "profile": d["profile"], "lang": d["lang"],
              "subreddit": str(d.get("subreddit") or "").strip()[:60], "visual": styles.or_default(d.get("visual")),
              "parts": _number(d, "parts"), "part_seconds": _number(d, "part_seconds"), "captions": bool(d.get("captions", True)),
-             "voice": str(d.get("voice") or ""), "speed": d.get("speed") or ""}
+             "voice": str(d.get("voice") or ""), "speed": d.get("speed") or "", **dict(zip(("motion", "clips"), clips.choice(d)))}
         p.update({k: d[k] for k in ("format", "quality") if d.get(k)})
         own = [p if x["id"] == p["id"] else x for x in own] if old else [p] + own
         _write(_file(base), own)
@@ -236,6 +236,8 @@ def adjust(p, settings):
         out["quality"] = s["quality"]
     if "captions" in s:
         out["captions"] = bool(s["captions"])
+    if s.get("motion"):
+        out["motion"], out["clips"] = clips.choice(s)
     if s.get("part_seconds"):
         out["part_seconds"] = _number(s, "part_seconds")
     if s.get("parts") == "auto":      # gleiche Gesamtlänge, aufgeteilt nach den gewählten Sekunden
@@ -279,7 +281,7 @@ def job(base, cfg, preset_id, *, language=None, topic="", settings=None, log=pri
     sub = (p["subreddit"].split("/") * 2)[lang == "de"] if p["subreddit"] else ""
     return {"story": title + "\n" + body, "language": lang, "source": {"kind": "preset", "subreddit": sub, "fiction": p["kind"] != "whatif"},
             "profile": p["profile"], "visual": p["visual"], "format": p["format"], "quality": p["quality"], "parts": str(p["parts"]),
-            "part_seconds": p["part_seconds"], "captions": p["captions"], "voice": voice, "speed": speed,
+            "part_seconds": p["part_seconds"], "captions": p["captions"], "motion": p["motion"], "clips": p["clips"], "voice": voice, "speed": speed,
             "preset": p["id"], "topic": topic}
 
 
