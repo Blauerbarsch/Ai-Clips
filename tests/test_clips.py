@@ -11,6 +11,8 @@ from rvf import clips, comfy, llm, presets, setup, visuals
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAST = {"ich": {"species": "human"}, "zorp": {"species": "alien_green"}}
 
+MEMORY = clips.memory
+
 
 def scene(start, end, weight=0, **kw):
     return {"start": start, "end": end, "weight": weight, "motion": "the person jumps", "actors": [], "setting": "kitchen", "word": "RUMS!", "bubble": "Hallo", **kw}
@@ -23,8 +25,12 @@ class Clips(unittest.TestCase):
         p = mock.patch.object(setup, "STATE_FILE", os.path.join(self.tmp.name, "state.json"))
         p.start()
         self.addCleanup(p.stop)
+        p = mock.patch.object(clips, "memory", side_effect=lambda: self.ram)
+        p.start()
+        self.addCleanup(p.stop)
+        self.ram = (40, 64)
         self.cfg = {"global": {"comfy": {"url": "http://127.0.0.1:9", "dir": self.tmp.name},
-                               "clip_workflow": os.path.join(BASE, "workflows", "wan22_14b_i2v.json")}}
+                               "clip_workflows": [os.path.join(BASE, f) for f in clips.FLOWS]}}
 
     def test_choice(self):
         self.assertEqual(clips.choice(None), ("figures", 3))
@@ -85,14 +91,18 @@ class Clips(unittest.TestCase):
             clips.check(self.cfg, {"motion": "clips"})
 
     def test_workflow_uses_the_files_of_the_setup_page(self):
-        with open(self.cfg["global"]["clip_workflow"], encoding="utf-8") as f:
-            text = f.read()
-        flow = json.loads(text)
+        text = ""
+        for path in self.cfg["global"]["clip_workflows"]:
+            with open(path, encoding="utf-8") as f:
+                text += f.read()
+                f.seek(0)
+                flow = json.load(f)
+            for node in flow.values():
+                for v in node["inputs"].values():
+                    if isinstance(v, list):
+                        self.assertIn(v[0], flow)
+            self.assertEqual(sum(n["class_type"] == "UNETLoader" for n in flow.values()), 1)      # nie beide großen Modelle zusammen
         self.assertEqual(set(re.findall(r'"([^"]+\.safetensors)"', text)), {os.path.basename(f[1]) for f in setup.MODELS["wan14"]["files"]})
-        for node in flow.values():
-            for v in node["inputs"].values():
-                if isinstance(v, list):
-                    self.assertIn(v[0], flow)
 
     def run_make(self, run, picked=(0, 1)):
         """Rechnet mit nachgemachtem ComfyUI. -> (Ergebnis, Protokoll, Aufrufe von comfy.need)"""
@@ -110,7 +120,7 @@ class Clips(unittest.TestCase):
             with open(out, "w") as f:
                 f.write("letztes Bild von " + clip)
         with mock.patch.object(comfy, "need") as need, mock.patch.object(visuals, "_comfy_upload", side_effect=lambda p, n: n), \
-                mock.patch.object(visuals, "comfy_run", side_effect=run), mock.patch.object(clips, "_last_frame", side_effect=last):
+                mock.patch.object(visuals, "comfy_run", side_effect=run), mock.patch.object(clips, "_last_frame", side_effect=last), mock.patch.object(clips, "_unload"):
             need.return_value.__exit__.return_value = False
             return clips.make(props, list(picked), "cartoon", self.cfg, self.tmp.name, folder, "jobs/x", stills, log.append), log, need
 
@@ -134,7 +144,7 @@ class Clips(unittest.TestCase):
 
         def run(flow, values, out, **kw):
             calls.append(1)
-            if len(calls) == 3:         # zweites Stück der langen Szene
+            if len(calls) == 6:         # zweites Stück der langen Szene
                 raise RuntimeError("Speicher voll")
             self.write(flow, values, out)
         out, log, _ = self.run_make(run)
@@ -144,6 +154,38 @@ class Clips(unittest.TestCase):
     def test_no_clip_at_all_is_an_error(self):
         with self.assertRaisesRegex(RuntimeError, "Speicher voll"):
             self.run_make(mock.Mock(side_effect=RuntimeError("Speicher voll")))
+
+    def test_one_model_after_the_other(self):
+        order = []
+
+        def run(flow, values, out, **kw):
+            order.append((flow[-6], "%LATENT%" in values))
+            self.write(flow, values, out)
+        self.run_make(run)
+        self.assertEqual(order, [("1", False), ("1", False), ("2", True), ("2", True), ("1", False), ("2", True)])
+
+    def test_too_little_memory(self):
+        self.ram = (10, 32)
+        with self.assertRaisesRegex(RuntimeError, "zu wenig Arbeitsspeicher frei: 10 GB von etwa 24 GB"):
+            clips.enough_ram(self.cfg)
+        run = mock.Mock()
+        with self.assertRaisesRegex(RuntimeError, "zu wenig Arbeitsspeicher"):
+            self.run_make(run)
+        run.assert_not_called()
+
+    def test_memory_runs_out_while_working(self):
+        def run(flow, values, out, tick, **kw):
+            if flow[-6] == "2" and "%LATENT%" in values and os.path.exists(os.path.join(self.tmp.name, "cache", "clips")) and len(os.listdir(os.path.join(self.tmp.name, "cache", "clips"))) == 1:
+                self.ram = (2, 32)
+            tick()
+            self.write(flow, values, out)
+        out, log, _ = self.run_make(run)
+        self.assertEqual([c["scene"] for c in out], [0])
+        self.assertTrue(any("Arbeitsspeicher ist fast voll" in x for x in log))
+
+    def test_memory_is_readable(self):
+        free, total = MEMORY()
+        self.assertTrue(0 < free <= total)
 
     def test_cancel_goes_through(self):
         class Stop(Exception):

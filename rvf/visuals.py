@@ -160,7 +160,7 @@ def _comfy_wait(pid, out_path, timeout, tick):
         if pid in hist:
             outputs = hist[pid].get("outputs", {})
             for node in outputs.values():
-                for key in ("videos", "gifs", "images"):
+                for key in ("videos", "gifs", "images", "latents"):
                     for item in node.get(key, []):
                         q = urllib.parse.urlencode({"filename": item["filename"], "subfolder": item.get("subfolder", ""),
                                                     "type": item.get("type", "output")})

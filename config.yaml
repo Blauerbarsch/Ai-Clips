@@ -31,7 +31,10 @@ global:
   draw_things: false   # ab Werk aus, bis die Bilder zuverlässig passen
   comfy_image_workflow: workflows/flux_schnell_image.json
   comfy_checkpoint: flux1-schnell-fp8.safetensors
-  clip_workflow: workflows/wan22_14b_i2v.json   # KI-Clips in „Erstellen“ (Wan 2.2 14B). Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH%
+  # KI-Clips in „Erstellen“ (Wan 2.2 14B) in zwei Schritten, damit nie beide Modelle im Arbeitsspeicher liegen.
+  # Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH%, im zweiten Schritt auch %LATENT%
+  clip_workflows: [workflows/wan22_14b_i2v_1.json, workflows/wan22_14b_i2v_2.json]
+  clip_min_ram_gb: 24     # so viel Arbeitsspeicher muss vor dem Start frei sein
   comfy_video_workflow: workflows/wan22_ti2v_5b_i2v.json   # Wan 2.2 Bild-zu-Video (eigene Workflows: Platzhalter %IMAGE% %PROMPT% %SEED% %WIDTH% %HEIGHT% %LENGTH% %STEPS%)
   video_width: 544
   video_height: 960

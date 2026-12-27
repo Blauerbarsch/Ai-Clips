@@ -9,12 +9,14 @@ Bewegung („motion“ in den Einstellungen eines Auftrags):
   mixed    die großen Momente jedes Parts als KI-Clip ("clips" = wie viele), der Rest mit Figuren
   clips    jede Szene als KI-Clip"""
 import contextlib
+import glob
 import hashlib
 import http.client
 import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import time
 
@@ -29,7 +31,10 @@ MIN_SECONDS = 1.2               # kürzere Szenen lohnen keinen Clip
 AREA = 480 * 848                # Bildpunkte je Bild, etwa 480p
 RATE = 24.0                     # geschätzte Rechensekunden je Sekunde Clip (RTX 4080 Super), bis die erste Messung da ist
 START_SECONDS = 60              # ComfyUI starten, Modell laden, Standbilder: einmal je Part
-MIN_FREE_GB = 13
+MIN_FREE_GB = 13                # freier Grafikspeicher
+MIN_RAM_GB = 24                 # freier Arbeitsspeicher vor dem Start: ein Modell, der Textteil und ComfyUI (geschätzt)
+STOP_RAM_GB = 3                 # darunter hört das Rechnen auf
+FLOWS = ("workflows/wan22_14b_i2v_1.json", "workflows/wan22_14b_i2v_2.json")
 PROMPTS = 1                     # Stand der Anleitung unten: höher zählen, dann werden gespeicherte Pläne neu beschrieben
 
 GUIDE = """You direct short animated clips. A video model gets one picture of a scene and brings it to life for a few seconds.
@@ -85,17 +90,59 @@ def state(cfg):
     code = setup.comfy_code(comfy.settings(cfg)["dir"])
     miss = setup._model_missing(code, setup.MODELS[MODEL]) if code else setup.MODELS[MODEL]["files"]
     return {"rate": round(r, 1), "measured": measured, "start": START_SECONDS, "comfy": bool(code), "ready": bool(code) and not miss,
-            "gb": round(sum(f[2] for f in miss) / 1e9)}
+            "gb": round(sum(f[2] for f in miss) / 1e9), "ram_free": memory()[0], "ram_need": _min_ram(cfg)}
 
 
-def check(cfg, d):
-    """Fehlt etwas, soll das vor dem Start auffallen und nicht erst nach dem Sprechen der Stimme."""
+def check(cfg, d, now=False):
+    """Fehlt etwas, soll das vor dem Start auffallen und nicht erst nach dem Sprechen der Stimme. now = der Auftrag beginnt jetzt,
+    dann zählt auch der gerade freie Arbeitsspeicher. In der Warteschlange kann sich der noch ändern."""
     if choice(d)[0] == "figures":
         return
     s = state(cfg)
     if not s["ready"]:
         raise RuntimeError(("Für KI-Clips fehlt noch das Modell Wan 2.2 14B" if s["comfy"] else "Für KI-Clips fehlen noch ComfyUI und das Modell Wan 2.2 14B")
                            + f" (etwa {s['gb']} GB). Beides gibt es auf der Seite „Einrichtung“. Mit „Figuren“ geht es sofort.")
+    total, need = memory()[1], _min_ram(cfg)
+    if total is not None and total < need:
+        raise RuntimeError(f"Dieser PC hat {total:.0f} GB Arbeitsspeicher, KI-Clips brauchen etwa {need:.0f} GB freien. Mit „Figuren“ geht es sofort.")
+    if now:
+        enough_ram(cfg)
+
+
+class LowMemory(Exception):
+    """Der Arbeitsspeicher wird knapp, die Clips hören sofort auf."""
+
+
+def memory():
+    """-> (freier, gesamter Arbeitsspeicher in GB), (None, None) = unbekannt. Frei heißt: ohne Auslagern verfügbar."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in (
+                    "total", "free", "page_total", "page_free", "virtual_total", "virtual_free", "extended")]
+            st = Status(size=ctypes.sizeof(Status))
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+                return None, None
+            return st.free / 1e9, st.total / 1e9
+        with open("/proc/meminfo", encoding="ascii") as f:
+            kb = {line.split(":")[0]: int(line.split()[1]) for line in f}
+        return kb["MemAvailable"] * 1024 / 1e9, kb["MemTotal"] * 1024 / 1e9
+    except (OSError, KeyError, ValueError, IndexError, AttributeError):
+        return None, None
+
+
+def _min_ram(cfg):
+    return float(cfg["global"].get("clip_min_ram_gb", MIN_RAM_GB))
+
+
+def enough_ram(cfg):
+    """Lieber gar nicht anfangen, als den PC zum Auslagern zu bringen."""
+    free, need = memory()[0], _min_ram(cfg)
+    if free is not None and free < need:
+        raise RuntimeError(f"Für KI-Clips ist gerade zu wenig Arbeitsspeicher frei: {free:.0f} GB von etwa {need:.0f} GB, die nötig sind. "
+                           "Schließ andere große Programme und starte noch einmal. Mit „Figuren“ geht es sofort.")
 
 
 # ---------------------------------------------------------------- Was bewegt sich, welche Szenen lohnen sich
@@ -208,71 +255,129 @@ def _last_frame(clip, out):
 
 def make(props, picked, style, cfg, base, folder, url, stills, log=print, tick=None):
     """Rechnet die Clips und legt sie in folder ab. stills(Angaben) rendert die Standbilder. -> [{src, start, end, rate, scene}] für Auto.tsx.
-    tick(Text, Anteil) für die Anzeige, darf zum Abbrechen eine Ausnahme werfen."""
+    tick(Text, Anteil) für die Anzeige, darf zum Abbrechen eine Ausnahme werfen.
+
+    Wan 2.2 14B besteht aus zwei Modellen zu je 14 GB. Damit nie beide im Arbeitsspeicher liegen, rechnet erst das eine für alle Clips
+    seine Hälfte, wird entladen, und dann macht das andere alle fertig. Fortsetzungen langer Szenen kommen in der nächsten Runde."""
     say, g = tick or (lambda label, part: None), cfg["global"]
     say("Standbilder für die KI-Clips", 0)
     stills(still_props(props, picked, folder))
-    flow = os.path.join(base, g.get("clip_workflow", "workflows/wan22_14b_i2v.json"))
-    with open(flow, encoding="utf-8") as f:
-        version = f.read()
+    flows = [os.path.join(base, f) for f in g.get("clip_workflows", FLOWS)]
+    version = ""
+    for flow in flows:
+        with open(flow, encoding="utf-8") as f:
+            version += f.read()
     cache = os.path.join(base, "cache", "clips")
     os.makedirs(cache, exist_ok=True)
     w, h = size(props["width"], props["height"])
-    jobs = [(i, k, *p) for i in picked for k, p in enumerate(pieces(props["scenes"][i]["end"] - props["scenes"][i]["start"]))]
-    out, timed, failed, error = [], [], set(), ""
+    parts = {i: pieces(props["scenes"][i]["end"] - props["scenes"][i]["start"]) for i in picked}
+    total, out, failed, error, low = sum(map(len, parts.values())), [], set(), "", False
+    steps, took = 0, ([], [])         # fertige Halbschritte, Sekunden je Sekunde Clip und Modell
     visuals.COMFY_URL = comfy.settings(cfg)["url"]
     need = {**cfg, "global": {**g, "comfy": {**(g.get("comfy") or {}), "min_free_gb": max(MIN_FREE_GB, comfy.settings(cfg)["min_free_gb"])}}}
     with contextlib.ExitStack() as stack:       # ComfyUI startet erst, wenn wirklich ein Clip fehlt
         running = False
-        for n, (i, k, seconds, frames) in enumerate(jobs):
-            if i in failed:
-                continue
-            scene, start = props["scenes"][i], os.path.join(folder, f"start_{i}.png")
-            prompt = _prompt(scene, style)
-            with open(start, "rb") as f:
-                key = hashlib.sha1(f.read() + json.dumps([prompt, w, h, frames, version]).encode()).hexdigest()[:16]
-            clip = os.path.join(cache, key + ".mp4")
-            try:
-                if not os.path.exists(clip):
-                    if not running:
-                        say("ComfyUI startet", n / len(jobs))
-                        stack.enter_context(comfy.need(need, base, log))
-                        running = True
-                    t0, left = time.time(), sum(j[3] for j in jobs[n:]) / FPS
-                    per = sorted(timed)[len(timed) // 2] if timed else rate()[0]
+        for k in range(max(map(len, parts.values()))):
+            now = []
+            for i in picked:
+                if i in failed or k >= len(parts[i]):
+                    continue
+                start, prompt = os.path.join(folder, f"start_{i}.png"), _prompt(props["scenes"][i], style)
+                with open(start, "rb") as f:
+                    key = hashlib.sha1(f.read() + json.dumps([prompt, w, h, parts[i][k][1], version]).encode()).hexdigest()[:16]
+                now.append((i, start, prompt, key, os.path.join(cache, key + ".mp4")))
+            todo = [j for j in now if not os.path.exists(j[4])]
+            steps += 2 * (len(now) - len(todo))
+            for half, flow in enumerate(flows if todo else []):
+                if running:
+                    _unload()
+                for i, start, prompt, key, clip in todo:
+                    if i in failed or low:
+                        continue
+                    frames, latent, t0 = parts[i][k][1], os.path.join(folder, key + ".latent"), time.time()
+                    try:
+                        if not running:
+                            say("ComfyUI startet", steps / (2 * total))
+                            enough_ram(cfg)
+                            stack.enter_context(comfy.need(need, base, log))
+                            running = True
 
-                    def waiting(n=n, t0=t0, left=left, per=per):
-                        say(f"KI-Clip {n + 1} von {len(jobs)}, noch {about(max(5, left * per - (time.time() - t0)))}", n / len(jobs))
-                    waiting()
-                    visuals.comfy_run(flow, {"%IMAGE%": visuals._comfy_upload(start, f"aiclips_{key}.png"), "%PROMPT%": prompt, "%SEED%": int(key[:8], 16),
-                                             "%WIDTH%": w, "%HEIGHT%": h, "%LENGTH%": frames}, clip + ".tmp", timeout=3600, tick=waiting)
-                    os.replace(clip + ".tmp", clip)
-                    timed.append((time.time() - t0) / (frames / FPS))
-                    log(f"    KI-Clip {n + 1} von {len(jobs)} fertig ({time.time() - t0:.0f} s): {scene.get('motion', '')[:90]}")
-                name = f"clip_{i}_{k}.mp4"
-                with open(clip, "rb") as a, open(os.path.join(folder, name), "wb") as b:
-                    b.write(a.read())
-                if n + 1 < len(jobs) and jobs[n + 1][0] == i:
-                    _last_frame(clip, start)
-            except (OSError, RuntimeError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError) as e:
-                error = str(e)[:300]
-                failed.add(i)
-                log(f"    KI-Clip {n + 1} hat nicht geklappt: {error}")
-                if not running:             # ComfyUI startet gar nicht: weitere Versuche bringen nichts
-                    break
-                continue
-            begin = scene["start"] + k * seconds
-            out.append({"src": f"{url}/{name}", "start": round(begin, 3), "end": round(begin + seconds, 3), "rate": round(frames / FPS / seconds, 4), "scene": i})
+                        def waiting(t0=t0, steps=steps, half=half):
+                            free = memory()[0]
+                            if free is not None and free < STOP_RAM_GB:
+                                raise LowMemory(f"Der Arbeitsspeicher ist fast voll (noch {free:.1f} GB frei).")
+                            left = (2 * total - steps) / 2 * (sum(p[1] for ps in parts.values() for p in ps) / FPS / total) * _pace(took) - (time.time() - t0)
+                            say(f"KI-Clips, Schritt {steps + 1} von {2 * total}, noch {about(max(5, left))}", steps / (2 * total))
+                        waiting()
+                        values = {"%IMAGE%": visuals._comfy_upload(start, f"aiclips_{key}.png"), "%PROMPT%": prompt, "%SEED%": int(key[:8], 16),
+                                  "%WIDTH%": w, "%HEIGHT%": h, "%LENGTH%": frames}
+                        if half:
+                            values["%LATENT%"] = visuals._comfy_upload(latent, f"aiclips_{key}.latent")
+                        target = clip if half else latent
+                        visuals.comfy_run(flow, values, target + ".tmp", timeout=3600, tick=waiting)
+                        os.replace(target + ".tmp", target)
+                        took[half].append((time.time() - t0) / (frames / FPS))
+                        steps += 1
+                    except LowMemory as e:
+                        error, low = str(e), True
+                        log(f"    {error} Die KI-Clips hören hier auf, damit der PC nicht hängen bleibt.")
+                    except (OSError, RuntimeError, LookupError, ValueError, http.client.HTTPException) as e:
+                        error = str(e)[:300]
+                        failed.add(i)
+                        log(f"    KI-Clip für Szene {i + 1} hat nicht geklappt: {error}")
+                        if not running:             # ComfyUI startet gar nicht: weitere Versuche bringen nichts
+                            low = True
+            for i, start, prompt, key, clip in now:
+                if i in failed or not os.path.exists(clip):
+                    failed.add(i)
+                    continue
+                seconds, frames = parts[i][k]
+                name, begin = f"clip_{i}_{k}.mp4", props["scenes"][i]["start"] + k * seconds
+                shutil.copyfile(clip, os.path.join(folder, name))
+                out.append({"src": f"{url}/{name}", "start": round(begin, 3), "end": round(begin + seconds, 3), "rate": round(frames / FPS / seconds, 4), "scene": i})
+                log(f"    KI-Clip für Szene {i + 1} fertig: {props['scenes'][i].get('motion', '')[:90]}")
+                if k + 1 < len(parts[i]):
+                    try:
+                        _last_frame(clip, start)
+                    except (OSError, subprocess.SubprocessError) as e:
+                        error = str(e)[:300]
+                        failed.add(i)
+            if low:
+                failed.update(i for i in picked if k + 1 < len(parts[i]))
+                break
+        if running:
+            _unload()           # ein ComfyUI, das weiterläuft, soll den Speicher vor dem Rendern hergeben
+    _tidy(cfg)
+    out = [c for c in out if c["scene"] not in failed]
     if not out:
         raise RuntimeError(f"Kein KI-Clip hat geklappt: {error} Mit „Figuren“ geht es ohne ComfyUI.")
     if failed:
         log(f"    {len(failed)} von {len(picked)} Szenen zeigen stattdessen die Figuren.")
-        out = [c for c in out if c["scene"] not in failed]
-    # Der erste Clip lädt das Modell mit und zählt nur, wenn es keinen zweiten gibt
-    if timed:
-        real = sorted(timed[1:] or timed)
-        setup.save_state(clip_rate=round(real[len(real) // 2], 1))
-    return out
+    if took[0] and took[1]:
+        setup.save_state(clip_rate=round(_pace(took), 1))
+    return sorted(out, key=lambda c: c["start"])
+
+
+def _pace(took):
+    """Rechensekunden je Sekunde Clip, beide Modelle zusammen. Der erste Lauf lädt das Modell mit und zählt nur, wenn es keinen zweiten gibt."""
+    mid = [sorted(t[1:] or t)[len(t[1:] or t) // 2] for t in took if t]
+    return sum(mid) if len(mid) == 2 else rate()[0]
+
+
+def _unload():
+    try:
+        visuals._comfy_json("/free", {"unload_models": True, "free_memory": True})
+    except (OSError, ValueError, http.client.HTTPException):
+        pass
+
+
+def _tidy(cfg):
+    """Löscht, was für die Clips in den Ordnern von ComfyUI entstanden ist. Die fertigen Clips liegen in cache/clips."""
+    code = setup.comfy_code(comfy.settings(cfg)["dir"])
+    for pattern in ("input/aiclips_*.png", "input/aiclips_*.latent", "output/ai-clips/zwischen_*.latent", "output/ai-clips/clip_*.mp4"):
+        for f in glob.glob(os.path.join(glob.escape(code), *pattern.split("/"))) if code else []:
+            with contextlib.suppress(OSError):
+                os.remove(f)
 
 
 def about(seconds):

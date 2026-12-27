@@ -333,7 +333,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     prof["visual"] = styles.or_default(prof.get("visual"))  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
-    ai_clips.check(cfg, opts)
+    ai_clips.check(cfg, opts, now=True)
     motion, clip_count = ai_clips.choice(opts)
     voice = prof["voice"]
     step = progress or (lambda *a, **k: None)

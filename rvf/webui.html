@@ -221,6 +221,7 @@ dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);borde
      <div class="seg" id="motion" role="group" aria-label="Bewegung"><button data-v="figures">Figuren</button><button data-v="mixed">Gemischt</button><button data-v="clips">KI-Clips</button></div>
      <p class="hint" id="mo-text" style="margin:10px 0 0"></p>
      <div id="mo-count"><label for="mo-n">KI-Clips pro Part</label><input id="mo-n" type="number" min="1" max="10" step="1" value="3"></div>
+     <p class="hint" id="mo-ram" style="margin:10px 0 0" hidden></p>
      <div class="note" id="mo-miss" hidden style="margin:12px 0 0"><span id="mo-misst"></span> <a href="#" data-go="setup">Einrichtung öffnen</a></div></div></div>
     <div class="fold"><button class="fh" aria-expanded="false"><b>Kanal</b><em id="s-prof"></em></button><div class="fb">
      <label>Kanal / Profil</label><select id="profile"></select><p class="hint" style="margin-bottom:0">Bestimmt den Ordner, die Hashtags und die übliche Stimme.</p></div></div>
@@ -486,6 +487,7 @@ function clipTime(){if(MOTION==="figures"||!CLIPS)return"";const secs=+$("secs")
 function drawMotion(){document.querySelectorAll("#motion button").forEach(b=>{const on=b.dataset.v===MOTION;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
  const t=clipTime(),n=$("mo-n").value;$("mo-count").hidden=MOTION!=="mixed";$("mo-text").textContent=MOTEXT[MOTION]+(t?` Rechnet zusätzlich ${t} auf der Grafikkarte.`:"");
  $("s-motion").textContent=MOTION==="figures"?"Figuren, schnell":(MOTION==="mixed"?`Gemischt, ${n} ${n==="1"?"Clip":"Clips"} pro Part`:"Alles KI-Clips");
+ const ram=MOTION!=="figures"&&CLIPS&&CLIPS.ram_free!=null&&CLIPS.ram_free<CLIPS.ram_need;$("mo-ram").hidden=!ram;if(ram)$("mo-ram").textContent=`Gerade sind nur ${Math.floor(CLIPS.ram_free)} GB Arbeitsspeicher frei, nötig sind etwa ${Math.round(CLIPS.ram_need)} GB. Schließ vorher andere große Programme.`;
  const miss=MOTION!=="figures"&&CLIPS&&!CLIPS.ready;$("mo-miss").hidden=!miss;if(miss)$("mo-misst").textContent=`Dafür ${CLIPS.comfy?"fehlt noch das Modell Wan 2.2 14B":"fehlen noch ComfyUI und das Modell Wan 2.2 14B"} (etwa ${CLIPS.gb} GB).`}
 document.querySelectorAll("#motion button").forEach(b=>b.onclick=()=>setMotion(b.dataset.v));$("mo-n").addEventListener("input",()=>est());
 for(const ev of ["input","change"])document.querySelector(".st-set").addEventListener(ev,()=>setTimeout(drawSum));

@@ -42,7 +42,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 - **ComfyUI auf Knopfdruck:** Starten und Stoppen in den Einstellungen, mit Anzeige des freien Grafikspeichers. Braucht eine Funktion ComfyUI, startet AI Clips es selbst und beendet es danach wieder.
 - **KI-Clips (freiwillig):** Unter „Erstellen → Bewegung“ wählst du **Figuren** (schnell, ohne Grafikkarte), **Gemischt** (der Anfang und die stärksten
   Momente als KI-Clip, 1 bis 10 pro Part) oder **KI-Clips** (jede Szene). Wan 2.2 14B bewegt dafür das Bild der Szene, die Figuren bleiben also die des Stils.
-  Die ungefähre Dauer steht vor dem Start da, nach dem ersten Video auf deinem Rechner gemessen. Braucht ComfyUI, eine Nvidia-Karte mit 16 GB und das Modell (etwa 38 GB, Seite „Einrichtung“).
+  Die ungefähre Dauer steht vor dem Start da, nach dem ersten Video auf deinem Rechner gemessen. Braucht ComfyUI, eine Nvidia-Karte mit 16 GB, etwa 24 GB freien Arbeitsspeicher und das Modell (etwa 38 GB, Seite „Einrichtung“).
 - **Presets:** in „Erstellen“ anklicken, „Video erstellen“, fertig: Das lokale Sprachmodell schreibt die Story. Die Presets sind nach Themen sortiert, Stil und Länge wählst du frei dazu (jedes Preset macht einen Vorschlag). Mehrere nacheinander starten geht, sie stellen sich an. Thema würfeln oder selbst eintippen, eigene Presets speichern, ändern und löschen
 - **Skript-Planer:** Seite „Skripte“, ein Klick, und die gewählte KI schreibt viele Texte auf Vorrat, siehe [Texte auf Vorrat](#texte-auf-vorrat)
 - **Was wäre, wenn:** lustige Erklärvideos, in denen der Erzähler die Zuschauer mit „du“ anspricht („Was wäre, wenn du im Jahr 1200 eine Pizza backen müsstest?“). Dafür gibt es Dorf und Markt aus früheren Zeiten in allen Stilen
