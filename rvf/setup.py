@@ -45,7 +45,7 @@ NODE_MIN = 20
 #       Je _action(...) in actions gibt es einen eigenen Haken; auto = vorausgewählt, needs = wird mit ausgewählt.
 #   STEPS = {"id": (funktion, "Name")} mit funktion(task, base, cfg), bei Aktionen "id:zusatz" auch mit zusatz als Text.
 #       Darin: task.label, task.pct, task.say(), task.alive() (regelmäßig, für „Abbrechen“), _run(), _download(), SetupError.
-PARTS = ["setup_llm"]
+PARTS = ["setup_llm", "film"]
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO = {  # Datei: (Bytes, SHA-256)
     "kokoro-v1.0.onnx": (325532387, "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"),

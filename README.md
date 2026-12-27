@@ -26,6 +26,7 @@ git clone https://github.com/blauerbarsch/ai-clips ~/ai-clips
 
 ## Was das Programm kann
 - **Stil:** 2D-Comic (gezeichnete Sticker-Figuren mit viel Mimik, Comic-Wörtern, Soundeffekten und schnellen Schnitten), Früchte-Drama (sprechende Früchte mit Kleidung in derselben Comic-Welt), Knete und Knete-Früchte (Knetfiguren in gebauten Räumen wie im Trickfilm) oder POV-Comic (alles aus den Augen der Hauptfigur, mit eigenen Händen im Bild). Alle rendern ohne Grafikkarte.
+- **Stil Film:** echte 3D-Szenen wie im Trickfilm. Zu jedem Satz wählt das Sprachmodell Ort, Handlung, Kamera und Requisite, Blender rechnet die Bilder, dazu passende Geräusche. Wörtliche Rede spricht eine zweite Stimme. Blender lädst du auf der Seite „Einrichtung“ (etwa 560 MB), eine Nvidia-Karte macht es deutlich schneller.
 - **Stil Strichmännchen:** runde Köpfe, Strichbeine, bunte Pullis und Räume mit Licht; die Figuren gestikulieren und reden im Takt der Stimme. Am Ende des letzten Parts stimmen die Zuschauer mit A oder B ab.
 - **Stil Papierfiguren:** gebastelter Trickfilm aus ausgeschnittenem Papier mit Musterklammern, Papierstruktur und Schnipsel-Schrift. Bewegt sich absichtlich ruckelig wie Legetrick.
 - **Stil Schatten-Horror:** schwarze Silhouetten vor einer Lichtquelle, leuchtende Gesichter, Nebel und ein Wandschatten mit Eigenleben. Eigene Gruselmusik und eigene Geräusche.
@@ -256,14 +257,15 @@ Stimme beim ersten Gebrauch geladen.
 |---|---|---|---|
 | Kokoro (14 Stimmen) | Englisch | 354 MB | Apache 2.0 |
 | Supertonic 3 (Frau 1-5, Mann 1-5) | 31 Sprachen in einem Paket: Arabisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Hindi, Indonesisch, Italienisch, Japanisch, Koreanisch, Kroatisch, Lettisch, Litauisch, Niederländisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch, Vietnamesisch | 400 MB | OpenRAIL-M: Veröffentlichen erlaubt, aber das Video muss als KI-erzeugt gekennzeichnet sein. Der Hinweis steht automatisch in der Beschreibung |
-| Qwen3-TTS (Jonas, Lena) | Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Russisch, Japanisch, Koreanisch, Chinesisch | etwa 7,6 GB Download, 13 GB auf der Platte (mit PyTorch) | Apache 2.0. Gedacht für Nvidia-Karten, ohne Karte sehr langsam |
+| Qwen3-TTS (Jonas, Lena und die Erzähler Ben, Finn, Nils, Mia) | Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Russisch, Japanisch, Koreanisch, Chinesisch | etwa 7,6 GB Download, 13 GB auf der Platte (mit PyTorch) | Apache 2.0. Gedacht für Nvidia-Karten, ohne Karte sehr langsam |
 | Piper: Thorsten (neutral oder mit Gefühl), Kerstin | Deutsch | je 63-77 MB | CC0 (Kerstin: Basismodell mit Hi-Fi TTS, CC BY 4.0) |
 | Piper: Chaowen, Edon, Ganji, Chitwan, Talesyntese, Nationalbibliothek | Chinesisch, Albanisch, Persisch, Nepalesisch, Norwegisch | je 63-77 MB | CC0 |
 | Piper: Universität Bangor, Maider, Antton, Talrómur, ISSAI | Walisisch, Baskisch, Isländisch, Kasachisch | je 63-128 MB | CC BY 4.0 |
 | Piper: Google-Stimmen, Ona | Afrikaans, Bengalisch, Gujarati, Kannada, Malayalam, Marathi, Nepalesisch, Singhalesisch, Tamil, Telugu, Katalanisch | je 63-77 MB | CC BY-SA |
 
-Jonas und Lena sind erfundene Stimmen: Die kurzen Vorlagen in `rvf/stimmen/` hat Qwen3-TTS nur aus einer Beschreibung
-erzeugt, es wird keine echte Person nachgeahmt. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
+Diese sechs Stimmen kommen aus kurzen Vorlagen in `rvf/stimmen/`, die selbst künstlich erzeugt sind: Jonas, Lena, Ben und Finn
+von Qwen3-TTS nur aus einer Beschreibung, Mia von VoxCPM2 und Nils mit der mitgelieferten Stimme „jon“ von Libra-TTS (alle drei
+Modelle Apache 2.0). Im Stil „Film“ ist Ben voreingestellt, sobald Qwen3-TTS eingerichtet ist. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
 Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab etwa 1.2 wirkt es gehetzt.
 
 Der Vortrag ist nicht gleichmäßig: Lange Sätze laufen etwas schneller, vor einer Pointe, einer Wendung, einem neuen Absatz und dem letzten Satz macht
@@ -298,6 +300,8 @@ Mitgeliefert und nicht unter der GPL:
 | Teil | Ort | Lizenz |
 |---|---|---|
 | Schrift „Luckiest Guy“ (Astigmatic) | `cartoon/public/luckiest.woff2`, `blender/luckiest.ttf`, `clay/luckiest.ttf` | Apache 2.0, siehe [LICENSES/Apache-2.0-LuckiestGuy.txt](LICENSES/Apache-2.0-LuckiestGuy.txt) |
+| Schrift „Patrick Hand“ | `blender/film/hand.ttf` | SIL Open Font License 1.1, siehe [LICENSES/OFL-1.1-PatrickHand.txt](LICENSES/OFL-1.1-PatrickHand.txt) |
+| Schrift „Poppins“ (ExtraBold) | `assets/film-cap.ttf` | SIL Open Font License 1.1, siehe [LICENSES/OFL-1.1-Poppins.txt](LICENSES/OFL-1.1-Poppins.txt) |
 
 Alles andere im Repo ist für AI Clips selbst entstanden und steht unter der GPL: Programmcode, Storys, Szenenpläne,
 die vorgerechneten Figuren, Räume und Gegenstände der 3D- und Knete-Stile (mit den Skripten in `blender/` und `clay/` erzeugt),

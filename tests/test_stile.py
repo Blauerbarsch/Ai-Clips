@@ -19,7 +19,8 @@ class Stile(unittest.TestCase):
             with self.subTest(k):
                 self.assertRegex(k, r"^[a-z0-9_]+$")
                 self.assertTrue(s["name"] and s["text"])
-                self.assertTrue(os.path.exists(os.path.join(styles.DIR, k, "index.tsx")))
+                if not s.get("engine"):        # „engine“ = wird nicht von Remotion gezeichnet
+                    self.assertTrue(os.path.exists(os.path.join(styles.DIR, k, "index.tsx")))
                 self.assertTrue(os.path.exists(os.path.join(BASE, "assets", "previews", k + ".jpg")))
 
     def test_unknown_falls_back(self):

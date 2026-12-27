@@ -358,7 +358,7 @@ def serve(base, cfg, host="127.0.0.1", port=8765):
                                  for k, v in cfg["profiles"].items() if v.get("enabled", True) is not False},
                     "formats": list(jobs.FORMATS), "quality": list(jobs.QUALITY), "voices": jobs.VOICES,
                     "languages": langs.LANGS, "native": langs.NATIVE, "quality_notes": langs.QUALITY,
-                    "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note", "package")}
+                    "film_voice": langs.FILM_VOICE, "voice_info": {k: {x: v[x] for x in ("name", "gender", "langs", "license", "note", "package")}
                                    for k, v in langs.VOICES.items()},
                     "packages": packages(),
                     "looks": styles.looks(media_roots["previews"])})

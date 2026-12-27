@@ -1,0 +1,8 @@
+{
+  "name": "Film",
+  "text": "Echte 3D-Szenen wie im Trickfilm: Jeder Satz wird gespielt, mit Kamerafahrten, Licht und Geräuschen. Braucht Blender (Seite „Einrichtung“) und am besten eine Nvidia-Karte.",
+  "order": 1,
+  "engine": "film",
+  "thing": "smooth rounded 3D animated film object, soft cinematic light, plain colours",
+  "thing_border": false
+}

@@ -27,6 +27,7 @@ from . import clips, jobs, lang as langs, pcstate, storygen, styles, textproc
 DEFAULTS = {"paused": False, "windows": [], "gpu": True, "max_util": 30, "min_free": 4, "game": True,
             "missed": "ask", "wake": False}
 RATIO = 4.0                  # Rechenzeit je gesprochener Sekunde, solange es noch keine Erfahrungswerte gibt
+FILM_RATIO = 8          # Stil „Film“, geschätzt, bis die ersten Videos fertig sind
 WRITE_SECONDS = 90           # Zuschlag, wenn das Sprachmodell die Story erst schreibt (nur ohne Erfahrungswerte)
 GAP = 180                    # länger ohne Lebenszeichen: AI Clips war aus oder der PC im Ruhezustand
 GRACE = 15 * 60              # so viel Verspätung gilt noch nicht als verpasst
@@ -311,12 +312,12 @@ class Scheduler:
 
     def _estimate(self, src):
         look, writes, speech = self._look(src), src["kind"] == "preset", self._speech(src)
-        same = [h for h in self.data["history"] if h["writes"] == writes]
+        same = [h for h in self.data["history"] if h["writes"] == writes and (h["visual"] == "film") == (look[0] == "film")]
         for pool in ([h for h in same if (h["visual"], h["quality"]) == look],
                      [h for h in same if h["quality"] == look[1]], same):
             if len(pool) >= 2 or (pool and pool is same):
                 return speech * statistics.median(h["took"] / h["speech"] for h in pool[-15:]), len(pool[-15:])
-        return speech * RATIO + (WRITE_SECONDS if writes else 0), 0
+        return speech * (FILM_RATIO if look[0] == "film" else RATIO) + (WRITE_SECONDS if writes else 0), 0
 
     # ------------------------------------------------ Vorhersage
     def forecast(self, until, extra=None):

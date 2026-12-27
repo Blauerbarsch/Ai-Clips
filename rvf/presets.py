@@ -96,6 +96,17 @@ BUILTIN = [
      "topics": ["In dieser Stadt schläft eine Riesenente, und niemand darf quaken", "In dieser Stadt schläft eine Riesenkatze, und niemand darf eine Dose öffnen", "In dieser Stadt schläft ein Riesenbaby, und alle gehen auf Zehenspitzen",
                 "In dieser Stadt schläft ein Riesenhamster, und niemand darf knuspern", "In dieser Stadt bewacht eine Riesenente das Schwimmbad", "In dieser Stadt sucht eine Riesenkatze einen Schlafplatz",
                 "In dieser Stadt hat ein Riesenbaby seinen Schnuller verloren", "In dieser Stadt sammelt ein Riesenhamster alle Autos"]},
+    {"id": "film-grusel", "group": "Film", "name": "Film: die unheimliche Regel", "text": "Eine kurze Gruselgeschichte als 3D-Trickfilm, mit einer Wendung im letzten Satz.",
+     "profile": "creepy", "subreddit": "shortscarystories", "visual": "film", "parts": 1, "part_seconds": 40,
+     "shape": "Eine einzige Nacht an einem einzigen Ort: Haus, Flur, Keller, Laden, Hotel, Straße oder Wald. Am Anfang steht eine einfache Regel oder etwas, das nicht stimmt. Sehr kurze Sätze, in jedem passiert etwas Sichtbares: klopfen, schleichen, eine Nachricht lesen, sich umdrehen, das Licht geht aus. Höchstens drei Personen. Der letzte Satz ändert alles und erklärt nichts. Kein Blut.",
+     "topics": ["Es klopft jede Nacht zur selben Zeit an der Haustür", "Der Nachtwächter zählt die Puppen im Kaufhaus, und es ist eine zu viel", "Das Hotel hat ein Zimmer, das auf keinem Plan steht", "Die Nachbarin winkt jeden Abend, aber das Haus ist leer",
+                "Auf dem Handy ist ein Foto vom schlafenden Erzähler", "Im Keller brennt Licht, obwohl es keine Lampe gibt", "Mama ruft aus der Küche, aber Mama ist im Urlaub", "Im Wald steht eine Haustür", "Der letzte Kunde im Laden bezahlt mit einem alten Familienfoto",
+                "Im Schulflur geht nachts jemand auf und ab"]},
+    {"id": "film-rache", "group": "Film", "name": "Film: kleine Rache", "text": "Jemand nimmt sich zu viel heraus und bekommt die passende Antwort. Als 3D-Trickfilm.",
+     "profile": "revenge", "subreddit": "pettyrevenge", "visual": "film", "parts": 1, "part_seconds": 45,
+     "shape": "Ein dreister Mensch aus Büro, Laden, Restaurant oder Nachbarschaft und eine Hauptperson, die ruhig bleibt. Sehr kurze Sätze, in jedem passiert etwas Sichtbares. Der Plan wird nicht erklärt, man sieht ihn. Am Ende fällt der andere über seine eigene Dreistigkeit.",
+     "topics": ["Der Kollege isst jeden Tag das Mittagessen aus dem Kühlschrank", "Der Nachbar klaut Pakete vor der Tür", "Der Chef gibt die Idee als seine eigene aus", "Eine Kundin will ohne Kassenbon ihr Geld zurück", "Der Nachbar hört nachts laut Musik",
+                "Ein Gast behauptet, ihm gehöre das Restaurant", "Die Mitbewohnerin nimmt sich ständig Geld aus der Dose", "Ein Mann setzt sich im Park immer auf denselben Platz und verjagt alle"]},
     {"id": "fruechte", "group": "Peinlich und dramatisch", "name": "Früchte-Drama", "text": "Liebe, Verrat und Eifersucht unter Früchten.",
      "profile": "drama", "subreddit": "relationships", "visual": "fruit", "parts": 2, "part_seconds": 45,
      "shape": "Eine Seifenoper, erzählt von einer Person: Liebe, Verrat, ein Geheimnis, eine dramatische Enthüllung vor allen. Stark übertrieben, kurze Sätze, am Ende von jedem Part ein Schock. Alle haben normale Namen, Früchte werden nicht erwähnt.",
@@ -270,7 +281,7 @@ def job(base, cfg, preset_id, *, language=None, topic="", settings=None, log=pri
     if voice not in langs.VOICES or lang not in langs.VOICES[voice]["langs"]:
         voice = speed = ""         # die gemerkte Stimme spricht diese Sprache nicht: Stimme des Profils
     if not voice:
-        v = langs.profile_voice(prof, lang, cfg["global"]["models_dir"])
+        v = langs.default_voice(prof, lang, cfg["global"]["models_dir"], p["visual"])
         voice, speed = v["voice"], speed or v.get("speed", 1.0)
     task = task or storygen.NullJob()
     llm.require(lambda: task.step(llm.start_label()), task.cancelled)
