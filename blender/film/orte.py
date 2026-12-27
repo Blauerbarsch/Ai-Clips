@@ -241,6 +241,7 @@ def stuhl(p, loc=(0, 0, 0), farbe="#8a5a34"):
         box((.04, .04, .72), H, e, (x, .36, .72), bev=.02)
     for z in (.95, 1.22):
         box((.30, .025, .07), H, e, (0, .36, z), bev=.02)
+    return e
 
 
 def bild(x, y, z, w, h, col, dreh=0):
@@ -467,6 +468,43 @@ def store(zeit):
     return Ort((-1.8, 1.8, -5.3, 1.7), (0, -.2, 0), lampen=L + (innenlicht(zeit, r, warm=.6) if zeit != "day" else []))
 
 
+def _kleid(p, x, z, farbe, lang=.42):
+    """Ein Kleidungsstück am Bügel, von der Seite gesehen."""
+    F = P(farbe, .9)
+    box((.045, .24, lang * .5), F, p, (x, 0, z - lang * .5 - .10), bev=.04)
+    box((.04, .30, .09), F, p, (x, 0, z - .16), bev=.035)
+    wire([(x, 0, z - .08), (x, 0, z + .03), (x, .04, z + .06)], .009, P("#c9ccd4", .3, metal=1), p)
+
+
+def mall(zeit):
+    """Kaufhaus: Kleiderständer, Spiegel, Podest und Schaufenster."""
+    r = zimmer("#cdb9a4", "#a98d74", x=2.95, y0=-5.8, y1=3.2, h=4.7, sockel="#6a4a3a")
+    M, rng = P("#c9ccd4", .25, metal=1), np.random.default_rng(3)
+    T = ("#c9403e", "#e8b030", "#3f7fd0", "#f0e8dc", "#2f9a98", "#8458c8", "#30323e", "#e878a4")
+    for x, y, d in ((-2.35, 1.2, 90), (2.35, 1.2, 90), (-2.4, -1.3, 90), (2.4, -1.3, 90), (-2.4, -3.6, 90), (2.4, -3.6, 90)):
+        e = empty((x, y, 0), (0, 0, d))
+        for q in (-1, 1):
+            cyl(.03, .85, M, e, (q * .85, 0, .85), bev=0)
+            box((.04, .30, .03), M, e, (q * .85, 0, .03), bev=.01)
+        cyl(.022, .87, M, e, (0, 0, 1.68), (0, 90, 0), bev=0)
+        c = T[int(rng.integers(8))]
+        for i in range(11):
+            c = T[int(rng.integers(8))] if i % 4 == 0 else c
+            _kleid(e, -.72 + i * .145, 1.64, c, rng.uniform(.62, .95))
+    for x in (-1.75, 1.75):                                            # Spiegel an der Rückwand
+        box((.46, .04, 1.12), P("#d9a441", .35, metal=.8), None, (x, 3.14, 1.45), bev=.04)
+        box((.40, .02, 1.05), P("#b8c8d4", .06, metal=1), None, (x, 3.09, 1.45), bev=0)
+    box((1.15, .03, .30), P("#8a2f3a", .5), None, (0, 3.12, 3.55), bev=.04)
+    text("MODE", .44, mat("reklame", "#ffe9b8", .4, emit=2.2, emitcol="#ffd890"), None, (0, 3.07, 3.55), (90, 0, 0), ext=.01)
+    cyl(.70, .10, P("#efe6d8", .5, .2), None, (0, 2.35, .10), bev=.03)
+    box((1.1, 1.7, .012), P("#7c2430", .95, noise=(60, 2), bump=.3), None, (0, -.6, .012), bev=.008)
+    for x in (-1.5, 1.5):
+        for y in (-3.4, -.6, 1.9):
+            cyl(.17, .02, mat("strahler", "#fff6e0", .5, emit=5 if zeit == "day" else 1.2, emitcol="#ffe2b0"), None, (x, y, 4.68), bev=0)
+    L = [area((0, -1.4, 4.5), (0, -1, 0), 2.6, 230 if zeit == "day" else 130, "#fff0da" if zeit == "day" else "#cfe0ff")]
+    return Ort((-1.75, 1.75, -5.5, 2.4), (0, -.1, 0), lampen=L + (innenlicht(zeit, r, warm=.8) if zeit != "day" else []))
+
+
 def corridor(zeit):
     """Langer Gang mit Türen: Schule, Krankenhaus, Hotel."""
     r = zimmer("#8fa79a", "#a9aeb0", x=1.75, y0=-6, y1=13, h=4.0, dielen=False)
@@ -594,4 +632,4 @@ def park(zeit):
     return Ort((-3.5, 3.5, -8, 6), drin=False, lampen=L, sitz=(.2, 1.42, .64))
 
 
-ORTE = {f.__name__: f for f in (hallway, porch, street, bedroom, living, kitchen, office, store, corridor, cellar, restaurant, forest, park)}
+ORTE = {f.__name__: f for f in (hallway, porch, street, bedroom, living, kitchen, office, store, mall, corridor, cellar, restaurant, forest, park)}

@@ -122,6 +122,12 @@ def _handlung(k, s, drin):
             k.add(k.summen(), t, .05)
         if act in ("grab", "push"):
             k.add(k.klopf(), t + .45, .18)
+    g = s.get("group") or {}
+    if g.get("tags"):                                    # zu jeder Nummer ein leises Ticken, wie in gruppen.py
+        for i in range(g["n"]):
+            q = .20 + i * min(d * (.36 if g.get("extra") else .62), g["n"] * .16) / g["n"] + (.12 if i == g["n"] - 1 and g["n"] > 3 else 0)
+            if q < d:
+                k.add(k.glocke(1180 if i < g["n"] - 1 else 590, 1.4), t + q, .035 if i < g["n"] - 1 else .10)
     if ev == "knock":
         for i in range(3):
             k.add(k.hall(k.klopf(), 1.0, .4, 2200), t + .195 + i * .27, .50)

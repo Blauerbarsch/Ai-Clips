@@ -191,9 +191,36 @@ HAAR = {"black": "#20191f", "brown": "#5a3420", "blond": "#e0a83a", "red": "#b84
 FARBE = {"red": "#c9403e", "blue": "#3f7fd0", "green": "#4f9a58", "yellow": "#e8b030", "orange": "#e07a32", "purple": "#8458c8", "pink": "#e878a4",
          "white": "#e8e4dc", "gray": "#7f8596", "black": "#30323e", "brown": "#7e5638", "teal": "#2f9a98"}
 IRIS = ("#6a3d1e", "#3a5a8a", "#3f7a5a", "#4a3020", "#5a6a7a")
-GROESSE = {"boy": .80, "girl": .78, "man": 1.0, "woman": .95, "oldman": .93, "oldwoman": .88, "shadow": 1.12}
+GROESSE = {"boy": .80, "girl": .78, "man": 1.0, "woman": .95, "oldman": .93, "oldwoman": .88, "shadow": 1.12, "mannequin": .97, "doll": .62}
 ZOTTEL = {"messy": wuschel, "long": langhaar}
 SCHNITT = {"short": "kurz", "bun": "dutt", "braids": "zopf", "bald": "glatze", "curly": "locken", "cap": "kappe", "scarf": "tuch", "mohawk": "irokese", "spiky": "zacken"}
+
+def puppenfigur(kind, look, loc, turn, parent, mouths):
+    """Lebendig gewordene Puppen: die Schaufensterpuppe hat kein Gesicht und sichtbare Gelenke, die Stoffpuppe Knopfaugen und einen Mund aus Garn."""
+    steif, top = kind == "mannequin", FARBE.get(look.get("color"), "#c9403e")
+    haut = "#efe7da" if steif else "#e8d2b0"
+    f = dict(skin=haut, hair="#8a4a24", frisur="glatze", top=top, hose=haut if steif else mix2(top, "#000000", .25), schuh=haut if steif else "#5a3a2a", ohren=0)
+    g = Fig(f, loc, turn, GROESSE[kind], lambda k, f: None, mouths, parent)
+    bpy.context.view_layer.update()
+    kopf = max((c for c in g.k.children if c.type == "MESH"), key=lambda c: c.dimensions.length)
+    for c in g.k.children:
+        if c != kopf: c.scale = (1e-4,) * 3
+    if steif:
+        kopf.scale = (.84, .88, 1.12)
+        G = P("#b9ad9c", .45)
+        box((.075, .06, .10), P(haut, .45), g.k, (0, -.36, -.03), bev=.05)                        # nur die Andeutung einer Nase
+        for x in (-1, 1): sphere(.10, P("#cfc4b4", .5), g.k, (x * .16, -.335, .07), s=(1, .22, .72))   # leere Augenhöhlen
+        for n in "LR":
+            for e, r in ((g.A[n], .135), (g.E[n], .115), (g.K[n], .14)): sphere(r, G, e, (0, 0, 0))
+    else:
+        for x in (-1, 1):
+            cyl(.095, .02, P("#15151c", .3, .5), g.k, (x * .19, -.405, .06), (90, 0, 0), bev=.01)
+            for a in (-1, 1): sphere(.014, P("#e8e4dc"), g.k, (x * .19 + a * .028, -.43, .06 + a * .028))
+            for i in range(4): box((.07, .07, .34), P("#8a4a24", .95), g.k, (x * (.43 + .02 * (i % 2)), -.12 + .13 * i, .05), (0, -x * 8, 0), bev=.065)
+        wire([(-.20, -.40, -.17), (-.07, -.42, -.23), (.07, -.42, -.23), (.20, -.40, -.17)], .016, P("#5a1f1a"), g.k)
+        for x in (-.13, -.045, .045, .13): box((.007, .008, .035), P("#5a1f1a"), g.k, (x, -.425, -.215), bev=0)
+        box((.48, .42, .13), P("#8a4a24", .95), g.k, (0, .03, .36), bev=.12)
+    return g
 
 def figur(look, loc, turn, parent, mouths, nr=0):
     """look = Aussehen aus dem Szenenplan (kind, hair, hair_color, skin, color)."""
@@ -210,6 +237,7 @@ def figur(look, loc, turn, parent, mouths, nr=0):
         for x in (-1, 1):
             sphere(.075, mat("glut", "#f4f8ff", .5, emit=6), g.k, (x * .18, -.385, .05), s=(1, .3, 1.25))
         return g
+    if kind in ("mannequin", "doll"): return puppenfigur(kind, look, loc, turn, parent, mouths)
     top = FARBE.get(look.get("color"), "#3f7fd0"); schnitt = look.get("hair", "short")
     f = dict(skin=HAUT.get(look.get("skin"), HAUT["light"]), hair=HAAR.get(look.get("hair_color"), HAAR["brown"]), frisur=SCHNITT.get(schnitt, "kurz"), top=top,
              hose=("#37405a", "#3a3f5c", "#4a4a55", "#2f4f6a")[nr % 4], schuh=("#e9e4da", "#6a4a3a", "#33344a", "#e9e4da")[nr % 4], iris=IRIS[nr % 5], kappe=top, ohren=schnitt not in ("long", "scarf", "curly"))

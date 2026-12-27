@@ -1,13 +1,14 @@
 """Rechnet die Einstellungen eines Films: python drehen.py auftrag.json
 
 auftrag.json: {"out": Ordner, "width", "height", "fps", "samples", "device": "auto"|"cpu", "shots": [Einstellung, ...], "stills": null oder [Anteil, ...]}
-Einstellung: {"id", "dur", "place", "time", "camera", "event", "thing", "text", "actors": [{"look", "act", "feel", "talk"}]}
+Einstellung: {"id", "dur", "place", "time", "camera", "event", "thing", "text", "actors": [{"look", "act", "feel", "talk"}],
+              "group": null oder {"what", "n", "extra": das letzte ist dazugekommen, "tags": Nummern einblenden, "view": 0 von links, 1 frontal, 2 von rechts}}
 Je Bild entsteht out/<id>/0000.jpg. Der Fortschritt kommt als JSON-Zeilen auf die Standardausgabe. Vorhandene Bilder bleiben."""
 import builtins
 import json
 import time
 
-from spiel import *  # noqa: F401,F403
+from gruppen import *  # noqa: F401,F403
 
 
 class Spieler:
@@ -109,10 +110,11 @@ class Spieler:
 # ---------------------------------------------------------------- Kamera
 # Name: (Winkel zur Seite, Abstand, Höhe, Höhe des Ziels, Brennweite). Winkel 0 = von vorn, 180 = von hinten.
 KAMERA = {"wide": (14, 5.2, 2.0, 1.35, 35), "medium": (-16, 3.5, 1.95, 1.62, 38), "face": (16, 2.35, None, None, 42), "push_in": (-8, 3.3, 1.9, None, 38), "low": (22, 2.6, .35, 1.75, 27),
-          "high": (-24, 2.7, 4.2, 1.0, 30), "behind": (158, 2.7, 2.35, 1.55, 28), "side": (74, 3.0, 1.9, 1.65, 38), "thing": (12, 1.75, None, None, 40), "peephole": (0, 1, 2, 2, 20)}
+          "high": (-24, 2.7, 4.2, 1.0, 30), "behind": (158, 2.7, 2.35, 1.55, 28), "side": (74, 3.0, 1.9, 1.65, 38), "thing": (12, 1.75, None, None, 40), "peephole": (0, 1, 2, 2, 20),
+          "group": (7, 5.4, None, None, 35)}
 
 
-def kamera(ort, shot, S, sache, breit):
+def kamera(ort, shot, S, sache, breit, gruppe=None):
     """-> Funktion(t, D), die die Kamera setzt. Bleibt immer im Raum und verlängert oder verkürzt dafür die Brennweite."""
     name = shot.get("camera", "medium")
     name = name if name in KAMERA else "medium"
@@ -123,9 +125,12 @@ def kamera(ort, shot, S, sache, breit):
         c.type, c.panorama_type, c.fisheye_fov, c.fisheye_lens = "PANO", "FISHEYE_EQUISOLID", R(150), 11.0
         c.sensor_fit, c.sensor_width = "HORIZONTAL", 24
         return lambda t, D: cam.at((0, .14, 2.05), (0, 2, 1.95), t=t, hand=.002)
+    if gruppe and (name == "group" or name in ("behind", "wide") or name in ("medium", "side", "low") and gruppe.n <= 3 or shot.get("place") == "porch" or not S):
+        return gruppenkamera(ort, shot, S, gruppe, breit)
+    name = "wide" if name == "group" else name
     if any(a in AN_DER_TUER for a in acts) and ort.griff and name != "behind":
         name = "tuer"
-    if len(S) > 1 and name == "side":                                  # die zweite Figur stünde davor
+    if name == "side" and (len(S) > 1 or "phone" in acts):              # die zweite Figur oder das Telefon wäre vor dem Gesicht
         name = "medium"
     if ort.griff and (not S and shot.get("event") in ("knock", "handle", "door_opens") or shot.get("event") == "door_opens" and name != "tuer"):
         name = "blick_tuer"
@@ -149,12 +154,21 @@ def kamera(ort, shot, S, sache, breit):
         m = sum((Vector((p.x, p.y, 0)) for p in P_), Vector()) / len(P_)
         return m, kopfhoehe(held)
 
+    def heraus(p, z):
+        """Steckt die Kamera in einem Möbel, rückt sie auf die Figur zu, bis sie frei ist."""
+        weg = (z - p).normalized() * .08
+        for _ in range(30):
+            if not any(all(a[k] - .10 < p[k] < b[k] + .10 for k in range(3)) for a, b in ort.moebel):
+                break
+            p = p + weg
+        return p
+
     def setze(t, D):
         bpy.context.view_layer.update()
         A, u = ort.anker.matrix_world, smooth(t / D)
         if name == "tuer":
             w = ort.tuer.rotation_euler.z
-            p = Vector((1.55, -2.7 + .2 * u, 2.3)) if "lock" in acts else Vector((1.72 - .14 * u, -2.75 + .35 * u, 2.35)) if "open" in acts or "lock" in acts else Vector((1.72 - .12 * u, -.24 - .3 * (held.f.scale > .9), 2.02))
+            p = Vector((1.55, -2.7 + .2 * u, 2.3)) if "lock" in acts else Vector((1.72 - .14 * u, -2.75 + .35 * u, 2.35)) if "open" in acts or "lock" in acts else Vector((1.72 - .12 * u, -.24, 2.02)) if held.f.scale < .9 else Vector((2.05 - .12 * u, -2.0, 2.45))
             q = held.f.neck.matrix_world.translation if "open" not in acts and "lock" not in acts else Vector((.12, -.5 + .3 * w, 1.95))
             cam.at(p, q + Vector((0, .05, 0)), t=t, focus=held.f.neck.matrix_world.translation, lens=27 if "open" in acts else 29 + 3 * u, roll=-2)
             return
@@ -199,10 +213,49 @@ def kamera(ort, shot, S, sache, breit):
         p = fest(aus(w))
         if (p - z).length < .5 * ab_ and name in ("wide", "medium", "low", "high", "side"):      # vorn ist kein Platz: von hinten
             p = fest(aus(R(152 * seite)))
+        if name == "side" and held and ort.drin:                          # an der Wand rutscht die Kamera sonst hinter die Figur
+            hinten = lambda q: (A.inverted() @ q).y > m.y + .15                              # noqa: E731
+            if hinten(p):
+                p = next((q for q in (fest(aus(R(g_ * seite) + dreh)) for g_ in (-74, 50, -50, 30, -30, 0)) if not hinten(q)), p)
+        p = heraus(p, z)
         nah = max((p - z).length, .5) / math.hypot(r, h - zh)
         linse = max(18, linse * min(1, nah)) * (1.12 if breit else 1)
         cam.at(p, z, t=t, focus=(held.f.k.matrix_world @ Vector((0, -.4, 0))) if held and name not in ("thing",) else z, lens=linse, roll=1.5 * sin(shot.get("nr", 0) * 2.4) if name in ("low", "behind", "high") else 0)
     return setze
+
+
+def gruppenkamera(ort, shot, S, gruppe, breit):
+    """Zeigt alles, was dort steht, und wer davor steht: Die Brennweite richtet sich nach den äußersten Punkten."""
+    cam, art = Cam(35, 8), (shot.get("group") or {}).get("view", 0)
+    seite, x0, x1, y0, y1 = -1 if art == 2 else 1, *ort.raum
+    A = ort.anker.matrix_world.copy()
+
+    def setze(t, D):
+        bpy.context.view_layer.update()
+        P_ = list(gruppe.ecken)
+        for s in S:
+            q = s.f.root.location
+            P_ += [A @ Vector((q.x + k * .55 * s.f.scale, q.y, z)) for k in (-1, 1) for z in (.05, 2.75 * s.f.scale)]
+        lo, hi = Vector(map(min, zip(*P_))), Vector(map(max, zip(*P_)))
+        z = (lo + hi) / 2
+        w, u = R((5, 9, 3)[art] * seite), smooth(t / D)
+        hoch = z.z + (1.0, .2, 1.5)[art] + (min(.7 + .9 * (gruppe.reihen - 1), 2.6) if gruppe.h < 1.6 else 2.0 if gruppe.flach else 0)
+        r = max(5.4, (hi.y - lo.y) / 2 + 3.4) * (1 - .05 * u)
+        q = A.to_3x3() @ Vector((math.sin(w) * r, -math.cos(w) * r, 0))
+        if shot.get("place") == "porch":                               # unter dem Vordach bleiben
+            hoch = 2.5
+        p = Vector((min(max(z.x + q.x, x0), x1), min(max(z.y + q.y, y0), y1), hoch))
+        B = (z - p).to_track_quat("-Z", "Y").to_matrix().inverted()
+        linse = 42
+        for e in P_:
+            v = B @ (e - p)
+            tief = max(-v.z, .3)
+            linse = min(linse, 18 * .90 * tief / max(abs(v.y), .01), 18 * .92 * SEITEN * tief / max(abs(v.x), .01))
+        cam.at(p, z, t=t, focus=gruppe.punkte[0] + Vector((0, 0, gruppe.h * .7)), lens=max(11, linse))
+    return setze
+
+
+SEITEN = 9 / 16         # Breite durch Höhe des Bilds, main() setzt es
 
 
 def einstellung(shot, breit):
@@ -217,8 +270,10 @@ def einstellung(shot, breit):
         ort = Ort((-3, 3, .14, 7), (0, 1.12, 0), 0, False, schnee=fall, lampen=[tuerlicht])
     else:
         ort = ORTE[platz](zeit)
-    leute = shot.get("actors", [])[:3]
+    leute, g = shot.get("actors", [])[:3], shot.get("group") or {}
+    gruppe = Gruppe(g, ort, breit, g.get("tags")) if g.get("what") in GRUPPEN else None
     sache = ding(shot["thing"], shot.get("text", "")) if shot.get("thing") and (shot["thing"] in EIGENE or shot["thing"] in AUS_DINGE) else None
+    ort.moebel = moebel()
     S = [Spieler(ort, a, i, len(leute[:3]), sache if i == 0 else None) for i, a in enumerate(leute)]
     if len(S) > 1 and S[0].act == "open" and ort.griff:                  # wer vor der Tür steht, wartet draußen
         for s in S[1:]:
@@ -231,6 +286,23 @@ def einstellung(shot, breit):
         spot((0, .3, 2.05), (.02, -1, 1.98), 120, "#cfe0ff", 60, .5, .02)
     if ort.griff and (any(s.act == "open" for s in S) or shot.get("event") == "door_opens"):       # was man durch die offene Tür sieht
         ort.schnee = vorplatz(zeit)
+    if gruppe:
+        drehwinkel = max(-14, min(14, (shot.get("spin") or 0)))
+        ziel = gruppe.mitte
+        if zeit != "day":                                              # die Gruppe steht hinter dem Licht für die Figuren
+            q = ort.anker.matrix_world @ Vector((1.1, -3.0, 0))
+            ort.lampen.append(spot((q.x, max(q.y, ort.raum[2] + .1), 3.8), ziel, 330, "#ffdcb4", 58, .8, .4))
+        if shot.get("camera") == "group" and S and not guck:           # wer zählt, steht daneben und schaut hin
+            for s in S:
+                s.platz = ((-gruppe.breite / 2 - .70) * (-1 if (s.nr == 1) != (g.get("view") == 2) else 1), gruppe.vorn - .25 - .5 * (s.nr == 2), (62, -62, 40)[s.nr] * (-1 if g.get("view") == 2 else 1))
+                q = ort.anker.matrix_world @ Vector((s.platz[0], s.platz[1], 0))
+                x = min(max(q.x, ort.raum[0] - .1), ort.raum[1] + .1)
+                if abs(x - q.x) > .15:                                 # kein Platz daneben: davor
+                    s.platz = (s.platz[0] + (x - q.x) * (1 if abs(ort.anker.rotation_euler.z) < 1.6 else -1), s.platz[1] - .75, s.platz[2])
+                if s.stuhl:
+                    s.stuhl.location = (*s.platz[:2], 0)
+        elif len(S) == 1 and not guck and g.get("n", 1) <= 3:
+            S[0].platz = (-.25, 0, 14)
     if len(S) > 1 and S[0].act == "sit" and ort.sitz:                    # wer dazukommt, steht neben der Sitzbank
         for s in S[1:]:
             s.platz = (1.15 * (-1 if s.nr == 2 else 1) + ort.sitz[0] - ort.anker.location.x, .55, -38 * (-1 if s.nr == 2 else 1))
@@ -241,9 +313,9 @@ def einstellung(shot, breit):
         sache[0].parent, sache[0].location = t_, (0, 0, 1.42)
         sache[0].rotation_euler = (R(-6), 0, 0)
     if not guck and not ort.griff and not any(s.act in ("sit", "sleep", "wake") for s in S):       # je Satz ein anderer Blick in den Raum
-        ort.anker.rotation_euler.z += R((shot.get("spin") or 0) * (1 if ort.weg == "quer" and ort.drin else .35))
+        ort.anker.rotation_euler.z += R((drehwinkel if gruppe else shot.get("spin") or 0) * (0 if shot.get("camera") == "group" else 1 if ort.weg == "quer" and ort.drin else .35))
     licht = [(l, l.data.energy) for l in ort.lampen]
-    tu, kam = ereignis(shot.get("event", ""), ort, licht), kamera(ort, shot, S, sache, breit)
+    tu, kam = ereignis(shot.get("event", ""), ort, licht), kamera(ort, shot, S, sache, breit, gruppe)
     if ort.riegel:
         ort.riegel.location.x = 0 if any(s.act in ("open", "lock") for s in S) or shot.get("event") == "door_opens" else .22
 
@@ -253,6 +325,8 @@ def einstellung(shot, breit):
         tu(t, D)
         for s in S:
             s.bild(t, D)
+        if gruppe:
+            gruppe.bild(t, D)
         kam(t, D)
     return fr
 
@@ -346,7 +420,9 @@ def einstellen(b, h, proben, wunsch):
 def main(pfad):
     with builtins.open(pfad, encoding="utf-8") as f:
         A = json.load(f)
+    global SEITEN
     W_, H_, fps = A["width"], A["height"], A.get("fps", 24)
+    SEITEN = W_ / H_
     gesamt = sum(len(A["stills"]) if A.get("stills") else max(1, round(x["dur"] * fps)) for x in A["shots"])
     fertig = 0
     for nr, shot in enumerate(A["shots"]):
