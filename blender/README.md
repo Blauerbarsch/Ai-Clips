@@ -34,6 +34,6 @@ Zusammengesetzt und bewegt wird alles in `cartoon/src/sprite3d.tsx`.
 
 Hier wird nichts vorgerechnet: `film/drehen.py` läuft bei jedem Video und rechnet ganze Einstellungen. Den Auftrag schreibt `rvf/film.py`.
 
-- `figur.py`: Figur als Gelenkkette, Haare, Licht, Kamera. `orte.py`: 13 Orte für Tag, Abend und Nacht. `spiel.py`: Handlungen, Gefühle, Requisiten, Ereignisse. `drehen.py`: Kamerawahl und Rechnen.
+- `figur.py`: Figur als Gelenkkette, Haare, Licht, Kamera. `orte.py`: 14 Orte für Tag, Abend und Nacht. `gruppen.py`: was im Raum steht, in der Anzahl aus dem Text (zwölf Puppen, drei Hunde), mit Nummern beim Zählen. `spiel.py`: Handlungen, Gefühle, Requisiten, Ereignisse. `drehen.py`: Kamerawahl und Rechnen.
 - Neuer Ort: Funktion in `orte.py`, in `ORTE` eintragen, Name in `PLACES` in `rvf/film_plan.py` und in der Anleitung dort. Neue Handlung ebenso: `spiel.py`, `HANDLUNGEN`, `ACTS`. `tests/test_film.py` prüft, ob beide Seiten zusammenpassen.
 - Probebilder: Auftrag mit `"stills": [0.5]` und kleiner Größe, siehe Kopf von `drehen.py`.

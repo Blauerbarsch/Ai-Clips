@@ -32,6 +32,55 @@ class Film(unittest.TestCase):
         for words, table in ((fp.HAIR_COLORS, "HAAR"), (fp.SKIN, "HAUT"), (fp.COLORS, "FARBE"), (fp.KINDS, "GROESSE")):
             self.assertEqual(set(re.findall(r'"(\w+)":', re.search(rf"^{table} = \{{.*?\}}", figur, re.S | re.M)[0])), set(words))
 
+    def test_groups_exist_in_blender(self):
+        table = re.search(r"GRUPPEN = \{.*?\}", source("gruppen.py"), re.S)[0]
+        self.assertEqual(set(re.findall(r'"(\w+)": ', table)), set(fp.GROUPS))
+        self.assertLessEqual(set(fp.NOUNS), set(fp.GROUPS))
+
+    def test_numbers_in_the_text(self):
+        for text, want in {"Es waren genau zwölf.": (12, True), "Um zwei Uhr waren es immer noch zwölf.": (12, True), "Vor der Tür standen drei Hunde.": (3, False),
+                           "Nach zwei Jahren kam er.": (0, False), "Es kostete 20 Euro.": (0, False), "Zimmer 12 war leer.": (0, False), "I had 3 cars at 5 am": (3, False)}.items():
+            self.assertEqual(fp.number(text), want, text)
+        self.assertEqual(fp.named("Zähl jede Stunde die Puppen."), ("doll", 0))
+        self.assertEqual(fp.named("Vor der Tür standen drei Hunde."), ("dog", 3))
+        self.assertIsNone(fp.named("Ich habe keine Katze."))
+        self.assertIsNone(fp.named("Sie scattered das Automatengeräusch."))
+
+    def test_twelve_dolls_are_twelve_dolls(self):
+        texts = ["Nachtjob", "Zähl jede Stunde die Puppen.", "Es waren genau zwölf.", "Dann rief der Chef an.", "Ich zählte noch einmal.", "Dreizehn.", "Hinter mir stand eine Puppe."]
+        cast = {**CAST, "thing": {"kind": "mannequin"}}
+        lines = ("mall night | wide: me stand", "mall night; many mannequin | medium: me point", "- | face: me count | medium: me stand", "office night | face: me phone", "mall night | medium: me count",
+                 "- | face: me freeze shocked", "- | low: thing hold creepy + me freeze; sign \"X\"")
+        p = {"mood": "eerie", "cast": cast, "scenes": [fp._fix_scene(fp._scene(i, t.split("|"), cast), cast) for i, t in enumerate(lines)]}
+        fp._connect(p, texts)
+        g = [s["shots"][0]["group"] for s in p["scenes"]]
+        self.assertEqual([x and (x["what"], x["n"], x["extra"]) for x in g],
+                         [("mannequin", 12, False), ("mannequin", 12, False), ("mannequin", 12, False), None, ("mannequin", 12, False), ("mannequin", 13, True), ("mannequin", 12, False)])
+        self.assertEqual([s["shots"][0]["camera"] for s in p["scenes"]][1:3], ["group", "group"])
+        self.assertTrue(g[2]["tags"] and g[5]["tags"])
+        self.assertEqual(p["scenes"][2]["shots"][0]["actors"][0]["act"], "count")
+
+    def test_phone_calls_show_both_sides(self):
+        cast = {**CAST, "boss": {"kind": "man"}}
+        lines = ("mall night | side: boss give + me grab; note \"A\" | face: me read", "mall night | side: me phone", "mall night | face: boss listen", "mall night | face: boss whisper | face: me shiver", "mall night | wide: me turn")
+        p = {"mood": "eerie", "cast": cast, "scenes": [fp._fix_scene(fp._scene(i, t.split("|"), cast), cast) for i, t in enumerate(lines)]}
+        fp._connect(p)
+        self.assertEqual([[x["place"] for x in s["shots"]] for s in p["scenes"]], [["office"] * 2, ["mall"], ["office"], ["office", "mall"], ["mall"]])
+        self.assertEqual(p["scenes"][3]["shots"][0]["actors"][0]["act"], "phone")
+        self.assertEqual(fp.speakers(p, ["Ich rief an.", "Er war still.", "„Lauf weg!“"]), {3: "boss"})
+
+    def test_doll_in_a_shot_becomes_a_character(self):
+        cast = {k: dict(v) for k, v in CAST.items()}
+        s = fp._scene(0, ["mall night", "wide: me count scared + 12 doll", "face: 1 doll stare creepy; sign \"X\""], cast)
+        self.assertEqual(s["group"], {"what": "doll", "n": 12})
+        self.assertEqual((cast["doll"]["kind"], s["shots"][1]["actors"][0]["id"]), ("doll", "doll"))
+
+    def test_forgotten_things_are_added(self):
+        p = {"mood": "eerie", "cast": CAST, "scenes": [fp._fix_scene(fp._scene(i, ["park night", "medium: me stand"], CAST), CAST) for i in range(3)]}
+        fp._connect(p, ["Titel", "Dort standen fünf Kerzen im Gras.", "Ich lief weg."])
+        self.assertEqual([s["group"] and (s["group"]["what"], s["group"]["n"]) for s in p["scenes"]], [("candle", 5)] * 3)
+        self.assertEqual(p["scenes"][1]["shots"][0]["camera"], "group")
+
     def test_line_becomes_scene(self):
         s = fp._fix_scene(fp._scene(3, 'hallway night | wide: me sneak scared + mom stare creepy; note "NICHT ÖFFNEN"; flicker | peephole: mom cry sad'.split("|"), CAST), CAST)
         self.assertEqual((s["place"], s["time"], len(s["shots"])), ("hallway", "night", 2))

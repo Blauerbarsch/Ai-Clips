@@ -210,6 +210,13 @@ def point(s, t, D):
     return dict(aRx=-6 - 84 * a, aRo=8 - 2 * a, eR=-14 + 6 * a, tx=2 + 6 * a, tz=-10 * a, hx=2)
 
 
+def count(s, t, D):
+    """Zählen: Der Finger wandert von einem zum nächsten, der Kopf geht mit."""
+    a, u = ab(t, .05, .30, "back"), smooth(t / max(D * .8, .1))
+    s.hand, s.mund = ("offen", "zeigen"), s.zu_ if sin(t * 19) > 0 else s.auf
+    return dict(aRx=-6 - 84 * a + 7 * abs(sin(t * 10)) * a, aRo=8, eR=-12, tx=3, tz=(16 - 34 * u) * a, hz=(10 - 24 * u) * a, hx=2 + 3 * abs(sin(t * 10)))
+
+
 def hold(s, t, D):
     """Das Ding mit beiden Händen vor sich halten und zeigen."""
     a = ab(t, 0, .5, "back")
@@ -361,7 +368,7 @@ def crossed(s, t, D):
 
 HANDLUNGEN = {f.__name__: f for f in (stand, talk, walk, leave, run, flee, sneak, knock, open, lock, peek, listen, freeze, turn, shiver, cry, laugh, wave,
                                       point, hold, read, give, phone, sit, sleep, wake, look_up, look_around, stare, hide, kneel, fall, cheer, shrug, think,
-                                      whisper, grab, push, hug, argue, eat, work, dance, crossed)}
+                                      whisper, grab, push, hug, argue, eat, work, dance, crossed, count)}
 AN_DER_TUER = ("open", "lock", "peek", "listen")
 MIT_DING = ("hold", "read", "give", "eat")
 
@@ -428,18 +435,18 @@ def foto(p, wort):
         sphere(.09 * s, P(h), p, (x, -.016, .10), s=(1, .05, .8))
 
 
-def puppe(p, wort):
+def puppe(p, wort, kleid="#a84a5a", haar="#8a4a24"):
     """Alte Stoffpuppe mit Knopfaugen."""
-    box((.13, .09, .17), P("#a84a5a", .95), p, (0, 0, -.12), bev=.06)
+    box((.13, .09, .17), P(kleid, .95), p, (0, 0, -.12), bev=.06)
     box((.17, .14, .15), P("#e8d2b0", .95), p, (0, 0, .20), bev=.11)
     for x in (-1, 1):
         cyl(.035, .012, P("#15151c", .3, .5), p, (x * .07, -.145, .21), (90, 0, 0), bev=.004)
-        box((.04, .04, .13), P("#a84a5a", .95), p, (x * .19, 0, -.08), (0, -x * 30, 0), bev=.035)
+        box((.04, .04, .13), P(kleid, .95), p, (x * .19, 0, -.08), (0, -x * 30, 0), bev=.035)
         box((.045, .05, .11), P("#e8d2b0", .95), p, (x * .08, 0, -.37), bev=.035)
         for i in range(3):
-            box((.03, .03, .13), P("#8a4a24", .95), p, (x * (.17 + .02 * i), -.02 + .05 * i, .16), (0, -x * 12, 0), bev=.028)
+            box((.03, .03, .13), P(haar, .95), p, (x * (.17 + .02 * i), -.02 + .05 * i, .16), (0, -x * 12, 0), bev=.028)
     wire([(-.08, -.148, .10), (0, -.155, .075), (.08, -.148, .10)], .008, P("#5a1f1a"), p)
-    box((.18, .15, .06), P("#8a4a24", .95), p, (0, .02, .34), bev=.055)
+    box((.18, .15, .06), P(haar, .95), p, (0, .02, .34), bev=.055)
 
 
 def taschenlampe(p, wort):
