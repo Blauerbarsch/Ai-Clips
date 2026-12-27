@@ -263,9 +263,8 @@ Stimme beim ersten Gebrauch geladen.
 | Piper: Universität Bangor, Maider, Antton, Talrómur, ISSAI | Walisisch, Baskisch, Isländisch, Kasachisch | je 63-128 MB | CC BY 4.0 |
 | Piper: Google-Stimmen, Ona | Afrikaans, Bengalisch, Gujarati, Kannada, Malayalam, Marathi, Nepalesisch, Singhalesisch, Tamil, Telugu, Katalanisch | je 63-77 MB | CC BY-SA |
 
-Diese sechs Stimmen kommen aus kurzen Vorlagen in `rvf/stimmen/`, die selbst künstlich erzeugt sind: Jonas, Lena, Ben und Finn
-von Qwen3-TTS nur aus einer Beschreibung, Mia von VoxCPM2 und Nils mit der mitgelieferten Stimme „jon“ von Libra-TTS (alle drei
-Modelle Apache 2.0). Im Stil „Film“ ist Ben voreingestellt, sobald Qwen3-TTS eingerichtet ist. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
+Diese sechs Stimmen kommen aus kurzen Vorlagen in `rvf/stimmen/`, die selbst künstlich erzeugt sind, nur aus einer Beschreibung:
+Jonas, Lena, Ben, Finn und Nils von Qwen3-TTS, Mia von VoxCPM2 (beide Modelle Apache 2.0). Im Stil „Film“ ist Ben voreingestellt, sobald Qwen3-TTS eingerichtet ist. Qwen und Supertonic sprechen mehrere Sätze am Stück, damit Satzmelodie und
 Pausen natürlicher sind. Supertonic klingt mit Tempo 1.05 am natürlichsten, ab etwa 1.2 wirkt es gehetzt.
 
 Der Vortrag ist nicht gleichmäßig: Lange Sätze laufen etwas schneller, vor einer Pointe, einer Wendung, einem neuen Absatz und dem letzten Satz macht
