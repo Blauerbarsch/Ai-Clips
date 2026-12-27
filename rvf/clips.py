@@ -61,6 +61,8 @@ THINGS = {"launch": "lifts off with fire and smoke", "fly": "flies through the a
 def choice(d):
     """Aus den Feldern eines Auftrags -> (Bewegung, Zahl der Clips je Part). Unbekanntes wird zu Figuren."""
     d = d or {}
+    if d.get("visual") == "film":           # der Stil „Film“ rechnet seine Szenen selbst
+        return "figures", DEFAULT_CLIPS
     mode = d.get("motion") if d.get("motion") in MODES else "figures"
     try:
         n = int(float(d.get("clips") or DEFAULT_CLIPS))

@@ -24,7 +24,7 @@ import numpy as np
 import soundfile as sf
 import yaml
 
-from rvf import clips as ai_clips, things, textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff
+from rvf import clips as ai_clips, things, textproc, tts, subs, card, render, fetch, motion, scenes, visuals, render3d, lowpoly_plan, cartoon_plan, styles, cliff, film, film_plan
 from rvf import lang as langs
 from rvf import llm, planner, setup, storage, storygen, updater
 from rvf.db import DB
@@ -329,10 +329,15 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         g["max_part_seconds"] = float(opts["part_seconds"])
     prof = {**prof, "voice": {**prof["voice"]}}
     lang = langs.pick(opts.get("language") or prof.get("language"), row["title"] + "\n" + row["body"])
-    prof["voice"] = langs.resolve_voice(prof, lang, opts.get("voice"), opts.get("speed"), log, g["models_dir"])
+    prof["voice"] = langs.resolve_voice(prof, lang, opts["voice"], opts.get("speed"), log, g["models_dir"]) if opts.get("voice") else {
+        **langs.default_voice(prof, lang, g["models_dir"], opts.get("visual") or prof.get("visual")), **({"speed": float(opts["speed"])} if opts.get("speed") else {})}
     if opts.get("visual"):
         prof["visual"] = opts["visual"]
     prof["visual"] = styles.or_default(prof.get("visual"))  # Low-Poly und Diorama sind abgeschaltet -> 2D-Comic
+    is_film = prof["visual"] == film.STYLE        # Blender rechnet ganze Szenen, eigener Drehplan (rvf/film.py)
+    if is_film:
+        film.need(g["models_dir"])
+    opts = {**opts, "visual": prof["visual"]}
     ai_clips.check(cfg, opts, now=True)
     motion, clip_count = ai_clips.choice(opts)
     voice = prof["voice"]
@@ -360,7 +365,17 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
         return tts.trim_silence(eng.synth(text, voice))
 
     plan = None
-    if prof["visual"] in styles.STYLES:   # alle Stile zeichnen denselben Szenenplan
+    if is_film:
+        plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.film.json")
+        if os.path.exists(plan_path):
+            with open(plan_path, encoding="utf-8") as f:
+                plan = scenes.normalize(json.load(f), len(body_sents) + 1)
+        else:
+            log("    Drehplan ...")
+            planning("Drehplan", 0)
+            plan = film_plan.plan(title, body_sents, prof, log, tick, planning)
+            planner.save(plan, plan_path)
+    elif prof["visual"] in styles.STYLES:   # alle Stile zeichnen denselben Szenenplan
         plan_path = os.path.join(BASE, "cache", "plans", f"{row['id']}.cartoon.json")
         if os.path.exists(plan_path):
             with open(plan_path, encoding="utf-8") as f:
@@ -393,7 +408,7 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             plan = scenes.plan_scenes(title, body_sents, prof.get("display_name", ""), log, tick)
             planner.save(plan, plan_path)
 
-    if plan and prof["visual"] in styles.STYLES and g.get("draw_things") and plan.get("drawable") != cartoon_plan.ORDERS \
+    if plan and not is_film and prof["visual"] in styles.STYLES and g.get("draw_things") and plan.get("drawable") != cartoon_plan.ORDERS \
             and any(s.get("show") for s in plan["scenes"]):
         planning("Bilder werden ausgesucht", 1)
         cartoon_plan.drawable(plan, [title] + body_sents, log, tick)
@@ -405,13 +420,19 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
             planner.save(plan, plan_path)
     llm.unload(log)   # Grafikspeicher frei machen, bevor gerendert wird
     images = things.draw(plan, prof["visual"], cfg, BASE, log, lambda label, part: step(label, 15 + 5 * part)) \
-        if plan and prof["visual"] in styles.STYLES else {}
+        if plan and not is_film and prof["visual"] in styles.STYLES else {}
     step("Stimme wird gesprochen", 20)
     title_clip = synth(title)
     spoken = tts.speak(body_sents, voice, g["models_dir"], g["sentence_pause"], lambda x: step("Stimme wird gesprochen", 20 + 5 * x),
                        textproc.paragraph_starts(spoken_text))
     body = [(a, s) for (a, _), s in zip(spoken, body_sents)]
     gaps = [p for _, p in spoken]
+    if is_film:                  # wörtliche Rede spricht die Figur selbst, wenn es dafür eine zweite Stimme gibt
+        other = {i: langs.partner(voice, lang, plan["cast"][who].get("kind") in film_plan.WOMEN, g["models_dir"])
+                 for i, who in film_plan.speakers(plan, body_sents).items() if who in plan["cast"]}
+        for i, v in other.items():
+            if v:
+                body[i - 1] = (film.like(tts.trim_silence(tts.get_engine(v, g["models_dir"]).synth(body_sents[i - 1], v)), body[i - 1][0]), body_sents[i - 1])
     log(f"    Stimme fertig: {len(body_sents)} Sätze")
     durs = [len(a) / tts.SR + p for (a, _), p in zip(body, gaps)]
     budget = g["max_part_seconds"] - len(title_clip) / tts.SR - g["title_pause"] - 2.5
@@ -478,9 +499,12 @@ def produce_story(row, pname, prof, cfg, preview=False, opts=None, log=print, pr
 
             log(f"    Rendern{' ' + label.strip(': ') if label else ''} ({duration:.0f}s Video) ...")
             with tempfile.TemporaryDirectory() as tmp:
-                build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
-                                    g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
-                                    progress=part_progress, lang=lang, images=images, moving=moving)
+                if is_film:
+                    film.build(mp4, plan, tl, sent_ids, duration, audio, tts.SR, prof, g, tmp, BASE, _run_node, part_progress, log)
+                else:
+                    build_cartoon_video(mp4, plan, tl[:len(sent_ids)] + tl[len(sent_ids):], sent_ids, duration, audio, prof,
+                                        g, row, langs.t(lang, "part_label", n=pi, of=n) if n > 1 else "", outro, g.get("captions", True), tmp,
+                                        progress=part_progress, lang=lang, images=images, moving=moving)
             if preview:
                 for k, at in enumerate((1.2, duration * 0.3, duration * 0.62, duration - 0.6)):
                     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", mp4,

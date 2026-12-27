@@ -35,9 +35,9 @@
     if (OPT.profiles[p.profile]) $("profile").value = p.profile;
     const use = (v, s) => { if (v && [...$("voice").options].some(o => o.value === v)) { $("voice").value = v; if (s) $("speed").value = s; voiceHint(); } };
     if (p.own) {
-      setLang(p.lang); use(p.voice, p.speed); setLook(p.visual); setLength(p.parts, p.part_seconds);
+      setLang(p.lang); use(p.voice, p.speed); VOICE_SET = !!p.voice; setLook(p.visual); setLength(p.parts, p.part_seconds);
       $("format").value = p.format; $("quality").value = p.quality; $("captions").classList.toggle("on", p.captions); setMotion(p.motion, p.clips);
-    } else { syncProfile(); if (VOICE) use(voice, speed); }
+    } else { VOICE_SET = VOICE; syncProfile(); if (VOICE) use(voice, speed); }
     draw(); est();
   }
   window.enterPresets = () => { if (CUR) choose(CUR); };      // zurück aus „Eigener Text“: Kanal und Stimme wieder passend
@@ -117,7 +117,7 @@
       const here = MODE === "preset" && CUR === from && location.hash === "#create";
       if (!here && !await ask("Deine Story ist fertig", `„${r.story.split("\n")[0]}“ jetzt unter „Eigener Text“ öffnen?`, "Öffnen", "Verwerfen")) return;
       $("story").value = LTEXT = r.story; setLang(r.language); STORY_ID = null; SOURCE = r.source; showSource();
-      $("profile").value = r.profile; syncProfile(); $("voice").value = r.voice; $("speed").value = r.speed; voiceHint();
+      $("profile").value = r.profile; syncProfile(); $("voice").value = r.voice; $("speed").value = r.speed; VOICE_SET = true; voiceHint();
       setLook(r.visual); setLength(r.parts, r.part_seconds); setMode("own"); go("create");
     } catch (e) { say(""); fail(e.message); } finally { writing(null); }
   };

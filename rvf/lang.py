@@ -88,6 +88,7 @@ def _super(style, gender, note):
 # Sprachen von Qwen3-TTS und wie das Modell sie nennt
 QWEN_LANGS = {"de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian", "pt": "Portuguese",
               "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese"}
+FILM_VOICE = {"voice": "qw_tief", "speed": 1.12}      # Erzähler im Stil „Film“, solange niemand eine andere Stimme wählt
 QWEN_READY = "qwen-env/fertig.txt"      # gibt es erst, wenn die Umgebung vollständig ist
 
 
@@ -103,6 +104,10 @@ VOICES = dict([
     _super("M1", "m", "hell"), _super("M2", "m", "tief"), _super("M3", "m", "schnell"),
     _super("M4", "m", "mittel"), _super("M5", "m", "sehr tief"),
     _qwen("qw_mann", "Jonas", "m", "mann", "warm, natürlich, braucht Nvidia-Karte"),
+    _qwen("qw_tief", "Ben, Erzähler", "m", "tief", "tief, spannend, braucht Nvidia-Karte"),
+    _qwen("qw_jung", "Finn, Erzähler", "m", "jung", "jung, leise und angespannt, braucht Nvidia-Karte"),
+    _qwen("qw_hell", "Nils, Erzähler", "m", "hell", "hell, dramatisch, braucht Nvidia-Karte"),
+    _qwen("qw_mia", "Mia, Erzählerin", "f", "frau2", "jung, geheimnisvoll, braucht Nvidia-Karte"),
     _qwen("qw_frau", "Lena", "f", "frau", "warm, natürlich, braucht Nvidia-Karte"),
     _piper("de_thorsten", "Thorsten", "m", "de_DE-thorsten-medium", "neutral", "Thorsten-Voice, CC0"),
     _piper("de_thorsten_amused", "Thorsten", "m", "de_DE-thorsten_emotional-medium", "amüsiert",
@@ -257,6 +262,14 @@ def profile_voice(prof, lang, models_dir=None):
     return expand(_available(voice or _fallback_voice(prof, lang), lang, models_dir), lang)
 
 
+def default_voice(prof, lang, models_dir, visual=""):
+    """Stimme ohne eigene Auswahl: im Stil „Film“ der tiefe Erzähler, wenn er geladen ist, sonst die des Profils."""
+    info = VOICES[FILM_VOICE["voice"]]
+    if visual == "film" and lang in info["langs"] and installed(models_dir, info["package"]):
+        return expand(FILM_VOICE, lang)
+    return profile_voice(prof, lang, models_dir)
+
+
 def resolve_voice(prof, lang, voice_id=None, speed=None, log=None, models_dir=None):
     voice = profile_voice(prof, lang, models_dir)
     if voice_id and voice_id != voice.get("voice"):
@@ -271,6 +284,16 @@ def resolve_voice(prof, lang, voice_id=None, speed=None, log=None, models_dir=No
     if speed:
         voice["speed"] = float(speed)
     return voice
+
+
+def partner(voice, lang, women, models_dir):
+    """Zweite Stimme für wörtliche Rede: gleiche Technik und Sprache, passendes Geschlecht, nie die Stimme des Erzählers. None = gibt es nicht."""
+    gender = "f" if women else "m"
+    for vid, v in VOICES.items():
+        if v["spec"]["engine"] == voice.get("engine") and v["gender"] == gender and lang in v["langs"] and vid != voice.get("voice") \
+                and installed(models_dir, v["package"]):
+            return expand({"voice": vid, "speed": voice.get("speed", 1.0)}, lang)
+    return None
 
 
 def hashtags(prof, lang):

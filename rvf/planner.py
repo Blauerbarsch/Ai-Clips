@@ -106,8 +106,8 @@ def _plan(title, sentences, prof, system, head_schema, scene_schema, fix_scene, 
     return res
 
 
-def _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, wait, guide, to_scene):
-    """Szenen als Kurzzeilen „Satznummer | …“. Fehlende Zeilen werden einmal nachgefragt, dann springt der Ersatzplan ein."""
+def _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, wait, guide, to_scene, least=2):
+    """Szenen als Kurzzeilen „Satznummer | …“, least = so viele Trennstriche hat eine Zeile mindestens danach. Fehlende Zeilen werden einmal nachgefragt, dann springt der Ersatzplan ein."""
     n, size, done = len(texts), 20 if llm.is_local() else 60, {}
     system += f"\n\n{guide}\n\n{channel}Characters: {json.dumps(head['cast'], ensure_ascii=False)}"
 
@@ -115,7 +115,7 @@ def _by_lines(texts, system, channel, head, cast, fix_scene, simple, log, show, 
         """Liest fertige Zeilen. Das Modell zählt ab 1, mit 0 für den Titel verrutschten ihm die Zeilen."""
         for line in text.splitlines():
             m = re.match(r"\W*(\d+)\W*\|(.+)", line)
-            if m and int(m[1]) - 1 in wanted and m[2].count("|") >= 2:
+            if m and int(m[1]) - 1 in wanted and m[2].count("|") >= least:
                 done[int(m[1]) - 1] = m[2]
 
     def ask(wanted):
